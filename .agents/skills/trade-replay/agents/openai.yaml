@@ -1,0 +1,6 @@
+interface:
+  display_name: "Trade Replay Lab"
+  short_description: "Replay trades after fees, tax and FX."
+  default_prompt: "Use $trade-replay to test a proposed stock trade. Show the break-even price and compare historical outcomes with simulations."
+policy:
+  allow_implicit_invocation: true

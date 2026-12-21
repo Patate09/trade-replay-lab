@@ -1,0 +1,48 @@
+{
+  "symbol": "TSLA",
+  "date": "2026-10-19",
+  "at": "10:15",
+  "synthetic": false,
+  "profile": {
+    "market": {
+      "quote": "USD",
+      "timezone": "America/New_York",
+      "hours": [
+        [
+          "09:30",
+          "16:00"
+        ]
+      ],
+      "tick": 0.01
+    },
+    "costs": {
+      "base": "EUR",
+      "quote": "USD",
+      "per_base": 1.1253,
+      "commission_bps": 8,
+      "minimum_quote": 1,
+      "tax_bps": 35,
+      "tax_cap_base": 1600,
+      "fx_bps": 25,
+      "slippage_bps": 0
+    },
+    "limits": {
+      "cash": 5000,
+      "reserve": 500,
+      "max_investment": 1250,
+      "risk": 35,
+      "daily_remaining": 60,
+      "quantity": 1
+    },
+    "until": "15:55",
+    "opening_bars": 3,
+    "reward": 1,
+    "block": 6,
+    "lookback": 60
+  },
+  "levels": {
+    "entry": 364.18,
+    "stop": 358.32,
+    "target": 370.04
+  }
+}

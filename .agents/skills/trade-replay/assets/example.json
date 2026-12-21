@@ -1,0 +1,38 @@
+{
+  "symbol": "FICT",
+  "date": "2025-03-03",
+  "at": "10:15",
+  "synthetic": true,
+  "profile": {
+    "market": {
+      "quote": "USD",
+      "timezone": "America/New_York",
+      "hours": [["09:30", "16:00"]],
+      "tick": 0.01
+    },
+    "costs": {
+      "base": "EUR",
+      "quote": "USD",
+      "per_base": 1.10,
+      "commission_bps": 8,
+      "minimum_quote": 1,
+      "tax_bps": 35,
+      "tax_cap_base": 1600,
+      "fx_bps": 25,
+      "slippage_bps": 3
+    },
+    "limits": {
+      "cash": 5000,
+      "reserve": 500,
+      "max_investment": 1250,
+      "risk": 35,
+      "daily_remaining": 60,
+      "quantity": 5
+    },
+    "until": "15:55",
+    "opening_bars": 3,
+    "reward": 1.5,
+    "block": 6,
+    "lookback": 60
+  }
+}
