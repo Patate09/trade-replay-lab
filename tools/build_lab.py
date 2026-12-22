@@ -5,7 +5,7 @@ import hashlib
 import json
 import re
 
-from build_demo import ROOT, csp_hash, data, load
+from build_demo import ROOT, csp_hash, data, license_notice, load
 from common import VERSION
 from paper_audit import DEMO, calculate_audit
 from paper_flows import CURRENCIES
@@ -38,7 +38,7 @@ def render(lang):
     style = "\n" + load("lab.css") + "\n"
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("Unexpected content in embedded resources")
-    values = {"MARK": MARK, "LANG": lang, "VERSION": VERSION, "SCRIPT": script, "STYLE": style,
+    values = {"MARK": MARK + "\n" + license_notice(), "LANG": lang, "VERSION": VERSION, "SCRIPT": script, "STYLE": style,
               "JS_HASH": csp_hash(script), "CSS_HASH": csp_hash(style)}
     for key, value in values.items():
         marker = "@@" + key + "@@"

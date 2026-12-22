@@ -526,7 +526,6 @@
     const selected = { trade: book.example, cadence: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
-        if (["question", "answer"].includes(name) && get("out-title").textContent) return;
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
         set("question", title);
@@ -575,6 +574,19 @@
         cuts();
         render();
     });
+    get("save-page").hidden = location.protocol === "file:";
+    get("offline-hint").hidden = !get("save-page").hidden;
+    // Keep the address tied to the exercise even when moving focus on mobile.
+    function bindJump(control, destination) {
+        get(control).addEventListener("click", event => {
+            event.preventDefault();
+            const target = get(destination);
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "start" });
+        });
+    }
+    bindJump("skip-question", "question");
+    bindJump("jump-answer", "answer");
     window.addEventListener("hashchange", navigate);
     get("workshop").hidden = false;
     navigate();

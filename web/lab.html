@@ -13,7 +13,7 @@
   <style>@@STYLE@@</style>
 </head>
 <body>
-  <a class="skip" href="#question">[[Aller au calcul||Skip to calculator]]</a>
+  <a id="skip-question" class="skip" href="#question">[[Aller au calcul||Skip to calculator]]</a>
   <header>
     <div class="wrap top">
       <div class="brand">
@@ -23,13 +23,14 @@
         Trade Replay Lab
       </div>
       <a id="language" lang="[[en||fr]]" hreflang="[[en||fr]]" href="./[[lab-en||lab]].html">[[English||Français]]</a>
-      <a class="save" href="./[[lab||lab-en]].html" download="[[lab||lab-en]].html">
+      <a class="save" id="save-page" href="./[[lab||lab-en]].html" download="[[lab||lab-en]].html">
         <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
         [[Hors ligne||Save offline]]
       </a>
     </div>
   </header>
   <main class="wrap">
+    <p id="offline-hint" class="note" hidden>[[Ces exercices fonctionnent dans ce fichier seul. Pour les liens facultatifs, placez lab-en.html (anglais) et index.html (calcul rapide) à côté de lab.html.||All exercises work in this file alone. Place lab.html (French) and index.html (quick check) next to lab-en.html for those optional links.]]</p>
     <nav id="switcher" aria-label="[[Choisir un exercice||Choose an exercise]]">
       <a href="#flows"><span>01</span>[[Versements||Deposits]]</a>
       <a href="#trade"><span>02</span>[[Frais et risque||Fees &amp; risk]]</a>
@@ -133,7 +134,7 @@
             <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]">
           </div>
           <p class="hint" id="edit-note">[[Deux décimales au plus, point ou virgule, sans séparateur de milliers.||Use up to two decimals with a dot or comma and no thousands separator.]]</p>
-          <a class="jump" href="#answer">[[Voir le résultat ↑||See result ↑]]</a>
+          <a id="jump-answer" class="jump" href="#answer">[[Voir le résultat ↑||See result ↑]]</a>
         </section>
         <section class="results" aria-labelledby="out-title">
           <div class="hero" id="answer" tabindex="-1">

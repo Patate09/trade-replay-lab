@@ -1,9 +1,32 @@
 <!doctype html>
 <!-- Built by tools/build_lab.py from reviewed offline sources. -->
+<!--
+MIT License
+
+Copyright (c) 2026 Trade Replay Lab contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MNVa+UnscbEii+DXTS0M5V7D94sTBP4AxKaZkIw3JvY='; style-src 'sha256-tfY19IGFiXfFeEUmCroNDLAKNnKaisj+mWWs0xQ0t9U='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-txmZv8qhmQoHOq0ESA1B4ZVBYc5kXXI/kgC3BfTptUU='; style-src 'sha256-tfY19IGFiXfFeEUmCroNDLAKNnKaisj+mWWs0xQ0t9U='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -227,7 +250,7 @@ footer p { margin-right: auto }
 </style>
 </head>
 <body>
-  <a class="skip" href="#question">Aller au calcul</a>
+  <a id="skip-question" class="skip" href="#question">Aller au calcul</a>
   <header>
     <div class="wrap top">
       <div class="brand">
@@ -237,13 +260,14 @@ footer p { margin-right: auto }
         Trade Replay Lab
       </div>
       <a id="language" lang="en" hreflang="en" href="./lab-en.html">English</a>
-      <a class="save" href="./lab.html" download="lab.html">
+      <a class="save" id="save-page" href="./lab.html" download="lab.html">
         <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
         Hors ligne
       </a>
     </div>
   </header>
   <main class="wrap">
+    <p id="offline-hint" class="note" hidden>Ces exercices fonctionnent dans ce fichier seul. Pour les liens facultatifs, placez lab-en.html (anglais) et index.html (calcul rapide) à côté de lab.html.</p>
     <nav id="switcher" aria-label="Choisir un exercice">
       <a href="#flows"><span>01</span>Versements</a>
       <a href="#trade"><span>02</span>Frais et risque</a>
@@ -347,7 +371,7 @@ footer p { margin-right: auto }
             <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="Facultatif">
           </div>
           <p class="hint" id="edit-note">Deux décimales au plus, point ou virgule, sans séparateur de milliers.</p>
-          <a class="jump" href="#answer">Voir le résultat ↑</a>
+          <a id="jump-answer" class="jump" href="#answer">Voir le résultat ↑</a>
         </section>
         <section class="results" aria-labelledby="out-title">
           <div class="hero" id="answer" tabindex="-1">
@@ -1548,7 +1572,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     const selected = { trade: book.example, cadence: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
-        if (["question", "answer"].includes(name) && get("out-title").textContent) return;
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
         set("question", title);
@@ -1597,6 +1620,19 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         cuts();
         render();
     });
+    get("save-page").hidden = location.protocol === "file:";
+    get("offline-hint").hidden = !get("save-page").hidden;
+    // Keep the address tied to the exercise even when moving focus on mobile.
+    function bindJump(control, destination) {
+        get(control).addEventListener("click", event => {
+            event.preventDefault();
+            const target = get(destination);
+            target.focus({ preventScroll: true });
+            target.scrollIntoView({ block: "start" });
+        });
+    }
+    bindJump("skip-question", "question");
+    bindJump("jump-answer", "answer");
     window.addEventListener("hashchange", navigate);
     get("workshop").hidden = false;
     navigate();

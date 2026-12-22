@@ -91,3 +91,58 @@ class WorkshopPages(unittest.TestCase):
             self.assertNotEqual(other["hreflang"], lang)
             self.assertEqual(other["href"], "./" + build_lab.PAGES[other["hreflang"]])
         self.assertIn('href="./lab-en.html#trade"', home)
+
+    def test_self_contained_downloads_keep_local_links_and_mit_notice(self):
+        names = {"index.html", *build_lab.PAGES.values()}
+        license_text = (ROOT / "LICENSE").read_text(encoding="utf-8").strip()
+        for name in sorted(names):
+            with self.subTest(page=name):
+                body = (ROOT / "docs" / name).read_text(encoding="utf-8")
+                parsed = ResourceList()
+                parsed.feed(body)
+                download, = [a for a in parsed.links if "download" in a]
+                self.assertEqual(download["download"], name)
+                self.assertEqual(download["href"], "./" + name)
+                self.assertTrue(license_text in body, name)
+                self.assertIn('id="offline-hint"', body)
+                self.assertIn('location.protocol === "file:"', body)
+                for a in parsed.links:
+                    if a.get("href", "").startswith("./"):
+                        self.assertIn(a["href"][2:].split("#")[0], names)
+
+    def test_local_focus_shortcuts_keep_the_selected_exercise(self):
+        # Exercise the actual focus handlers in each generated file. Changing the
+        # hash to #answer used to lose the selected case on reload or copy.
+        for lang, (body, parser) in self.pages.items():
+            for control in ("skip-question", "jump-answer"):
+                self.assertIn(control, parser.identifiers)
+            script, = re.findall(r"<script>(.*?)</script>", body, re.S)
+            start = script.index("function bindJump(")
+            end = script.index('window.addEventListener("hashchange"', start)
+            cases = [a["href"] for a in parser.links if a["href"].startswith("#")
+                     and "fields-" + a["href"][1:] in parser.identifiers]
+            self.assertGreaterEqual(len(cases), 4)
+            js = r"""
+const assert = require("node:assert/strict");
+const visits = [], clicks = {}, window = { location: {} };
+const get = id => ({
+    addEventListener(type, cb) { assert.equal(type, "click"); clicks[id] = cb; },
+    focus() { visits.push("focus " + id); },
+    scrollIntoView() { visits.push("scroll " + id); }
+});
+""" + script[start:end] + """
+for (const name of """ + json.dumps(cases) + """) {
+    window.location.hash = name;
+    for (const [control, dest] of [["skip-question", "question"], ["jump-answer", "answer"]]) {
+        visits.length = 0;
+        clicks[control]({ preventDefault() { visits.push("prevent"); } });
+        assert.deepEqual(visits, ["prevent", "focus " + dest, "scroll " + dest]);
+        assert.equal(window.location.hash, name);
+    }
+}
+"""
+            env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "NODE_PATH")}
+            with self.subTest(lang=lang):
+                proc = subprocess.run(["node", "-"], cwd=ROOT, input=js, env=env, encoding="utf-8",
+                                      capture_output=True, timeout=30)
+                self.assertEqual(proc.returncode, 0, proc.stderr[:400])

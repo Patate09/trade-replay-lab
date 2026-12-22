@@ -421,6 +421,7 @@
         mode(false);
     });
     get("download").hidden = location.protocol === "file:";
+    get("offline-hint").hidden = !get("download").hidden;
     reset();
     get("app").hidden = false;
     challenge();

@@ -51,6 +51,17 @@ def load(name):
     return file.read_text(encoding="utf-8").strip()
 
 
+def license_notice():
+    """Standalone HTML copies must keep the original project attribution."""
+    path = ROOT / "LICENSE"
+    if path.resolve() != path:
+        raise ValueError("Linked license")
+    text = path.read_text(encoding="utf-8").strip()
+    if not text.startswith("MIT License\n") or any(tag in text for tag in ("--", "<", ">")):
+        raise ValueError("Review license before embedding in HTML")
+    return "<!--\n" + text + "\n-->"
+
+
 def csp_hash(text):
     return "sha256-" + base64.b64encode(hashlib.sha256(text.encode("utf-8")).digest()).decode("ascii")
 
@@ -62,7 +73,7 @@ def render():
     style = "\n" + load("style.css") + "\n"
     if "</script" in script.lower() or "</style" in style.lower() or catalog not in script:
         raise ValueError("Unexpected content in embedded resources")
-    values = {"@@MARK@@": MARK, "@@SCRIPT@@": script, "@@STYLE@@": style,
+    values = {"@@MARK@@": MARK + "\n" + license_notice(), "@@SCRIPT@@": script, "@@STYLE@@": style,
               "@@JS_HASH@@": csp_hash(script), "@@CSS_HASH@@": csp_hash(style)}
     for key, value in values.items():
         if template.count(key) != 1:

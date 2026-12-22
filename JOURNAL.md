@@ -182,3 +182,9 @@ Les 40 tests ciblés sur les exemples, les réponses, les pages et la réutilisa
 La version de travail contient 94 fichiers dans le skill, 187 dans le laboratoire et 192 dans la révision Git. Les trois pages autonomes ont été reconstruites. La comparaison hors ligne des 13 catalogues de 0.6.0 à 0.9.0 montre les mêmes 394 barèmes et 37 fiches sources. La page publique de Saxo confirme encore le minimum et le taux Bronze de l’exemple. Une nouvelle ouverture du PDF Saxo daté a échoué. Les tarifs peuvent changer et la fiscalité personnelle reste inconnue.
 
 Le validateur du skill, les 27 tests ciblés de pages, de vérification et de fiche pédagogique ainsi que les quatre exercices sur les deux lanceurs ont réussi. L’empreinte du laboratoire 0.9.0 est ajoutée aux versions historiques pour la répétition de migration. La vérification complète du commit et des archives reste distincte. Cette préparation locale ne publie aucune version.
+
+## 2026-12-22 · Retrouver le même exercice et conserver une copie
+
+Avant cette correction, le lien « Voir le résultat » remplaçait le nom de l’exercice dans l’adresse. En la rouvrant, on retrouvait les versements même si on travaillait sur les frais. Le fichier du calcul rapide portait aussi un autre nom que celui attendu au retour des ateliers. Les raccourcis déplacent désormais le focus et gardent le nom de l’exercice. La saisie reste exclue du lien. Les fichiers proposés sont `index.html`, `lab.html` et `lab-en.html`. Chacun intègre la licence MIT et précise les voisins facultatifs hors ligne.
+
+Deux nouveaux tests ont reproduit les défauts sur les pages générées. Après correction, les 12 tests de `test_lab_page.py` et `test_fee_page.py` passent. Les raccourcis sont vérifiés en JavaScript avec des cibles simulées. Les contrôles portent aussi sur les trois noms de fichier, les liens relatifs, la licence et les empreintes des scripts.
