@@ -11,7 +11,8 @@ from engine import Profile, REASONS, parse_case, verify_report
 from history_check import method_evidence
 from market import Market
 from funding import envelope, funding
-from report import (PAPER_STYLE, SCENARIOS as NAMES, basis_panel, fmt, headline, quote_price, recovery_notice,
+from report import (PAPER_STYLE, SCENARIOS as NAMES, basis_panel, fmt, headline, quote_price, readable_verdict,
+                    recovery_notice,
                     scenario_lines, scenario_table, signed, source_label, subcent)
 
 LEVELS = ("entry", "stop", "target")
@@ -303,7 +304,7 @@ def card_html(card):
 <title>Fiche papier · {esc(card['symbol'])}</title><style>{STYLE}</style></head>
 <body><main><header>
 <p class="context">Fiche papier · {mode}</p>
-<h1 class="{esc(card['state'])}">{esc(card["verdict"])}</h1>
+<h1 class="{esc(card['state'])}">{esc(readable_verdict(card["verdict"]))}</h1>
 <p>Perte retenue <b>{subcent(p['guard_loss'])} {currency}</b> pour un budget de {subcent(f['risk_budget'])} {currency}.
 Avec chocs <b>{stressed_loss}</b>{warning} · {ratio}.</p>
 <p><b>{esc(card['symbol'])} × {f["quantity"]} à {quote_price(card["levels"]["entry"])} {quote}</b>

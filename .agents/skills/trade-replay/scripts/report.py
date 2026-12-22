@@ -66,6 +66,42 @@ def rounding_notice(lines, base):
     return '<small class="rounding"><b>Écart d’arrondi.</b> ' + " ".join(affected) + "</small>"
 
 
+def budget_notice(lines, plan, quote, base):
+    """Distinguish a continuous fill from the actual price and FX pair used for the loss budget."""
+    gap, tick = plan["gap_5_price"], plan["gap_5_tick_price"]
+    declared, retained = lines["gap"]["exit_per_base"], plan["budget_exit_per_base"]
+    at = plan["guard_price"]
+    if gap == tick and at == gap and retained == declared:
+        return ""
+    facts = []
+    if tick != gap:
+        facts.append(f"Le gap de 5 % est théorique à {quote_price(gap)} {quote}.")
+        fill = f"Au pas inférieur de {quote_price(tick)} {quote}" if tick else "Sans pas positif, sans vente ni récupération"
+        facts.append(f"{fill}, le net serait de {signed(plan['gap_5_tick_net'])} {base}.")
+    if declared != retained:
+        facts.append(f"Le tableau suppose {quote_price(declared)} {quote} pour 1 {base} à la sortie.")
+    if not at:
+        where = "sans vente ni récupération"
+    else:
+        scenario = {"time": "à l’échéance", "stop": "au stop", "gap": "sous le stop"}[plan["guard_exit"]]
+        where = f"{scenario} à {quote_price(at)} {quote}"
+        if quote != base:
+            where += f" au taux de {quote_price(retained)} {quote} pour 1 {base}"
+    facts.append(f"Le budget retient une perte de {subcent(plan['guard_loss'])} {base} {where}.")
+    return '<small class="rounding"><b>Calcul du budget.</b> ' + " ".join(facts) + "</small>"
+
+
+def threshold_cell(key, plan, row):
+    first = plan["break_even_limit" if key == "target" else "break_even_market"]
+    if key == "time" and "break_even_after_time" in plan:
+        later = plan["break_even_after_time"]
+        next_price = "aucun pas avant la cible" if later is None else quote_price(later)
+        return f"<span>Premier {quote_price(first)}<br>Après palier · {next_price}</span>"
+    if row["net"] < 0 and first is not None and row["price"] > first:
+        return f"<span>Premier {quote_price(first)}<br>Frais non couverts ici</span>"
+    return quote_price(first)
+
+
 def scenario_table(lines, plan, costs):
     """Use the same labelled prices and monetary units in the pre-trade card and the replay."""
     quote, base = esc(costs["quote"]), esc(costs["base"])
@@ -74,16 +110,17 @@ def scenario_table(lines, plan, costs):
 
     rows = []
     for key, row in lines.items():
-        be = plan["break_even_limit" if key == "target" else "break_even_market"]
+        be = threshold_cell(key, plan, row)
         style = "loss" if row["net"] < 0 else "gain" if row["net"] > 0 else ""
         net = f'<strong class="{style}">{signed(row["net"])}</strong>'
-        amounts = (quote_price(row["price"]), signed(row["gross"]), subcent(row["cost"]), net, quote_price(be))
+        amounts = (quote_price(row["price"]), signed(row["gross"]), subcent(row["cost"]), net, be)
         cells = "".join(f'<td data-label="{label}">{amount}</td>'
                         for label, amount in zip(labels, amounts, strict=True))
         rows.append(f'<tr><th scope="row">{SCENARIOS[key]}</th>{cells}</tr>')
     return f"""<div class="scroll"><table class="results">
 <caption>Résultat après frais selon la sortie</caption>
 <thead><tr><th scope="col">Scénario</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+{budget_notice(lines, plan, quote, base)}
 {rounding_notice(lines, base)}"""
 
 
@@ -125,6 +162,13 @@ def headline(state, plan, blocks, base, projection=None):
     else:
         detail = "vérification nécessaire avant toute décision papier"
     return state + " · " + detail
+
+
+def readable_verdict(verdict):
+    """Render the French status once, retaining the original code in the data."""
+    code, sep, reason = verdict.partition(" · ")
+    labels = {"BLOCK": "Simulation bloquée", "REVIEW": "À vérifier", "PAPER": "Sur papier uniquement"}
+    return labels.get(code, code) + sep + reason
 
 
 def freq(k, n):
@@ -548,7 +592,7 @@ def html_report(doc, original=None):
     )
     # Use the fees frozen in the report. Do not fetch a newer schedule or modify the report.
     scenarios = scenario_lines(Costs(**a), price, p["quantity"], p)
-    verdict = esc(headline(doc["state"], p, doc["blocks"], a["base"]))
+    verdict = esc(readable_verdict(headline(doc["state"], p, doc["blocks"], a["base"])))
     basis = "Hypothèses à vérifier" if p["basis"]["status"] != "documented" else "Hypothèses déclarées"
     contacts = "".join(
         f'<tr><th scope="row">{label}</th><td>{fmt(s["counts"][key], 0)}</td><td>{prop(s["counts"][key])}</td></tr>'
@@ -753,6 +797,7 @@ th{font-weight:600}
 thead th{font-size:14px;color:var(--muted)}
 th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
 .results td{white-space:nowrap}
+.results td:last-child{white-space:normal}
 @media screen and (max-width:700px){
  .results,.results tbody,.results tr{display:block}
  .results caption{display:block}

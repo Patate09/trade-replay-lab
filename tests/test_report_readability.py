@@ -13,6 +13,7 @@ from review import summarize_period
 from review_html import render
 from review_sample import entries
 from sample import example_window, sample_plan
+from test_priority1 import stepped
 
 
 def visible(fragment):
@@ -37,7 +38,8 @@ class ReportReadability(Local):
         pages = [html_report(self.replay), html_report(self.replay, original), card_html(self.card)]
         for page in pages:
             top = header(page)
-            self.assertIn("dépasse le budget de 1,13 EUR", top)
+            self.assertIn("Simulation bloquée · le risque de gap dépasse le budget de 1,13 EUR", top)
+            self.assertNotIn("BLOCK", top)
             self.assertIn("36,13 EUR pour un budget de 35,00 EUR", top)
             self.assertIn("Hypothèses à vérifier", top)
             self.assertLess(page.index("</header>"), page.index('<table class="results">'))
@@ -63,6 +65,47 @@ class ReportReadability(Local):
         note = rounding_notice({"gap": dict(gross=-8.864, cost=7.554, net=-16.418)}, "GBP")
         self.assertIn("−8,86 − 7,55 = −16,41 GBP", note)
         self.assertIn("−16,42 GBP", note)
+
+    def test_reference_budget_explains_the_rate_even_when_the_table_shows_a_gain(self):
+        raw = sample_plan()
+        raw.update(symbol="ESSAI", levels=dict(entry=100, target=110, stop=98))
+        raw["profile"]["costs"]["exit_per_base"] = 1
+        view = visible(card_html(assemble(from_plan(raw))).split("</header>")[1].split("<section>")[0])
+        self.assertIn("+3,25", view)
+        self.assertIn("Le tableau suppose 1,00 USD pour 1 EUR à la sortie", view)
+        self.assertIn("perte de 38,71 EUR sous le stop à 93,10 USD au taux de 1,10 USD pour 1 EUR", view)
+        self.assertNotIn("Calcul du budget.", card_html(self.card))
+
+    def test_off_tick_gap_and_zero_recovery_are_not_claimed_as_fills(self):
+        raw = stepped(quantity=100, risk=595, daily_remaining=595, max_fill_quantity=100)
+        raw["profile"]["costs"].pop("brackets")
+        raw["profile"]["market"]["tick"] = 1
+        page = visible(card_html(assemble(from_plan(raw))))
+        self.assertIn("−590,00", page)
+        self.assertIn("théorique à 93,10 EUR. Au pas inférieur de 93,00 EUR, le net serait de −600,00 EUR", page)
+        self.assertIn("perte de 600,00 EUR sous le stop à 93,00 EUR", page)
+        raw = stepped()
+        raw["levels"].update(entry=.02, stop=.01, target=10)
+        raw["profile"]["costs"].pop("brackets")
+        raw["profile"]["costs"]["minimum_quote"] = 2
+        page = visible(card_html(assemble(from_plan(raw))))
+        self.assertIn("Sans pas positif, sans vente ni récupération, le net serait de −2,02 EUR", page)
+        self.assertIn("perte de 4,01 EUR sous le stop à 0,0095 EUR", page)
+
+    def test_fee_jump_after_break_even_depends_on_a_reachable_market_price(self):
+        for target, recovery in ((130, "124,00"), (124, "aucun pas avant la cible")):
+            raw = stepped()
+            raw["levels"]["target"] = target
+            page = card_html(assemble(from_plan(raw)))
+            table = visible(page.split('<table class="results">')[1].split("</table>")[0])
+            self.assertIn("Échéance au palier 100,01 +1,01 25,00 −23,99 Premier 99,00 Après palier · " + recovery, table)
+            self.assertIn("perte de 23,99 EUR à l’échéance à 100,01 EUR", visible(page))
+        for stop, where in ((102, "sous le stop"), (100.01, "au stop")):
+            raw = stepped()
+            raw["levels"].update(entry=104, stop=stop)
+            page = visible(card_html(assemble(from_plan(raw))))
+            self.assertIn("perte de 53,99 EUR " + where + " à 100,01 EUR", page)
+            self.assertNotIn("aucun pas avant la cible", page)
 
     def test_card_header_uses_actual_quantity_and_losses(self):
         raw = sample_plan()
