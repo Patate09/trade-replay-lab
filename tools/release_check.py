@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -35,6 +36,15 @@ LEGACY = {
     "0.7.5": "fda64266540ab9111333f0ef4363eda29ce1d2b0239f9c182f224e2709ece727",
     "0.7.6": "a67425e3646a35eb2ec868d6b66728014169fb7ed38b1859daa80969c2fb5773",
     "0.7.7": "905f0803335e36fc325305a443c210fd1a10671cde3ed312061492673ac6543d",
+    "0.7.8": "3179b71229e2507c41b8af3b1f438e9dcf0076371158073aba26f99e57cbbd14",
+    "0.7.9": "89fb2e400840464a7dda3011f8767106cd69bc807258fc683b2aae05604fc37a",
+    "0.8.0": "b40a03c1ed13475fbceea9280a6d55ae0f5969eebb9e09564f67d55be50dd6b2",
+    "0.9.0": "f988b33e1cbe79e24a1473379e622961892e120739fde5a7d2b7b3255d545f22",
+    "0.10.0": "056f2199cdf2d44ffc96328d58e191047941aa14c529583cad38efe971efa193",
+    "0.11.0": "8ca9ac2a72b0b522cb6c8bc2fa4e4db400985bdf09054cd14a370140eed7b9da",
+    "0.11.1": "7987ec6bc1160420b48b6dd365db1e60b25d8b45505a9fedb73c2c21136b95ff",
+    "0.11.2": "79d218ea08848c9c81b5c6091df4244663e5bc49548001ae80d64fbb6d4ec378",
+    "0.11.3": "b6a5163d27002c1745ebfce3c485c07c861a35ce1ae9d57e1fbde39874ac3430",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -394,7 +404,7 @@ PRIVATE_PROBES = """card.json report.html weekly.json annual.json bars.json stud
 review.json review.html companies.json companies.html cards/01.html spot.json spot.html calendar.json
 calendar.html pilot.json pilot.html failure.json reference.json avec/A.html sans/F.html
 paper.sqlite3 paper.sqlite3-wal paper.sqlite3-shm paper.sqlite3-journal studies.sqlite3 studies.sqlite3-wal
-studies.sqlite3-shm studies.sqlite3-journal prices.csv prices.csv.gz history.json.gz positions.local.json
+studies.sqlite3-shm studies.sqlite3-journal prices.csv prices.csv.gz history.json.gz positions.local.json reuse.local.json
 .env .env.local report.json summary.json profiles.json plan.json backup.zip""".split()
 # These locations have anchored ignore rules. Probe with names that do not match a global extension.
 PRIVATE_ROOTS = """reports/proof.json dist/SHA256SUMS.txt private/input.json raw/history.json
@@ -477,6 +487,9 @@ def check_versions(files, release):
     lines = files[(package.SKILL/"SKILL.md").as_posix()].decode().splitlines()
     require(lines and lines[0] == "---" and "---" in lines[1:], "En-tête SKILL.md absent")
     front = lines[1:lines.index("---", 1)]
+    require([line for line in front if re.match(r"\s*name\s*:", line)] == ["name: trade-replay"]
+            and len([line for line in front if line.startswith("description: ") and line[13:].strip()]) == 1,
+            "Nom ou description du skill incorrect")
     require(front.count("metadata:") == 1
             and [line for line in front if re.match(r"\s*version\s*:", line)] == [f'  version: "{number}"']
             and front[front.index("metadata:")+1:][:1] == [f'  version: "{number}"'],
@@ -511,15 +524,200 @@ def check_fict(doc, release):
                 **{field: plan[field] for field in expected})
 
 
+def installation_tree(folder):
+    """Fingerprint only a clean extract prepared by the release check."""
+    files, pending = {}, [folder]
+    while pending:
+        path = pending.pop()
+        info = path.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not (getattr(info, "st_file_attributes", 0) & 0x400),
+                "Lien dans une installation propre")
+        if stat.S_ISDIR(info.st_mode):
+            files[path.relative_to(folder)] = None
+            pending.extend(path.iterdir())
+        else:
+            require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Fichier lié ou non standard")
+            files[path.relative_to(folder)] = path.read_bytes()
+    return files
+
+
+# Exercise the trusted entry points with Python networking disabled, including DNS.
+# This is a regression check for our own code, not a sandbox for third-party scripts.
+OFFLINE_ENTRY = """
+import runpy, sys
+def offline(event, args):
+    if event.startswith("socket.") or event in {"subprocess.Popen", "os.system"}:
+        raise RuntimeError("offline check: forbidden operation")
+sys.addaudithook(offline)
+sys.argv = sys.argv[1:]
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+def offline_entry(root, launcher, *args):
+    return run(root, "-I", "-S", "-c", OFFLINE_ENTRY, launcher, *args)
+
+
+def skill_prompt(directory):
+    """Check our small fixed UI schema, without requiring a YAML package at runtime."""
+    lines = (directory/"agents/openai.yaml").read_text(encoding="utf-8").splitlines()
+    require(len(lines) == 6 and lines[0] == "interface:" and lines[4:] ==
+            ["policy:", "  allow_implicit_invocation: true"], "Interface du skill absente ou ambiguë")
+    fields = {}
+    for key, line in zip(("display_name", "short_description", "default_prompt"), lines[1:4]):
+        prefix = "  " + key + ": "
+        require(line.startswith(prefix), "Propriété du skill absente ou ambiguë")
+        value = json.loads(line[len(prefix):])
+        require(isinstance(value, str) and value.strip() and value.isprintable(), "Texte du skill invalide")
+        fields[key] = value
+    require(fields["display_name"] == "Trade Replay Lab" and 25 <= len(fields["short_description"]) <= 64
+            and fields["default_prompt"].startswith("$trade-replay "), "Nom ou invocation du skill incorrect")
+    return fields["default_prompt"]
+
+
+def check_invocation(root, launcher, expected):
+    directory = root if launcher == "scripts/run.py" else root/package.SKILL
+    prompt = skill_prompt(directory)
+    with tempfile.TemporaryDirectory(prefix="skill test ") as elsewhere:
+        # Keep the fixed entry point separate from the prompt, which is always a literal argument.
+        script = (directory/"scripts/run.py").resolve()
+        result = json.loads(offline_entry(Path(elsewhere), script, "frais", prompt, "--json"))
+        require(result == {**expected, "synthetic": False} and not list(Path(elsewhere).iterdir()),
+                "L’invocation du skill depuis un autre dossier a échoué")
+
+
+def check_paper_tools(root, launcher, version):
+    """Run the same five economic questions from the installed skill, lab and revision."""
+    demos = {}
+    for command in ("apports", "robustness", "rythme", "belgian-tax", "choc"):
+        data = json.loads(offline_entry(root, launcher, command, "--demo", "--json"))
+        require(data.get("state") == "ESTIMATE" and data.get("version") == version
+                and data.get("paper_only") is True and data.get("synthetic") is True,
+                "Démo hors périmètre " + command)
+        demos[command] = data
+    flows = demos["apports"]
+    require(flows["change"] == 430 and flows["net"] == -70 and flows["twr_pct"] == -12
+            and flows["cash"]["closing"] == 1500 and flows["costs"] is None and not flows["forecast"],
+            "Un apport a modifié la performance")
+    audit = demos["robustness"]
+    require(audit["gross"] == 6 and audit["costs"] == 16 and audit["net"] == -10
+            and audit["net_without_best"] == -16 and audit["split"]["drawdown_change"] == 12,
+            "Test de robustesse non reproduit")
+    cadence = demos["rythme"]
+    require(cadence["total_budget"] == 1224 and cadence["monthly"]["final_cash"] == 1198
+            and cadence["grouped"]["final_cash"] == 1214 and cadence["max_wait_months"] == 2,
+            "Calendriers ou trésorerie incohérents")
+    shock = demos["choc"]
+    require(shock["current"]["net"] == 3995.60 and shock["shocked"]["net"] == 3296
+            and shock["liquidation_loss"] == 699.60 and shock["displayed_loss"] == 704
+            and shock["limit"]["remaining"] == .40 and shock["zero"]["net"] == 500,
+            "Les bases du choc de portefeuille divergent")
+    tax = demos["belgian-tax"]
+    require(tax["base"]["debit"] == 503.75 and tax["base"]["previous_tick"]["net"] == -.03
+            and tax["base"]["break_even_price"] == 50.76 and tax["base"]["at_break_even"]["net"] == .07
+            and tax["exits"]["gap"]["net"] == -57.33 and not tax["tax"]["live_verified"],
+            "Calcul avec TOB non reproduit")
+    return demos
+
+
+def check_brief_install(root, launcher, version):
+    """Run each bundled exercise against the same catalogue without reading a private plan."""
+    cases = {}
+    for command, name in (("bilan", "defi"), ("brief", "risk"), ("bilan", "comparer"), ("brief", "step")):
+        data = json.loads(offline_entry(root, launcher, command, "--demo", name, "--json"))
+        require(data.get("version") == version and data.get("state") == "ESTIMATE"
+                and data.get("paper_only") is True and data.get("synthetic") is True
+                and data["base"]["tariff"]["url"].startswith("https://")
+                and not data["base"]["tariff"]["live_verified"], "Exercice du skill non reproductible")
+        cases[name] = data
+    require(cases["defi"]["exits"]["move"]["net"] == -3 and cases["defi"]["base"]["rise_pct"] == 4
+            and cases["risk"]["limits"]["cash"]["entry_shortfall"] == 1
+            and cases["risk"]["limits"]["loss"]["exceeded_by"] == {"gap": 14}
+            and cases["risk"]["two_outcomes"]["rate"] == .7
+            and cases["comparer"]["split"]["unchanged_net"] == -22
+            and cases["comparer"]["alternative"]["unchanged_net"] == -10
+            and cases["step"]["exits"]["exit"]["net"] == -9.99, "Chiffres du bilan incohérents")
+    average = json.loads(offline_entry(root, launcher, "lots", "--demo", "moyenne", "--json"))
+    exits = json.loads(offline_entry(root, launcher, "tickets", "--demo", "exits", "--json"))
+    require(average["weighted_entry"] == 49.6 and average["paid_per_share"] == 50
+            and average["break_even_price"] == 50.2 and average["net"] == -2
+            and exits["break_even_price"] == 50.6 and exits["net"] == -1
+            and exits["single_sale"]["net"] == 1
+            and all(d["version"] == version and d["paper_only"] and d["synthetic"] for d in (average, exits)),
+            "Prix moyen ou reventes séparées incohérents")
+    series = json.loads(offline_entry(root, launcher, "serie", "--demo", "--json"))
+    require(series["count"] == 4 and series["positive_gross"] == 3 and series["positive_net"] == 1
+            and series["net"] == -10 and series["max_drawdown"] == 14 and not series["forecast"],
+            "Série fictive incohérente")
+    company = offline_entry(root, launcher, "companies", "--demo", "--summary", "fr", "--issuer", "PAPER-E")
+    journal = offline_entry(root, launcher, "rehearse", "--summary", "en")
+    require("PAPER-E" in company and "PAPER-A" not in company and "15 %" in company
+            and "non comparable" in company and "REVIEW" in journal and "29.96" in journal,
+            "Résumé incomplet")
+    return cases, series, company, journal, average, exits, check_paper_tools(root, launcher, version)
+
+
+def check_fee_install(launchers, version):
+    """Run each clean installation without any third-party site packages."""
+    require(launchers, "Aucune installation du vérificateur de frais")
+    first = None
+    for root, launcher, _ in launchers:
+        before = installation_tree(root)
+        data = json.loads(offline_entry(root, launcher, "frais", "--demo", "--json"))
+        require(data.get("version") == version and data.get("state") == "ESTIMATE"
+                and data.get("paper_only") is True and data.get("synthetic") is True
+                and data.get("scope") == "brokerage_only" and data.get("currency") == "EUR"
+                and data.get("quantity") == 10 and data.get("unit_price") == 50
+                and data.get("debit") == 502 and data.get("unchanged_net") == -4
+                and data.get("zero_value_net") == -502 and data.get("rise_pct") == .8
+                and data.get("rise_eur") == 4 and data.get("break_even_price") == 50.40
+                and data["previous_tick"]["net"] == -.1 and data["at_break_even"]["net"] == 0
+                and data["tariff"]["id"] == "SAXO-BE-BRU-BRONZE"
+                and data["tariff"]["effective_from"] == "2025-10-01"
+                and data["tariff"]["consulted_on"] == "2026-12-21"
+                and data["tariff"]["url"].startswith("https://www.home.saxo/"),
+                "Résultat ou source du vérificateur de frais incohérent")
+        check_invocation(root, launcher, data)
+        lines = [offline_entry(root, launcher, cmd, "--demo") for cmd in ("frais", "fee-check")]
+        require(all(len(s.splitlines()) == 1 for s in lines) and "+0,80 %" in lines[0]
+                and "−4,00 €" in lines[0] and "+0.80%" in lines[1] and "−€4.00" in lines[1],
+                "Verdict court absent ou incomplet")
+        statement = json.loads(offline_entry(root, launcher, "frais", "--demo-releve", "--json"))
+        require(statement.get("synthetic") is True and statement.get("paper_only") is True
+                and statement.get("scope") == "recorded_entry_and_exit_brokerage"
+                and statement["statement"]["date"] == "2026-12-21" and statement["statement"]["other_fees"] == 1
+                and statement["statement"]["total_charges"] == 3 and statement["tariff"] == data["tariff"]
+                and statement["debit"] == 503 and statement["unchanged_credit"] == 498
+                and statement["unchanged_net"] == -5 and statement["break_even_price"] == 50.5
+                and statement["previous_tick"]["net"] == -.1 and statement["at_break_even"]["net"] == 0,
+                "Frais déjà comptabilisés deux fois ou source de sortie non vérifiée")
+        # A local, deliberately fictional row in a disposable non-synced directory.
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp).resolve()/"fixture 01.csv"
+            content = ("date;side;quantity;unit_price;currency;commission;taxes;other_fees;tariff\n"
+                       "2025-01-21;BUY;10;50.00;EUR;2.00;0.00;1.00;SAXO-BE-BRU-BRONZE\n").encode()
+            path.write_bytes(content)
+            local = json.loads(offline_entry(root, launcher, "fee-check", "--statement", path, "--row", "2", "--json"))
+            require(path.read_bytes() == content and list(path.parent.iterdir()) == [path]
+                    and local["synthetic"] is False and local["statement"]["date"] == "2025-01-21"
+                    and local["at_break_even"] == statement["at_break_even"] and local["debit"] == statement["debit"]
+                    and str(path.name) not in json.dumps(local), "Lecture privée du CSV incorrecte")
+        briefs = check_brief_install(root, launcher, version)
+        if first is None:
+            first = (data, lines, statement, local, briefs)
+        require(first == (data, lines, statement, local, briefs) and before == installation_tree(root),
+                "Installations ou contenus différents")
+    return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
+                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4, ticket_exercises=2,
+                series_and_short_reports_checked=True, ui_prompt_from_external_cwd=True, paper_tools=4)
+
+
 def check_examples(launchers, card):
     """Compare only fresh extracts. The terminal exercise must not change any file."""
-    def tree(folder):
-        return {f.relative_to(folder): f.read_bytes() if f.is_file() else None for f in folder.rglob("*")}
-
     require(launchers, "Aucune copie FICT à vérifier")
     reference = {}
     for root, launcher, _ in launchers:
-        before = tree(root)
+        before = installation_tree(root)
         require(json.loads(run(root, launcher, "example", "--json")) == card, "Fiches FICT différentes")
         for lang in ("en", "fr"):
             args = ("--lang", lang) if lang == "fr" else ()
@@ -527,8 +725,46 @@ def check_examples(launchers, card):
             expected = reference.setdefault(lang, text)
             require(text.startswith("BLOCK") and ("1,13" if lang == "fr" else "1.13") in text
                     and text == expected, "Exemple FICT différent en "+lang)
-        require(before == tree(root), "L’exemple FICT a modifié un dossier ou un fichier")
+        require(before == installation_tree(root), "L’exemple FICT a modifié un dossier ou un fichier")
     return dict(languages=sorted(reference), copies=len(launchers), identical_card=True, unchanged_files=True)
+
+
+def check_reuse(labs, card, version, outside):
+    """Run the lesson as an isolated consumer, using only the two examples and synthetic inputs."""
+    outside.mkdir()
+    fields = ("gross_target", "target_friction", "target_net", "break_even_limit",
+              "stop_net", "gap_5_net", "risk_budget", "blocks")
+    expected = {key: card["sizing"][key] for key in fields}
+    copies = []
+    for lab in labs:
+        raw = run(lab, "examples/costs.py")
+        require(json.loads(raw) == expected, "Données FICT incompatibles avec la fiche")
+        script = outside/"lesson.py"
+        shutil.copyfile(lab/"examples/lesson.py", script)
+        html = {}
+        for lang, budget, value in (("en", "35.00", "1.13"), ("fr", "35,00", "1,13")):
+            child = subprocess.run([sys.executable, "-I", "-S", "-B", "lesson.py", "--html", "--lang", lang],
+                                   cwd=outside, input=raw.encode(), capture_output=True, timeout=30)
+            page = child.stdout.decode("utf-8")
+            prompt, _, correction = page.partition("<details>")
+            require(child.returncode == 0 and budget+" EUR" in prompt and value+" EUR" not in prompt
+                    and value+" EUR" in correction and page.count("<details>") == 4
+                    and "BLOCK" in page and "gap_budget + stress_budget" in page, "Leçon FICT incomplète")
+            html[lang] = page
+        require(set(outside.iterdir()) == {script} and script.read_bytes() == (lab/"examples/lesson.py").read_bytes(),
+                "La leçon a écrit dans le dossier isolé")
+        fees = json.loads(run(lab, "examples/commission.py"))
+        require(fees["version"] == version and fees["live_terms_verified"] is False
+                and fees["synthetic"] is True and fees["paper_only"] is True
+                and [item["tariff"] for item in fees["schedules"]] == ["SAXO-BE-NASDAQ-BRONZE", "BOLERO-DE"]
+                and all(len(item["cases"]) == 3 and all(c["buy"] == c["sell"] == c["expected"]
+                                                        for c in item["cases"]) for item in fees["schedules"]),
+                "Contrôle des commissions incomplet")
+        copies.append((html, fees))
+    require(copies and all(item == copies[0] for item in copies), "Exercices différents entre les copies")
+    return dict(copies=len(copies), fields=len(fields), languages=sorted(copies[0][0]),
+                commission_checks=2*sum(len(item["cases"]) for item in copies[0][1]["schedules"]),
+                isolated_consumer=True, independent_use_verified=False)
 
 
 def rehearse(archives, legacy_dir=None, revision=None):
@@ -564,7 +800,8 @@ def rehearse(archives, legacy_dir=None, revision=None):
         require(check_fict(replay, version) == fict and replay["sim"]["n"] == 10000,
                 "Fiche initiale et rejeu FICT incompatibles")
         result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True, fict=fict,
-                      examples=examples,
+                      examples=examples, fee_install=check_fee_install(launchers, version),
+                      reuse=check_reuse([clean/LAB, current] if source else [current], card, version, work/"lesson"),
                       extensions=check_extensions(current, single, work/"extensions"),
                       batch=batch(current, work/"load"), legacy={}, legacy_checked=False)
         if source:
@@ -580,7 +817,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.7 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.11.3 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

@@ -1,6 +1,184 @@
 # Reproducing the checks
 
-The first example prints to the terminal. Use a fresh private directory when requesting saved results. Figures refer to the specific inputs below.
+## Skill 0.11.4
+
+**Test a new example after the [lesson](#skill-0113).** In a project with the skill active, try [one practice question](install.md#optional-practice) or [un exercice en français](install.md#exercice-sur-demande). Ask for a hint first. A request to practise should leave the solution hidden until the learner tries or explicitly asks for it. A regular calculation request should get the result directly. No participant data is needed.
+
+<details>
+<summary>Answer key and offline checks · Corrigé</summary>
+
+The [three inputs](../.agents/skills/trade-replay/references/BRIEF.md#try-a-different-example) use different numbers from the demo. They are fictional, fully paid cash cases in EUR at 1. In A and C, the price tick is €0.01 and each possible sale closes the whole holding. Compare commission only, excluding taxes, spread, FX and slippage. No loss limit, stop, target, gap price, passive savings rate or holding period is supplied for A or C.
+
+| Case | Check the calculation | What a correct explanation includes |
+|---|---|---|
+| A · Four shares | Debit 4 × 50 + 2 = €202. At €40, the gross loss is €40 and fees are €4. Break-even at €51 requires €44 more on a lot worth €160, or 27.5%. | €4 alone covers fees. The rest of the shortfall is the €40 decline. At €50.99 the net is −€0.04. A zero value with no sale or recovery loses €202. |
+| B · A €450 deposit | From 2 January to 27 February 2026, 1,430 − 1,000 − 450 = −€20. Check −€200 before and +€180 after the deposit on 30 January. | Costs are already reflected and separately unknown. Cash with the same deposit and dates, assuming no fees or interest, ends at €1,450. No savings product is implied. |
+| C · Two shares | Debit 2 × 495 + 5 = €995. A sale at €500 each returns €995 net of brokerage. At €500.01, €1,000.02 − €15 − €995 = −€9.98. | The fee depends on the total order. At €504.99 the net is −€0.02 and at €505 it is zero again. A zero value with no sale or recovery loses €995. |
+
+[A uses Saxo Belgium Bronze, Brussels](#skill-0113), online, effective 1 October 2025. [C uses Bolero Standard, Germany](#skill-0111), online, S101 January 2026, p. 2, exact start day unknown. Both catalogue entries were recorded on 21 December 2026, with no known expiry. [Source checks and limitations](../.agents/skills/trade-replay/references/FEES.md). No orders, advice or return predictions.
+
+[Regression tests](../tests/test_first_minute.py) read the three JSON objects as data and use fixed commands to compare the French and English launchers. The direct script is checked outside the project with Python's isolated mode and without site packages. The [archive checks](../tools/release_check.py) no longer insert the script directory on its behalf. Internal tests and role-play do not establish that people learn from the exercise or reuse it.
+
+</details>
+
+## Skill 0.11.3
+
+**Switching from ten shares to two reduces the euro loss while raising the percentage needed to cover the same minimum fees.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) or [French](https://patate09.github.io/trade-replay-lab/lab.html#rebound) lesson. Switch to two shares and change language. The two-share exercise should remain selected. Only two predefined fictional cases can be opened. No input from a calculator, trading journal or file is used. **Print the four prices** produces the selected example alone.
+
+| Fictional case | Entry debit | Gross at €40 | Fees | Net at €40 | First price without loss | Required gross rise from €40 |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 × €50 | €502 | −€100 | €4 | −€104 | €50.40 | €104 ÷ €400 = 26% |
+| 2 × €50 | €102 | −€20 | €4 | −€24 | €52.00 | €24 ÷ €80 = 30% |
+
+A return from €40 to €50 would be +25% and would still leave a €4 loss in each case. At the assumed €0.01 tick, €50.39 leaves −€0.10 for ten shares. €51.99 leaves −€0.02 for two. At zero with no sale or recovery, losses are €502 or €102. These alternative purchases have different debits and measure fee sensitivity. They do not compare investments at an equal budget.
+
+Each is a standalone fully paid online purchase and one hypothetical sale, EUR account and quote at 1. [Saxo Belgium Bronze for Brussels](../.agents/skills/trade-replay/references/FEES.md) uses `max(€2, gross × 0.0008)` per side, effective 1 October 2025, catalogue consulted 21 December 2026. The [public tiers](https://www.home.saxo/fr-be/accounts/account-levels) confirmed the rate and minimum on 22 December 2026. No known end date. A review reminder triggers a warning. A missing or inconsistent source withholds the exercise. Excludes taxes, spread, slippage and broker rounding. No tax residence, stop, gap quote, horizon or savings rate is assumed. The figures are conditions, with no price forecast.
+
+```sh
+python -B replay.py --version
+python -B replay.py brief --demo rebound
+python -B replay.py brief --question "2 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%"
+python -B replay.py bilan --question "2 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %"
+```
+
+The [skill](../.agents/skills/trade-replay/references/BRIEF.md#change-just-the-quantity) can carry forward the confirmed terms of the exercise in a conversation. A standalone command needs the whole case. For ambiguous terms like “€50 per purchase” ask whether the amount covers one share or the lot. With an explicit €50 total before fees for ten shares, the entry is €5 each. At €4, the required €14 gross rise is 35% of €40. That is a different purchase. A drop in the exchange or a change in fees supplies no price for the shares.
+
+[Question tests](../tests/test_fee_question.py) · [Navigation, privacy and numerical checks](../tests/test_lab_trade_states.py) · [Printed example and accessibility](../tests/test_lab_page.py)
+
+## Skill 0.11.2
+
+**A 20% drop needs a 25% rise to return to the purchase price.** In [the fictional example](https://patate09.github.io/trade-replay-lab/#scenario), recovering the original cash outlay needs **26%**. The first figure uses `50 ÷ 40 − 1`. The second uses `50.40 ÷ 40 − 1`. The entry was 10 × €50 + €2 = €502. The new gross value after the fall is €400. A €104 gross rise across ten shares gives €504, leaving €502 after selling costs. There is only one purchase and one hypothetical sale in each row.
+
+| Sale per share | Gross change from purchase | Brokerage both ways | Net |
+|---|---:|---:|---:|
+| €40.00 | −€100.00 | €4.00 | −€104.00 |
+| €50.00 | €0.00 | €4.00 | −€4.00 |
+| €50.39 | +€3.90 | €4.00 | −€0.10 |
+| €50.40 | +€4.00 | €4.00 | €0.00 |
+
+To reproduce, enter each price into **Prix de revente fictif par action**. At zero, the example assumes no sale and no recovery, so the loss is the €502 debit. A percentage rise from zero is undefined. No stop, gap execution, target or horizon is supplied. No win-rate threshold or matched savings comparison is implied. These are arithmetic conditions, never forecasts.
+
+```sh
+python -B replay.py brief --demo rebound
+python -B replay.py bilan --question "10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?"
+python -B replay.py brief --question "10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?" --json
+```
+
+Assume online, fully paid ordinary shares and a €0.01 tick. Account and quote EUR at 1. No personal tax assumption, taxes, spread, slippage or broker rounding. [Saxo Belgium Bronze for Euronext Brussels](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205) uses the larger of €2 and 0.08% of each gross transaction. Effective 1 October 2025, catalogue consultation 21 December 2026. The [public account tiers](https://www.home.saxo/fr-be/accounts/account-levels) confirmed the rate and minimum on 22 December 2026. The PDF did not reopen on repeat inspection. Verify account eligibility and current terms separately.
+
+[Question checks](../tests/test_fee_question.py) cover misleading changes in commission or tax context. [Python checks](../tests/test_brief_oracle.py) and [the page checks](../tests/test_fee_web.py) also cover fee steps. For one €990 purchase under the German schedule below, entering €1,000.01 must start the search there and return €1,010. The earlier threshold of €1,000 would answer a different question. See [field meanings and limits](../.agents/skills/trade-replay/references/BRIEF.md#after-a-move).
+
+## Skill 0.11.1
+
+**One cent can change the fee by €10.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#cent) or [French](https://patate09.github.io/trade-replay-lab/lab.html#cent) exercise. Switch between the three prices. The initial result should be €0. The left button should give −€0.01 and the right button −€9.99. The link carries no amounts. A missing tariff row suspends this exercise. Select **Print five prices and the arithmetic** to check all rows on a single page. Only the fictional example goes into that sheet. The separate group worksheet still omits its answers.
+
+To reproduce with your own inputs in [the French calculator](https://patate09.github.io/trade-replay-lab/) or [the English risk exercise](https://patate09.github.io/trade-replay-lab/lab-en.html#trade), choose Bolero, Germany, one share at €990. In the risk exercise, switch off the optional stop to isolate the price check. Leave the tax box clear. Quotes and account are EUR at 1. Whole shares online, ordinary schedule, no tax, spread or slippage. [Bolero S101, January 2026, page 2](https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf) was checked on 22 December 2026. The day of effect and end date are unknown.
+
+| Fictional sale | Gross | Total commissions | Net |
+|---|---:|---:|---:|
+| €999.99 | +€9.99 | €5 + €5 | −€0.01 |
+| €1,000.00 | +€10.00 | €5 + €5 | €0.00 |
+| €1,000.01 | +€10.01 | €5 + €15 | −€9.99 |
+| €1,009.99 | +€19.99 | €5 + €15 | −€0.01 |
+| €1,010.00 | +€20.00 | €5 + €15 | €0.00 |
+
+At €1,000.01 the fee step wipes out the extra cent. Entry cash = €990 + €5 = €995. Gross = price − €990. Net = gross − both commissions. The warning belongs beside the first threshold. The final two rows verify the first new break-even by checking its previous cent. Each subsequent price still needs its own fee calculation. No horizon, stop, gap or savings rate was supplied for this check.
+
+Run `python -B replay.py bilan --demo palier` or `python -B replay.py brief --demo step` to read both thresholds. In JSON, `later_loss` and `recovery` describe the first return to a loss and the first subsequent price covering costs. If only the latter is null, the documented range ends before a new threshold is found.
+
+1. Open the menu on a small screen. Use Tab and Escape. Focus returns to the menu. Choosing an exercise updates the page title and language link. No amount belongs in the address. With reduced motion enabled neither the indicator nor the panel should move.
+2. Reset to the Brussels example and edit the entry to €60. The €51 target conflicts with this input. The first threshold remains €60.40. Risk and budget checks must pause. Correct the target to €61 and check the new net amounts. Select the Belgian tax option and switch to Germany. All results must disappear until the conflict is resolved.
+3. Remove a row in the portfolio or series, then restore it. Check the original values and the recalculated total. A currency change clears the series. Undo restores both the currency and its figures, even after two successive switches without typing. A double reset also preserves the original inputs. A subsequent edit or navigation discards the recovery action. There is no persistent history.
+4. In the fictional replay, compare the €36.13 gap loss to the €35 budget. The table explains the difference between subtracting rounded columns and rounding the final net. If a lower quoted price or a different exchange rate determines the budget, both assumptions appear next to the scenario table. A fee jump can also make a timed exit lose money above the first break-even. Check the [annual and pre-trade reports](../tests/test_report_readability.py) without any private journal.
+
+The offline checks exercise the [page controls](../tests/test_web_readability.py) and [actual workshop calculations in both languages](../tests/test_lab_trade_states.py). Browser layout and human comprehension require their own checks.
+
+## Skill 0.11.0
+
+**One shock, two loss bases.** Open [Portefeuille](https://patate09.github.io/trade-replay-lab/lab.html#shock) or [Portfolio stress](https://patate09.github.io/trade-replay-lab/lab-en.html#shock). Reproduce the [declared assumptions](../.agents/skills/trade-replay/references/SHOCK.md) with `python -B replay.py choc --demo` or `python -B replay.py shock --demo`. In the standalone skill use `scripts/run.py` instead of `replay.py`.
+
+1. Reconcile €500 cash + 30 × €100 + 10 × €50 = €4,000. Current sale commissions of €2.40 and €2 give €3,995.60 net. At €80 and €40 the net is €3,296. Switching the €700 limit between current net and displayed gross changes the result from €0.40 remaining to €4 over the limit. Sale costs are charged separately on each holding. A price of zero has no sale.
+2. Enter €0 cash, one share at €100 with a shocked price of €0.01 and keep the second holding at its original figures. Check the €1.99 debit needed before inflows even though final cash is positive. Try a shocked price higher than the current price. The earlier totals must disappear.
+3. Edit a number, jump to the answer, then reopen the address in another tab. The URL must still end with `#shock`. The question and command under the exercise reproduce **only** the original figures. Switch language. The exercise should stay the same and all values return to the fictional defaults.
+4. Open [the handout](https://patate09.github.io/trade-replay-lab/lab-en.html#worksheet) and print from that view. No prior inputs or answers belong on the sheet. Compare against the [teacher’s copy](classroom.md#english) separately.
+
+The [Python tests](../tests/test_paper_shock.py) and [cross-language comparisons](../tests/test_shock_web.py) cover fee steps, funding, maximum amounts and signed losses. The four previous exercises below still apply.
+
+## Skill 0.10.0
+
+Start with the [French](https://patate09.github.io/trade-replay-lab/lab.html#flows) or [English](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) workshop. Run the same exercises with `python -B replay.py` from the lab or `python -B scripts/run.py` from the skill folder. All cases are fictional. Add `--json` to check every field. The first web tab and command compare the same €1,000 opening balance and transfer. On the trading tab, opt into TOB only for the precise fictional case described. The other exercises do not apply that tax.
+
+| Question | Français | English | Reproducible result |
+|---|---|---|---|
+| A deposit or a gain? | `apports --demo` | `flows --demo` | Over 56 days the balance rises by €430, the net contribution is €500 and the result is −€70. The index falls 20% and ends down 12%. The unchanged cash comparison ends at €1,500. [Method](../.agents/skills/trade-replay/references/FLOWS.md). |
+| One good close? | `robustesse --demo` | `robustness --demo` | Three gross wins become one net win. Removing one best close changes −€10 into −€16. Drawdown at closes is €2 before the declared split and €14 after it. [Limits](../.agents/skills/trade-replay/references/AUDIT.md). |
+| Twelve months of purchases? | `rythme --demo` | `cadence --demo` | 12 × €102 = €1,224. With a fixed €50 price, both cases end with 24 shares before one sale. Commissions of €26 versus €10, thresholds of €51.09 and €50.42. Delays of up to two months change exposure. [Conditions](../.agents/skills/trade-replay/references/CADENCE.md). |
+| What if the gap crosses my limit? | `tob --demo` | `belgian-tax --demo` | A €503.75 debit, −€7.50 at the original price, −€0.03 at €50.75 and +€0.07 at €50.76. With €2.46 net at €51 and €27.43 lost at €48 the two-outcome threshold is 27.43 / (2.46 + 27.43) ≈ 91.77%. The gap to €45 loses €57.33. [Scope and laws](../.agents/skills/trade-replay/references/TOB.md). |
+
+The last three EUR demos use [Belgian online brokerage](../.agents/skills/trade-replay/references/FEES.md) with one fee per order. The TOB case adds a 0.35% tax on the value traded per side in its explicitly confirmed scope. They exclude personal capital gains tax, withholding, spread, slippage and other fees. No FX. No savings return can be inferred without the relevant dated rate, matching cash flows, value dates and tax treatment. A chosen gap cannot bound the loss.
+
+### Edge cases to verify
+
+1. Enter a withdrawal of 900 against a pre-transfer value of 800. No prior result should remain visible. Set the flow to +300. The monetary result becomes +130.
+2. On the trading tab, take one share at €3, target €8, stop €1, actual gap fill €0.01, cash €5, loss limit €6. At €2 brokerage per side the gap needs €1.99 beyond the initial debit. The loss is €6.99. With the optional Belgian scope the loss is €7.
+3. For the monthly purchases enter €101.99 per month. The first monthly order falls short by €0.01. Later contributions cannot fund it.
+4. Add €0.50 per close in the review. The stressed net becomes −€12. Open the public example link separately. It must start from the original −€10 without any data in its URL.
+
+[Build both pages locally](../tools/build_lab.py) using `python -B tools/build_lab.py`. Use `--write` only to regenerate after reviewing a source change. [Page checks](../tests/test_lab_page.py) enforce the content policy, local data and fixed links. [Charge parity](../tests/test_charges_web.py) and [portfolio parity](../tests/test_insights_web.py) compare JavaScript with Python. [Classroom checks](../tests/test_classroom.py) exercise the printed figures. No external adoption is inferred from these tests.
+
+## Skill 0.9.0
+
+Use the [current source branch](https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais) or a matching local build. A previous release can have different commands. From the lab run `python -B replay.py` followed by the arguments in the table. From an extracted skill start with `python -B scripts/run.py`. No example in this table writes a journal. The exercises are fictional.
+
+| Question | Français | English | Check |
+|---|---|---|---|
+| A 1% rise | `bilan --demo defi` | `brief --demo challenge` | €1 gross − €4 brokerage = −€3. Common price to recover charges €52 for each of two shares. |
+| Cash limit and gap | `bilan --demo risque` | `brief --demo risk` | €502 debit for a €501 ceiling. €6 net at €51, −€14 at €49 and −€34 at €47. A €20 loss limit is exceeded by €14. Target versus stop only, 14 / (6 + 14) = 70%. |
+| Minimum fees | `bilan --demo comparer` | `brief --demo compare` | €500 before fees. At the original price the three separate estimates are −€4, −€22 for ten purchases and −€10 on a second schedule. |
+| Fee jump | `bilan --demo palier` | `brief --demo step` | €990 entry. €1,000 nets zero, €1,000.01 nets −€9.99 on Bolero Germany. |
+| Weighted average | `lots --demo moyenne` | `tickets --demo average` | (2 × 60 + 8 × 47) / 10 = €49.60. Including purchase fees €50.00 per share. Break-even after resale €50.20. |
+| Separate sales | `lots --demo sorties` | `tickets --demo exits` | €505 total proceeds before charges. One theoretical sale nets €1. Two separately billed sales net −€1. |
+| Paper closes | `serie --demo` | `series --demo` | Three gross gains, one net gain, one tie. €6 − €16 = −€10. Peak-to-trough loss at closes €14. |
+| Different reporting periods | `companies --demo --summary fr --issuer PAPER-E` | `companies --demo --summary en --issuer PAPER-E` | €12 million for a quarter and €10 million for a full year. No annual growth can be inferred. |
+| Stop fill | `rehearse --summary fr` | `rehearse --summary en` | Four units of FICT-LAB. The simulated gap loses €18.79 more than the ordinary stop. The savings reference covers the full plan. |
+
+For the EUR brokerage rows use the [dated sources](../.agents/skills/trade-replay/references/FEES.md). The exercises assume ordinary cash shares, online orders, EUR/EUR, a €0.01 tick and no taxes, spread, FX, execution losses or other charges. The fixed catalogue cannot confirm current account terms. The [brief guide](../.agents/skills/trade-replay/references/BRIEF.md) explains the separate data formats and the optional dated savings comparison. The four-unit FICT-LAB rehearsal is independent of the five-unit FICT profile below.
+
+- [Question tests](../tests/test_fee_question.py) include the real UI prompt, ambiguous totals, corrections, unknown schedules and refusal of execution. [Distribution tests](../tools/release_check.py) run the UI prompt from a different directory and verify both languages, the six scenarios, the series, the two short reports and the local anonymous CSV with no site packages or Python sockets.
+- [Exit checks](../tests/test_brief_oracle.py) and [separate ticket checks](../tests/test_ticket_oracle.py) independently verify commissions and first recovery on all 49 dated EUR rows. The [savings tests](../tests/test_passive_days.py) exercise calendar coverage, tax, charges and invalid sources. Test rates are synthetic.
+- The [web tests](../tests/test_fee_web.py) compare JavaScript with Python for the base purchase and hypothetical resales. Test the [fixed challenge](https://patate09.github.io/trade-replay-lab/#defi) without entering any data. On the main page choose €100, open “Et si le cours bouge ?”, choose +1% and check for −€3 net. The zero-price case must show −€102 and no sale. Entering three decimal places must hide the previous scenario result.
+
+These checks do not measure adoption, profitability or beginner comprehension. Use the [separate comprehension protocol](public.md) for a voluntary exercise with no personal information.
+
+## Version 0.8.0 · First brokerage check
+
+The [single-file French demo](index.html) and the [terminal example](../README.md) refer to a fictional EUR cash purchase. Both exclude tax and execution risks. A dated tariff is required. The assumed €0.01 grid is per share if quantity is known, otherwise it applies to the whole position. This is a calculation with conditional inputs. It cannot verify the terms of a specific account.
+
+```sh
+python -B replay.py frais --demo --details
+python -B replay.py fee-check --demo --json
+python -B tools/build_demo.py
+python -B -m unittest discover -s tests -p "test_fee*.py"
+```
+
+- [Questions](../tests/test_fee_question.py) exercise missing or conflicting inputs. [Receipts](../tests/test_fee_receipt.py) check both launchers, offline startup, date warnings and the documented examples.
+- [Independent decimal inequalities](../tests/test_fee_threshold.py) locate the earliest valid grid point in each band. At Brussels Bronze, 10 × €50 → €502 paid. A resale at €50 returns €498, at €50.39 the loss is €0.10, and at €50.40 the net is zero. At an unchanged price the loss is €4. At zero with no sale it is €502. See [dated sources](../.agents/skills/trade-replay/references/FEES.md).
+- [Browser parity](../tests/test_fee_web.py) compares independent integer JavaScript arithmetic with the Python engine on all 49 supported schedules. [Static checks](../tests/test_fee_page.py) enforce the exact HTML, source dates, embedded resource hashes and absence of external resources or statement controls. The demo has no third-party package dependency. Development tests require Node as well as Python. After a reviewed source change, use `python -B tools/build_demo.py --write` to regenerate the page. Only the single generated file is needed offline.
+- [Local purchase tests](../tests/test_fee_statement.py) use fictional UTF-8 CSV files and check header matching, row selection, privacy, paths and source dates. [Recovery tests](../tests/test_statement_recovery.py) independently price observed purchase costs once and recalculate commissions at resale. [Formats and formulas](releve.md).
+- [Audience and comprehension protocol](public.md) distinguish an internal reproduction from an external user test. Do not equate either with future performance or market demand.
+
+Use a fresh private directory when requesting saved results. Figures refer to the specific inputs below.
+
+## Version 0.7.9 · Reuse the example
+
+The [three offline exercises](reuse.md) separate a reproduction, a lesson in another directory and a manual commission check. These automated runs measure software behavior only. They are internal tests. No external participant, endorsement or adoption is implied.
+
+```sh
+python -B -m unittest discover -s tests -p test_reuse.py
+node --test --test-reporter=tap --test-name-pattern "standalone worksheet" tests/portable.test.mjs
+```
+
+[Python](../tests/test_reuse.py) checks strict inputs, both languages, the isolated script, the HTML, both commission rules and their dates. [Node](../tests/portable.test.mjs) compares the pages produced from both sets of eight fields. The [archive check](../tools/release_check.py) runs the Python consumer on a clean extract and on the Git revision when supplied. The optional migration test now uses twelve pinned local builds through 0.7.8.
 
 ## Version 0.7.8 · A first paper check
 
@@ -8,7 +186,7 @@ From the full lab, start with `python -B replay.py example` or `python -B replay
 
 - [First screen](../tests/test_first_minute.py) checks the first command in both README files against fixed, trusted arguments. It compares the full result with `card --profile` before replay, checks the two entry points, the display, the refusal of file arguments and the output of the standalone Python example.
 - [Portable test](../tests/portable.test.mjs) compares all eight fields with Python and the full FICT card. It checks both `gap_budget` and `stress_budget`. The portable calculation has no power to approve a case.
-- [Release check](../tools/release_check.py) compares both languages and the JSON card across clean extracts. It verifies files before and after the exercise. The optional migration run uses eleven pinned local lab archives from 0.4.0 through 0.7.7. Use the [verification guide](verification.md) for all suites and P0–P5.
+- [Release check](../tools/release_check.py) compares both languages and the JSON card across clean extracts. It verifies files before and after the exercise. In 0.7.8 the optional migration run used eleven pinned local lab archives from 0.4.0 through 0.7.7. Use the [verification guide](verification.md) for all suites and P0–P5.
 
 ### Skill selection
 

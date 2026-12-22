@@ -10,12 +10,41 @@ from dataclasses import asdict
 from pathlib import Path
 from zoneinfo import ZoneInfoNotFoundError
 
+# A trusted standalone copy needs its own modules even when Python omits the
+# script directory. Resolve the file itself, never the caller's working folder.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from agenda import load_calendar
 from common import RELEASE, Problem, code, fresh_folder, integer, save, strictly_json
 from engine import Profile, load_window, outcome, parse_case
 from sample import example_window, files, sample_plan
 from tape import capsule
 from pricing import add_commands, run_pricing
+
+import belgian_tob
+import brief_view
+import paper_audit
+import paper_cadence
+import paper_flows
+import paper_series
+import paper_shock
+import paper_tickets
+import trade_brief
+
+# Pair each anonymous JSON command with its translation and safe result renderer.
+# The same table guards argument errors before argparse can echo untrusted input.
+PAPER_CHECKS = (
+    ("bilan", "brief", trade_brief, brief_view.answer),
+    ("serie", "series", paper_series, paper_series.answer),
+    ("lots", "tickets", paper_tickets, paper_tickets.answer),
+    ("apports", "flows", paper_flows, paper_flows.answer),
+    ("tob", "belgian-tax", belgian_tob, belgian_tob.answer),
+    ("rythme", "cadence", paper_cadence, paper_cadence.answer),
+    ("robustesse", "robustness", paper_audit, paper_audit.answer),
+    ("choc", "shock", paper_shock, paper_shock.answer),
+)
+CHECKS = {name: (fr, module, render) for fr, en, module, render in PAPER_CHECKS for name in (fr, en)}
 
 
 def options(p):
@@ -39,10 +68,39 @@ def inputs(p):
     source.add_argument("--chart", type=Path, help="Saved Yahoo 5m chart JSON[.gz]")
 
 
+class ReplayParser(argparse.ArgumentParser):
+    def parse_args(self, args=None, namespace=None):
+        # A misspelled flag or unquoted path can otherwise echo private text on stderr.
+        args = sys.argv[1:] if args is None else args
+        protected = next((token for token in args if token in CHECKS or token in ("frais", "fee-check")), None)
+        if protected is None:
+            return super().parse_args(args, namespace)
+        from contextlib import redirect_stderr
+        from io import StringIO
+        try:
+            with redirect_stderr(StringIO()):
+                return super().parse_args(args, namespace)
+        except SystemExit as exc:
+            if exc.code:
+                message = ("Arguments invalides ou répétés. Mets le chemin ou la question entre guillemets. "
+                           "Voir frais --help." if protected == "frais" else
+                           "Invalid or repeated arguments. Quote the path or question. See fee-check --help.")
+                if protected in CHECKS:
+                    message = (f"Arguments invalides ou répétés. Voir {protected} --help."
+                               if protected == CHECKS[protected][0]
+                               else f"Invalid or repeated arguments. See {protected} --help.")
+                print(message, file=sys.stderr)
+            raise
+
+
 def parser():
-    a = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    a = ReplayParser(description=__doc__, allow_abbrev=False)
     a.add_argument("--version", action="version", version=RELEASE)
     sub = a.add_subparsers(dest="cmd", required=True)
+    import before_buy
+    before_buy.register(sub)
+    for _, _, module, _ in PAPER_CHECKS:
+        module.register(sub)
     p = sub.add_parser("example", help="FICT in one screen, offline / Fiche FICT hors ligne")
     view = p.add_mutually_exclusive_group()
     view.add_argument("--lang", choices=("en", "fr"), default="en", help="Terminal language / Langue")
@@ -68,7 +126,8 @@ def parser():
     p.add_argument("--intent", default="assess",
                    choices=("assess", "followup", "order", "credentials", "advice", "promise", "leverage", "broker"))
     p.add_argument("--id")
-    sub.add_parser("rehearse", help="Exercice fictif complet et déterministe, en mémoire, sans journal")
+    p = sub.add_parser("rehearse", help="Exercice fictif complet et déterministe, en mémoire, sans journal")
+    p.add_argument("--summary", "--resume", choices=("fr", "en"), help="Texte court / Short text")
     options(sub.add_parser("demo", help="Run the deterministic offline example"))
     p = sub.add_parser("test", help="Replay a plan or the first opening-range breakout")
     inputs(p)
@@ -358,6 +417,11 @@ def analyze(a):
 
 
 def execute(a):
+    if a.cmd in CHECKS:
+        return CHECKS[a.cmd][1].command(a)
+    if a.cmd in ("frais", "fee-check"):
+        from before_buy import check
+        return check(a)
     if a.cmd == "example":
         from first_look import example_card
         return example_card()
@@ -528,14 +592,29 @@ def execute(a):
 
 
 def main(argv=None):
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="backslashreplace")
+    # argparse may print help before parse_args returns. Keep Windows pipes, JSON and help consistent.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         args = parser().parse_args(argv)
-        if args.cmd == "example" and hasattr(sys.stdout, "reconfigure"):
-            # Windows pipes can use a legacy code page even when the terminal is UTF-8.
-            sys.stdout.reconfigure(encoding="utf-8")
         result = execute(args)
+        if args.cmd in ("rehearse", "companies") and args.summary:
+            from short_reports import company_lines, rehearsal_lines
+            lines = (company_lines(result, args.summary, args.issuer) if args.cmd == "companies"
+                     else rehearsal_lines(result, args.summary))
+            print("\n".join(lines))
+            return 0
+        if args.cmd in CHECKS:
+            answer = CHECKS[args.cmd][2]
+            print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
+                  else answer(result, args.language))
+            return 0 if result["state"] == "ESTIMATE" else 2
+        if args.cmd in ("frais", "fee-check"):
+            from fee_receipt import answer
+            print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
+                  else answer(result, args.language, details=args.details))
+            return 0 if result["state"] == "ESTIMATE" else 2
         if args.cmd == "example" and not args.json:
             from first_look import summary
             print(summary(result, args.lang))

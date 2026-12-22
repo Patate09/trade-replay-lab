@@ -50,6 +50,21 @@ test('FICT examples match the full card before replay and retain both vetoes', (
   assert.ok(!('sim' in full))
 })
 
+test('a standalone worksheet accepts both FICT producers and keeps both vetoes', () => {
+  const raw = execFileSync(process.execPath, [join(root, 'examples/costs.mjs')], {cwd: folder})
+  const py = execFileSync(python, ['-B', join(root, 'examples/costs.py')], {cwd: folder})
+  const script = join(folder, 'lesson.py')
+  writeFileSync(script, readFileSync(join(root, 'examples/lesson.py')), {flag: 'wx'})
+  const lesson = (input, lang) => execFileSync(python, ['-I', '-S', '-B', script, '--lang', lang, '--html'],
+    {cwd: folder, input, encoding: 'utf8'})
+  for (const lang of ['fr', 'en']) {
+    const page = lesson(raw, lang)
+    assert.equal(page, lesson(py, lang))
+    assert.ok(page.includes('BLOCK · gap_budget + stress_budget'))
+    assert.ok(page.includes(lang === 'fr' ? '1,13 EUR' : '1.13 EUR'))
+  }
+})
+
 test('reference portable calculation matches Python',()=>compare(tape,reference))
 test('parity for custom plans and altered fees',()=>{
   for (const [i,block] of [1,3,7,78].entries()) {

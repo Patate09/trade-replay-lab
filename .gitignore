@@ -12,6 +12,8 @@ node_modules/
 .DS_Store
 .vscode/
 *.log
+# Outreach drafts stay local until the author approves each destination.
+/PRET_A_PUBLIER.md
 # Store account inputs and market histories outside this repository.
 *.xlsx
 *.csv

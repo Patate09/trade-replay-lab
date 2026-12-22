@@ -6,6 +6,12 @@ Obtain explicit user approval before posting or sharing an issue. Use a private 
 
 Run the offline commands from a trusted checkout. Inspect third-party files and respect data licenses. The public adapters are read-only and optional. A chart or headline request discloses a symbol and network metadata to the provider. The reference download requests a pinned public file. A digest check supports reproducibility and does not authenticate a user or authorize an order.
 
+## Local purchase check
+
+The experimental HTML page accepts numerical examples only. It embeds its calculations, dates and styling and does not upload data. The hosting provider still sees ordinary page requests. The page links to external sources. Opening those links makes a separate request to that provider.
+
+The [optional local CSV reader](docs/releve.md) accepts a fixed anonymous purchase schema only. Never supply raw bank or brokerage exports, identity fields or real credentials. Use the built-in `frais --demo-releve` for support. File checks reject recognizable sync locations, explicit network shares, links and unexpected columns. They cannot detect every remote mount or hidden identifier. Do not use shared terminals. Shell history may contain arguments. Treat receipts and JSON as private. Never ask a user to send a statement.
+
 ## Local files and sharing
 
 Use fictional cash amounts and anonymous cases. Supply only public sources without account details. The project cannot detect personal data hidden in arbitrary labels, local files or public text. Keep private inputs, reports, HTML, tapes, journals, snapshots and logs outside shared or synced folders. Local access permissions and backups remain the operator's responsibility.

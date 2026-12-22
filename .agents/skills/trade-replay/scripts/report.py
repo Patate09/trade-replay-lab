@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+from decimal import Decimal
 from html import escape as esc
+
+
+SCENARIOS = {"target": "Cible limite", "stop": "Stop", "gap": "Gap de 5 %", "time": "Échéance au palier"}
 
 
 def fmt(x, digits=2):
@@ -15,6 +19,109 @@ def signed(x):
     if 0 < abs(x) < 1e-8:
         return "entre 0 et +0,01" if x > 0 else "entre −0,01 et 0"
     return ("+" if x > 0 else "") + fmt(x, 8 if 0 < abs(x) < .01 else 2)
+
+
+def subcent(value):
+    return signed(value).lstrip("+") if value is not None and 0 < value < .01 else fmt(value)
+
+
+def quote_price(value):
+    if value is None:
+        return "—"
+    return fmt(value) if round(value, 2) == round(value, 10) else fmt(value, 10).rstrip("0").rstrip(",")
+
+
+def source_label(value):
+    """Keep the original source code available alongside its human-readable label."""
+    if value == "SYNTHETIC":
+        return '<data value="SYNTHETIC">hypothèse fictive</data>'
+    return esc(str(value)) if value else "source manquante"
+
+
+def scenario_lines(costs, levels, quantity, plan):
+    """Use the declared conversion for all fills. A different rate can govern the budget."""
+    from reconcile import line
+
+    prices = {"target": levels["target"], "stop": levels["stop"], "gap": levels["stop"] * .95}
+    if plan["guard_exit"] == "time":
+        prices["time"] = plan["guard_price"]
+    return {key: line(costs, levels["entry"], value, quantity, key) for key, value in prices.items()}
+
+
+def rounding_notice(lines, base):
+    """Explain a visible discrepancy without using rounded amounts to reprice an exit."""
+    affected = []
+    for key, row in lines.items():
+        values = (row["gross"], row["cost"], row["net"])
+        # Small nonzero amounts have extra digits, or an interval, in this table.
+        if any(0 < abs(x) < .01 for x in values):
+            continue
+        gross, cost, net = (Decimal(f"{x:.2f}") for x in values)
+        if gross - cost != net:
+            shown = fmt(gross - cost)
+            affected.append(f"{SCENARIOS[key]} · {fmt(gross)} − {fmt(cost)} = {shown} {base} avec les "
+                            f"colonnes arrondies. Le net arrondi en dernier est de {fmt(net)} {base}.")
+    if not affected:
+        return ""
+    return '<small class="rounding"><b>Écart d’arrondi.</b> ' + " ".join(affected) + "</small>"
+
+
+def budget_notice(lines, plan, quote, base):
+    """Distinguish a continuous fill from the actual price and FX pair used for the loss budget."""
+    gap, tick = plan["gap_5_price"], plan["gap_5_tick_price"]
+    declared, retained = lines["gap"]["exit_per_base"], plan["budget_exit_per_base"]
+    at = plan["guard_price"]
+    if gap == tick and at == gap and retained == declared:
+        return ""
+    facts = []
+    if tick != gap:
+        facts.append(f"Le gap de 5 % est théorique à {quote_price(gap)} {quote}.")
+        fill = f"Au pas inférieur de {quote_price(tick)} {quote}" if tick else "Sans pas positif, sans vente ni récupération"
+        facts.append(f"{fill}, le net serait de {signed(plan['gap_5_tick_net'])} {base}.")
+    if declared != retained:
+        facts.append(f"Le tableau suppose {quote_price(declared)} {quote} pour 1 {base} à la sortie.")
+    if not at:
+        where = "sans vente ni récupération"
+    else:
+        scenario = {"time": "à l’échéance", "stop": "au stop", "gap": "sous le stop"}[plan["guard_exit"]]
+        where = f"{scenario} à {quote_price(at)} {quote}"
+        if quote != base:
+            where += f" au taux de {quote_price(retained)} {quote} pour 1 {base}"
+    facts.append(f"Le budget retient une perte de {subcent(plan['guard_loss'])} {base} {where}.")
+    return '<small class="rounding"><b>Calcul du budget.</b> ' + " ".join(facts) + "</small>"
+
+
+def threshold_cell(key, plan, row):
+    first = plan["break_even_limit" if key == "target" else "break_even_market"]
+    if key == "time" and "break_even_after_time" in plan:
+        later = plan["break_even_after_time"]
+        next_price = "aucun pas avant la cible" if later is None else quote_price(later)
+        return f"<span>Premier {quote_price(first)}<br>Après palier · {next_price}</span>"
+    if row["net"] < 0 and first is not None and row["price"] > first:
+        return f"<span>Premier {quote_price(first)}<br>Frais non couverts ici</span>"
+    return quote_price(first)
+
+
+def scenario_table(lines, plan, costs):
+    """Use the same labelled prices and monetary units in the pre-trade card and the replay."""
+    quote, base = esc(costs["quote"]), esc(costs["base"])
+    labels = (f"Sortie {quote}", f"Brut {base}", f"Coûts {base}", f"Net {base}", f"Point mort {quote}")
+    head = "".join(f'<th scope="col">{label}</th>' for label in labels)
+
+    rows = []
+    for key, row in lines.items():
+        be = threshold_cell(key, plan, row)
+        style = "loss" if row["net"] < 0 else "gain" if row["net"] > 0 else ""
+        net = f'<strong class="{style}">{signed(row["net"])}</strong>'
+        amounts = (quote_price(row["price"]), signed(row["gross"]), subcent(row["cost"]), net, be)
+        cells = "".join(f'<td data-label="{label}">{amount}</td>'
+                        for label, amount in zip(labels, amounts, strict=True))
+        rows.append(f'<tr><th scope="row">{SCENARIOS[key]}</th>{cells}</tr>')
+    return f"""<div class="scroll"><table class="results">
+<caption>Résultat après frais selon la sortie</caption>
+<thead><tr><th scope="col">Scénario</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>
+{budget_notice(lines, plan, quote, base)}
+{rounding_notice(lines, base)}"""
 
 
 def recovery_notice(plan, quote):
@@ -57,6 +164,13 @@ def headline(state, plan, blocks, base, projection=None):
     return state + " · " + detail
 
 
+def readable_verdict(verdict):
+    """Render the French status once, retaining the original code in the data."""
+    code, sep, reason = verdict.partition(" · ")
+    labels = {"BLOCK": "Simulation bloquée", "REVIEW": "À vérifier", "PAPER": "Sur papier uniquement"}
+    return labels.get(code, code) + sep + reason
+
+
 def freq(k, n):
     return fmt(k / n * 100, 1) + " %" if n else "—"
 
@@ -85,7 +199,7 @@ def chart(doc):
         + [(i + k, b[2]) for i, b in reversed(list(enumerate(bands)))]
     )
     labels = ""
-    for key, color in (("target", "#097357"), ("stop", "#ae3c2a"), ("entry", "#17375a")):
+    for key, color in (("target", "#10594b"), ("stop", "#8b381f"), ("entry", "#162f2b")):
         v = levels[key]
         yy = y(v)
         labels += (
@@ -100,16 +214,16 @@ def chart(doc):
     if x(len(times) - 1) - x(k) > 85:
         ticks.append(len(times) - 1)
     ticktext = "".join(
-        f'<text x="{max(38, x(i))}" y="267" fill="#627078" text-anchor="middle">{esc(times[i])}</text>'
+        f'<text x="{max(38, x(i))}" y="267" fill="#435e57" text-anchor="middle">{esc(times[i])}</text>'
         for i in ticks
     )
     return (
         f'<svg class="chart" viewBox="0 0 720 284" role="img" aria-label="Clôtures connues et quantiles simulés">'
-        f'<polygon fill="#c6dfef" points="{band}"/>'
-        f'<path d="M {x(k)} 16 V 242" stroke="#718493" stroke-dasharray="3 4"/>'
-        f'{labels}<polyline fill="none" points="{med}" stroke="#3977a1" stroke-width="3"/>'
-        f'<polyline points="{line}" fill="none" stroke="#152f44" stroke-width="3"/>'
-        f'<circle cx="{x(k)}" cy="{y(levels["entry"])}" r="5" fill="#102f43"/>{ticktext}</svg>'
+        f'<polygon fill="#d0e6df" points="{band}"/>'
+        f'<path d="M {x(k)} 16 V 242" stroke="#435e57" stroke-dasharray="3 4"/>'
+        f'{labels}<polyline fill="none" points="{med}" stroke="#10594b" stroke-width="3"/>'
+        f'<polyline points="{line}" fill="none" stroke="#162f2b" stroke-width="3"/>'
+        f'<circle cx="{x(k)}" cy="{y(levels["entry"])}" r="5" fill="#162f2b"/>{ticktext}</svg>'
     )
 
 
@@ -231,7 +345,7 @@ sont illustratifs. Une perte plus importante reste possible. L’exécution int�
 <p>Glissement supplémentaire de 0,25 point à l’entrée seule ou aussi à la sortie au marché.
 Le choc de change multiplie le taux de sortie par 1,0025. Tout dépassement ou tarif inconnu
 dans ces scénarios bloque le dossier. Les comparaisons précèdent les arrondis.</p>
-<div style="overflow-x:auto"><table><thead><tr><th>Choc</th><th>Entrée ({unit})<br>Trésorerie requise<br>Net au stop</th>
+<div class="scroll" role="region" aria-label="Résistance du budget" tabindex="0"><table><thead><tr><th>Choc</th><th>Entrée ({unit})<br>Trésorerie requise<br>Net au stop</th>
 <th>Net à l’objectif<br>Net au gap continu</th>
 <th>Perte retenue ({unit})<br>Prix</th><th>Dépassements</th></tr></thead>
 <tbody>{scenarios}</tbody></table></div>
@@ -275,7 +389,7 @@ def describe(value):
 
 def basis_panel(plan):
     basis = plan["basis"]
-    title = ("Hypothèses à vérifier avant de lire les montants" if basis["status"] == "conditional"
+    title = ("Hypothèses à vérifier pour cette séance" if basis["status"] == "conditional"
              else "Hypothèses déclarées pour cette séance")
     fees, tax = basis["fees"], basis["tax"]
 
@@ -430,6 +544,8 @@ Le volume de la bougie du signal ne prouve aucune exécution. Le détail daté f
 
 
 def html_report(doc, original=None):
+    from economics import Costs
+
     s, p, a, price = doc["sim"], doc["sizing"], doc["costs"], doc["levels"]
     h, full, data = doc["history"], doc["intact"], doc["data"]
     unit, quote = esc(a["base"]), esc(a["quote"])
@@ -474,21 +590,13 @@ def html_report(doc, original=None):
         f"Entrée {fmt(price['entry'], tick_digits)} · Objectif {fmt(price['target'], tick_digits)} · "
         f"Stop {fmt(price['stop'], tick_digits)} {quote}"
     )
-    chips = "".join(
-        '<div><span class="dot d'
-        + str(i)
-        + '"></span>'
-        + text
-        + "<b>"
-        + prop(s["counts"][key])
-        + "</b></div>"
-        for i, (key, text) in enumerate(
-            [("target", "Objectif d’abord"), ("stop", "Stop d’abord"), ("time", "Sortie à l’heure")]
-        )
-    )
-    bar = "".join(
-        f'<i class="d{i}" style="width:{100 * s["counts"][key] / s["n"]:.6f}%"></i>'
-        for i, key in enumerate(("target", "stop", "time"))
+    # Use the fees frozen in the report. Do not fetch a newer schedule or modify the report.
+    scenarios = scenario_lines(Costs(**a), price, p["quantity"], p)
+    verdict = esc(readable_verdict(headline(doc["state"], p, doc["blocks"], a["base"])))
+    basis = "Hypothèses à vérifier" if p["basis"]["status"] != "documented" else "Hypothèses déclarées"
+    contacts = "".join(
+        f'<tr><th scope="row">{label}</th><td>{fmt(s["counts"][key], 0)}</td><td>{prop(s["counts"][key])}</td></tr>'
+        for key, label in (("target", "Objectif d’abord"), ("stop", "Stop d’abord"), ("time", "Sortie à l’heure"))
     )
     reference = ""
     if original:
@@ -609,23 +717,22 @@ def html_report(doc, original=None):
 <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
 <title>{name} · Trade Replay Lab</title><style>{STYLE}</style></head>
-<body><main><header><span class="brand">◩ &nbsp; Trade Replay Lab</span><span>{kind}</span></header>
-<div class="hero"><div class="kicker">{esc(doc["date"])} &nbsp;·&nbsp; {doc["at"]} → {doc["until"]} &nbsp;·&nbsp; {esc(doc["timezone"])}</div>
-<h1>{name} <span>× {p["quantity"]}</span></h1><p>{levels}</p>
-<small>Cours {labels[origins['prices']]}. Paramètres {labels[origins['assumptions']]}.
-{timing}. Dernière clôture considérée à {esc(data["last_closed"])}.</small>
-<div class="decision"><b>{esc(headline(doc["state"], p, doc["blocks"], a["base"]))}</b>
-<span>{title}. {reason}.</span></div></div>
-{basis_panel(p)}
-<section class="figures"><div><span>Gain brut à l’objectif</span><strong>{money(p["gross_target"])}</strong></div>
-<div><span>Frais aller-retour</span><strong>{fmt(p["target_friction"])} {unit}</strong></div>
-<div><span>Net à l’objectif</span><strong class="{"loss" if p["target_net"] <= 0 else "gain"}">{money(p["target_net"])}</strong></div></section>
+<body><main><header>
+<h1>{name} <span>× {p["quantity"]} · {kind}</span><strong class="verdict {esc(doc['state'])}">{verdict}</strong></h1>
+<p>Perte retenue <b>{subcent(p["guard_loss"])} {unit}</b> pour un budget de {subcent(p["risk_budget"])} {unit}.
+{title}. {reason.rstrip('.')}.</p>
+<p>{levels} · {esc(doc["date"])} · {esc(doc["at"])} → {esc(doc["until"])} · {esc(doc["timezone"])}</p>
+<small><b>{basis}.</b> Compte {unit}, cotation {quote}. Cours {labels[origins['prices']]}.
+Paramètres {labels[origins['assumptions']]}. {timing}. Dernière clôture considérée à {esc(data["last_closed"])}.</small>
+</header>
+{scenario_table(scenarios, p, a)}
+<small>Gain brut ou perte brute = quantité × (sortie ÷ change de sortie − entrée ÷ change d’entrée).
+Net = brut − coûts des deux sens dans la devise du compte, avant arrondi d’affichage.</small>
+<details><summary>Sources, change et hypothèses fiscales</summary>{basis_panel(p)}</details>
 <section><h2>Premier prix couvrant les coûts</h2><p>Vente limite exécutée à
 <b>{fmt(p["break_even_limit"], tick_digits)} {quote}</b> ou sortie au marché à
 <b>{fmt(p["break_even_market"], tick_digits)} {quote}</b> avant dégradation du prix.
 Un changement de palier peut faire repasser le net sous zéro.</p>
-<small>Brut = quantité × (sortie ÷ change de sortie − entrée ÷ change d’entrée).
-Net = brut − coûts des deux sens, avant arrondi d’affichage.</small>
 <small>À l’objectif, en {unit} · Courtage {fmt(fee["commission"])} · Taxe {fmt(fee["tax"])} · Change {fmt(fee["fx"])} · Glissement {fmt(fee["slippage"])} · Écart achat-vente {fmt(fee["spread"])}</small></section>
 {risk_panel(p, a)}
 <section><h2>Exécution hypothétique sur papier · séances entières</h2>
@@ -637,11 +744,14 @@ dont {execution['unpriced']} hors barème. {conditional}</p>
 moyenne nette {volume_mean}. Elle suppose la capacité suffisante et poursuit
 les {execution['missed_target']} contacts sans volume à l’objectif jusqu’au stop ou à l’échéance.</p>
 <small>Ces variantes restent hors solde. Un contact de prix ou un volume agrégé ne garantit aucune exécution.</small></section>
-<section><div class="eyebrow">{fmt(s["n"], 0)} trajectoires · {data["sessions"]} séances sources</div><h2>Rejeu des prix sous hypothèse de remplissage</h2>
+<section><h2>Rejeu des prix sous hypothèse de remplissage</h2>
+<p>{fmt(s["n"], 0)} trajectoires sur {data["sessions"]} séances sources.</p>
 <small>Les trajectoires, séances entières et tests de la règle ci-dessous chiffrent des contacts de prix.
 Les résultats conditionnels supposent des exécutions intégrales, même en l’absence de volume.</small>
-{chart(doc)}<small>La zone bleue couvre les quantiles 10 à 90 % du cours simulé, avant les sorties. La ligne bleue suit la médiane de 512 trajectoires illustratives.</small>
-<div class="bar">{bar}</div><div class="key">{chips}</div>
+{chart(doc)}<small>La zone ombrée couvre les quantiles 10 à 90 % du cours simulé, avant les sorties.
+La ligne verte suit la médiane de 512 trajectoires illustratives.</small>
+<table><thead><tr><th scope="col">Première issue</th><th scope="col">Trajectoires</th>
+<th scope="col">Fréquence simulée</th></tr></thead><tbody>{contacts}</tbody></table>
 <p><b>{prop(s["positive_gross"])}</b> des trajectoires finissent en gain brut. Il en reste <b>{prop(s["positive_net"])}</b> après coûts. Un objectif atteint peut malgré tout laisser une perte nette.</p>
 <p>Moyenne simulée de <b>{money(s["mean_net"])}</b>. En gardant la suite de chaque séance source intacte, elle est de <b>{money(full["mean_net"])}</b>. Moyenne des 5 % de trajectoires les plus défavorables <b>{money(s["worst_five_mean"])}</b>.</p></section>
 {reference}<section><h2>Contrôle sur le passé</h2><p>{esc(doc["method_evidence"]["notice"])}</p>
@@ -651,31 +761,67 @@ Les résultats conditionnels supposent des exécutions intégrales, même en l�
 {charges} Taxe {fmt(a["tax_bps"] / 100, 3)} % ({'plafond de ' + fmt(a['tax_cap_base']) + ' ' + unit if a['tax_cap_base'] else 'sans plafond'}), change {fmt(a["fx_bps"] / 100, 3)} % par sens.
 Glissement {fmt(a["slippage_bps"] / 100, 3)} % et demi-écart achat-vente {fmt(a["spread_bps"] / 200, 4)} %
 par exécution hors vente limite à l’objectif. Hors fiscalité finale.</p>
-<p>Exercice de simulation. Le résultat ne prédit pas un rendement futur. Aucun ordre transmis.</p><small>{esc(doc["version"])} · {doc["id"][:16]}</small></section>
+<p>Exercice de simulation. Le résultat ne prédit pas un rendement futur. Aucun ordre transmis.</p>
+<small>Trade Replay Lab · {esc(doc["version"])} · {esc(doc["id"][:16])}</small></section>
 </main></body></html>"""
 
 
-STYLE = """
-*{box-sizing:border-box}html{background:#e8eef0;color:#142d40;font:16px/1.53 -apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-variant-numeric:tabular-nums}body{margin:0}
-main{width:min(808px,100%);margin:28px auto;background:#fff;border-radius:20px;box-shadow:0 12px 50px #17375a10;overflow:hidden}
-header,.hero{padding:24px 40px;color:#eff8ff;background:#0d2b40}header{display:flex;align-items:center;justify-content:space-between;font-size:13px;border-bottom:1px solid #ffffff25}
-.brand{font-size:17px;font-weight:650;letter-spacing:-.03em}.hero{padding:32px 40px 30px}.hero p{color:#c7d7e3;font-size:15px;margin-top:3px}
-h1,h2,p{margin:0}h1{font-size:56px;letter-spacing:-.055em;line-height:1.16;margin-top:10px}h1 span{font-size:28px;color:#a6c5d4}
-.kicker,.eyebrow{font-size:13px;font-weight:600;letter-spacing:.015em;color:#9be2d7}.eyebrow{color:#087262;margin-bottom:6px}
-.decision{margin-top:25px;border-left:3px solid #f7c573;padding-left:14px;display:grid;gap:3px}.decision b{color:#ffdc95;font-size:21px;letter-spacing:-.02em}
-section{padding:29px 40px;border-bottom:1px solid #dfe7ea;break-inside:avoid}.figures,.key{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.figures{background:#f4f8fa}.figures div{display:grid;gap:5px;font-size:14px;color:#46616f}.figures strong{font-size:24px;color:#102f41;letter-spacing:-.03em}
-.figures .loss{color:#a73527}.figures .gain{color:#006b5c}h2{font-size:23px;line-height:1.25;letter-spacing:-.025em}
-p{margin-top:12px;color:#273e4f}small{display:block;color:#546a75;margin-top:12px;font-size:13px;overflow-wrap:anywhere}.hero small{color:#c7d7e3}
-.chart{display:block;width:100%;margin-top:8px;font-size:16px;font-weight:600}.bar{height:9px;display:flex;gap:2px;overflow:hidden;border-radius:8px;margin:26px 0 12px}
-.key{font-size:13px;color:#476271}.key b{display:block;font-size:23px;letter-spacing:-.03em;color:#193448}.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
-.d0{background:#13816e}.d1{background:#cf5741}.d2{background:#7295b9}table{width:100%;border-collapse:collapse;font-size:14px;margin:13px 0}th,td{text-align:right;padding:10px 0;border-bottom:1px solid #e6ebef}th{font-size:13px;color:#4f6b77}th:first-child,td:first-child{text-align:left}
-li{margin:4px 0}ul{padding-left:20px}.fine{background:#f7f9fa;font-size:14px}.fine h2{font-size:18px}
-@media(max-width:600px){main{margin:0;border-radius:0}header,.hero,section{padding:21px 18px}.brand{font-size:15px}header,.key,.figures div{font-size:12px}.figures strong,.key b{font-size:17px}.figures div{grid-template-rows:1fr auto}.bar{margin-top:18px}
-h1{font-size:42px}h2,.decision b{font-size:20px}p,.decision{font-size:15px}small{font-size:12px}th,td{font-size:12px;padding:8px 2px}.chart{font-size:18px}}
-@media print{html{background:white;font-size:13px}main{margin:0;box-shadow:none;width:100%;border-radius:0}header,section,.hero{padding:13px 22px}.chart{max-height:226px}*{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
-h3{font-size:17px;margin:22px 0 0}.loss{color:#a73527;font-weight:700}
-td,th{break-inside:avoid}p,h1,li,.decision,.figures div{overflow-wrap:anywhere}
-summary{cursor:pointer;font-weight:650;color:#135b69;margin-top:12px}details li{margin:12px 0}
-@media(max-width:480px){.figures{grid-template-columns:1fr}.figures div{display:flex;justify-content:space-between;align-items:center;gap:12px}.key{gap:4px}.key b{font-size:16px}}
+PAPER_STYLE = """
+*{box-sizing:border-box}
+:root{--ink:#162f2b;--paper:#faf9f5;--accent:#10594b;--alert:#8b381f;--muted:#435e57;--rule:#c9d2ca}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:62rem;margin:auto;padding:clamp(20px,4vw,48px) clamp(16px,4vw,42px);overflow-wrap:anywhere}
+header{margin-bottom:20px}
+h1,h2,h3,p{margin:0}
+h1,.verdict,h2,caption{font-family:Georgia,serif;line-height:1.2}
+h1,.verdict{font-size:clamp(26px,3.8vw,38px);font-weight:600}
+.verdict{display:block;color:var(--ink);margin-top:7px}
+.rounding{border-left:2px solid var(--rule);padding-left:12px;margin:12px 0}
+h2,caption{font-size:clamp(20px,2.4vw,24px);font-weight:600;text-align:left;margin-bottom:10px}
+h3{font-size:17px;margin:20px 0 6px}
+p{margin-top:9px}small,.context,footer{font-size:14px;color:var(--muted)}
+small{display:block;margin-top:8px}.context{margin:0 0 6px}
+section,footer{margin-top:24px;padding-top:20px;border-top:1px solid var(--rule)}
+.loss,.BLOCK,.REVIEW{color:var(--alert)}.gain,.PAPER{color:var(--accent)}
+.loss,.gain{font-weight:650}
+a,summary{color:var(--accent);font-weight:600;text-underline-offset:3px}
+summary{cursor:pointer;padding:5px 0}
+details{margin-top:12px}details section{margin-top:6px;padding-top:12px}
+a:focus-visible,summary:focus-visible,.scroll:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+ul{padding-left:20px}li{margin:5px 0}
+.scroll{overflow:auto;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;margin-top:12px}
+.scroll table{margin-top:0}
+th,td{padding:9px 7px;text-align:right;border-bottom:1px solid var(--rule);vertical-align:baseline}
+th{font-weight:600}
+thead th{font-size:14px;color:var(--muted)}
+th:first-child,td:first-child{text-align:left;padding-left:0}th:last-child,td:last-child{padding-right:0}
+.results td{white-space:nowrap}
+.results td:last-child{white-space:normal}
+@media screen and (max-width:700px){
+ .results,.results tbody,.results tr{display:block}
+ .results caption{display:block}
+ .results thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .results tbody th{display:block;color:var(--accent);border-top:1px solid var(--rule);border-bottom:none;padding:9px 0 3px}
+ .results td{display:grid;grid-template-columns:45% minmax(0,1fr);gap:8px;padding:3px 0;white-space:normal;border:0}
+ .results td::before{content:attr(data-label);color:var(--muted);text-align:left}
+ .results tr{padding-bottom:8px}
+}
+@media print{
+ body{background:white;color:black;font-size:10pt}main{max-width:none;padding:0}
+ h1,.verdict{font-size:19pt}h2,caption{font-size:14pt}h3{font-size:11pt}
+ small,.context,footer,table,thead th{font-size:9pt}th,td{padding:4px}
+ section,footer{padding-top:10px;margin-top:12px}header{margin-bottom:12px}
+ .scroll{overflow:visible}details::details-content{content-visibility:visible}
+ header,article,tr,aside,.results{break-inside:avoid}h1,h2,h3,summary,caption{break-after:avoid}
+}
+"""
+
+
+STYLE = PAPER_STYLE + """
+h1{font:600 16px/1.45 system-ui,sans-serif;color:var(--muted)}
+.chart{display:block;width:100%;margin-top:10px;font-size:16px;font-weight:600}
+.fine{font-size:15px}.fine h2{font-size:20px}
+.scroll table:not(.results){min-width:42rem;overflow-wrap:normal}
+@media print{.chart{max-height:215px}.fine,h1{font-size:10pt}.scroll table:not(.results){min-width:0}}
 """

@@ -1,0 +1,1397 @@
+<!doctype html>
+<!-- Built by tools/build_demo.py from web/ and the dated fee book. -->
+<!--
+MIT License
+
+Copyright (c) 2026 Trade Replay Lab contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-oR1JmJD6CQUtwpM9BF2TrrEYkRIfXQCdZSpQJ7fPqtg='; style-src 'sha256-rfxVNolNZ1SjbC8bAPVhDy4u29E8YrnpRviCzJGWngY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103f38">
+  <meta name="description" content="Vérifiez ce que coûtent l’achat et la revente de quelques actions fictives, même à prix inchangé. Démo expérimentale en euros, sans compte ni conseil financier.">
+  <title>Vérifier mes frais de courtage · Trade Replay Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23113d34'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
+  <style>
+:root {
+    color-scheme: light;
+    --ink: #162f2b;
+    --deep: #103f38;
+    --green: #10594b;
+    --muted: #4a605b;
+    --line: #cdd8d2;
+    --bg: #faf9f5;
+    --paper: #fff;
+    --pale: #ebf3ee;
+    --lime: #d3efb1;
+    --rust: #8b381f;
+    --focus: #0868b1;
+    --radius: .4rem;
+    color: var(--ink);
+    background-color: var(--bg);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, dl, dd, dt { margin: 0 }
+a { color: var(--green); text-underline-offset: .21em; text-decoration-thickness: 1px }
+a:hover { color: var(--ink); text-decoration-thickness: 2px }
+button, select, input { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
+button, select, summary, input[type="checkbox"] { cursor: pointer }
+button, select, input { border: 1px solid #99aea5; border-radius: var(--radius) }
+button { font-weight: 620 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+input:focus, select:focus { border-color: var(--green) }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--rust); background: #fff3ea }
+.skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: var(--paper); z-index: 3 }
+.skip:focus { top: .25rem }
+.wrap { width: min(1120px, 92%); margin-inline: auto }
+header { background: var(--paper); border-bottom: 1px solid var(--line) }
+.top, .brand, .save {
+    display: flex; align-items: center; gap: .55rem;
+}
+.top { min-height: 4.25rem; gap: 1.65rem; flex-wrap: wrap; padding-block: .5rem }
+.brand { margin-right: auto; font-size: 1.16rem; font-weight: 720; letter-spacing: -.035em }
+.brand svg { width: 2rem; height: 2rem }
+.top a { font-size: .94rem; font-weight: 620; padding-block: .55rem }
+.save { gap: .4rem; text-decoration: none }
+.save:hover { text-decoration: underline }
+.picker { display: none }
+.tabs {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+}
+.tabs a {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 560; font-size: .96rem; line-height: 1.28; text-align: center;
+    color: var(--muted); text-decoration: none; padding: 1rem .25rem;
+    border-bottom: 3px solid transparent;
+}
+.tabs a:hover { background: var(--pale); color: var(--ink) }
+.tabs a[aria-current] { color: var(--green); font-weight: 710; border-color: currentColor }
+.tabs a:focus-visible { outline-offset: -3px }
+.intro { padding: clamp(1.35rem, 3vw, 2.45rem) 0 1.55rem }
+h1 {
+    font: 500 clamp(2.2rem, 3.65vw, 3.25rem)/1.12 Georgia, "Times New Roman", serif;
+    letter-spacing: -.037em; text-wrap: balance;
+}
+.intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
+#offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.undo {
+    display: block; min-height: 2.75rem; width: 100%; margin: .55rem 0 .85rem;
+    color: var(--green); background: var(--pale); padding: .5rem .75rem; text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.undo:hover { border-color: var(--green) }
+.jump { display: none }
+#answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
+#answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
+#answer .warning { background: #fff1e0; color: #773119; font-weight: 610; margin-top: 1rem; padding: .8rem 1rem; border-radius: .2rem }
+@media screen and (min-width: 961px) {
+    @supports selector(:has(a)) {
+        .tabs:has([aria-current]) a { border-bottom: 0 }
+        .tabs:has(:nth-child(2)[aria-current]) { --tab: 1 }
+        .tabs:has(:nth-child(3)[aria-current]) { --tab: 2 }
+        .tabs:has(:nth-child(4)[aria-current]) { --tab: 3 }
+        .tabs:has(:nth-child(5)[aria-current]) { --tab: 4 }
+        .tabs:has(:nth-child(6)[aria-current]) { --tab: 5 }
+        .tabs:has([aria-current])::after {
+            content: ""; grid-column: 1; grid-row: 2;
+            border-bottom: 3px solid var(--green);
+            transform: translateX(calc(var(--tab, 0) * 100%));
+        }
+    }
+}
+@media screen and (max-width: 960px) {
+    .picker {
+        width: 100%; display: flex; justify-content: space-between; align-items: center;
+        gap: 1rem; min-height: 3rem; padding: .55rem 0;
+        border: 0; border-radius: 0; border-bottom: 1px solid var(--line);
+        background: transparent; color: var(--green); text-align: left;
+    }
+    .picker span + span { font-size: .92rem; font-weight: 550; white-space: nowrap }
+    .picker span + span::after {
+        content: ""; display: inline-block; width: .48rem; height: .48rem;
+        border: solid currentColor; border-width: 0 2px 2px 0;
+        transform: translateY(-.16rem) rotate(45deg); margin: 0 .25rem 0 .7rem;
+    }
+    .picker[aria-expanded=true] span + span::after { transform: translateY(.1rem) rotate(225deg) }
+    .picker:not([hidden])[aria-expanded=false] + .tabs { display: none }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--paper) }
+    .tabs a { min-height: 3rem; font-size: .92rem; text-align: left; justify-content: flex-start; padding: .72rem; border: 0 }
+    .tabs a[aria-current] { background: var(--pale); text-decoration: underline; text-decoration-thickness: 2px }
+}
+@media (max-width: 775px) {
+    .wrap { width: min(91%, 580px) }
+    .top { min-height: 3.6rem; gap: .85rem; padding-block: .35rem }
+    .brand { font-size: 1rem; gap: .42rem }
+    .brand svg { width: 1.75rem; height: 1.75rem }
+    .top a { font-size: .88rem; padding-block: .72rem }
+    .intro { padding: 1.3rem 0 1.12rem }
+    h1 { font-size: clamp(1.86rem, 7.6vw, 2.5rem); line-height: 1.13 }
+    .intro p { font-size: .96rem; margin-top: .55rem }
+    .jump { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .6rem; font-weight: 620 }
+    .save { min-width: 2.75rem; justify-content: center }
+    .save span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .save svg { width: 1.18rem; height: 1.18rem }
+    .picker { font-size: .96rem }
+}
+@media (max-width: 355px) {
+    .top { gap: .4rem }
+    .picker { gap: .5rem }
+    .picker span + span, .tabs a { font-size: .875rem }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    /* Only the control that changed moves. Calculated prices never interpolate. */
+    .tabs::after { transition: transform 165ms ease-out }
+    .picker span + span::after { transition: transform 130ms ease-out }
+    .picker[aria-expanded=true] + .tabs, details[open] > :not(summary) {
+        animation: unfold 135ms ease-out;
+    }
+    @keyframes unfold { from { transform: translateY(-.24rem) } to { transform: translateY(0) } }
+}
+@media (forced-colors: active) {
+    .tabs a[aria-current], button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
+    #answer:focus-visible { outline-color: Highlight }
+}
+@media print {
+    .picker, .tabs, .save, .jump, .undo, #language, .skip { display: none }
+    #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
+}
+
+button:hover { background-color: var(--pale) }
+.row, .reset, .presets, .caption, .risk, footer { display: flex; align-items: center }
+h1 em { color: var(--green); display: inline-block; max-width: 100% }
+.columns {
+    display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr);
+    grid-template-areas: "editor answer" "editor details"; grid-template-rows: auto 1fr;
+    column-gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start;
+}
+.card, .notice, .detail { background: var(--paper); min-width: 0 }
+.inputs, .detail, .notice { padding: clamp(1.3rem, 2.3vw, 2rem) }
+.inputs, .notice, #defi { border: 1px solid var(--line); border-radius: var(--radius) }
+.inputs { grid-area: editor }
+.challenge-label { font-weight: 620; color: var(--green) }
+h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -.03em }
+.heading { margin: 0 0 1.05rem }
+.row { justify-content: space-between; gap: .4rem; flex-wrap: wrap }
+.reset { border: none; text-decoration: underline; text-underline-offset: .2em; gap: .35rem; padding: .4rem .3rem; color: var(--green); font-size: .85rem }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--pale); border-radius: var(--radius); padding: 4px; margin-bottom: 1.06rem }
+.switch button { font-size: .91rem; line-height: 1.2; border: 0; background: transparent; padding: .65rem .25rem; color: var(--muted) }
+.switch button[aria-pressed="true"] { color: var(--paper); background: var(--deep); border-radius: .25rem }
+.switch button[aria-pressed="false"]:hover { background: #e2ebdf }
+.fields { display: grid; grid-template-columns: minmax(0, .82fr) auto minmax(0, 1fr); align-items: end; gap: .85rem }
+.times { color: var(--muted); font-size: 1.28rem; line-height: 3rem }
+label { display: block; font-size: .88rem; font-weight: 630; line-height: 1.3 }
+input, select { display: block; width: 100%; margin-top: .42rem; padding: .65rem .85rem; font-variant-numeric: tabular-nums }
+input { font-size: 1.24rem; height: 3rem; letter-spacing: -.018em }
+.with-euro { display: block; position: relative }
+.with-euro input { padding-right: 2rem }
+.with-euro span { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.02rem; color: var(--muted); pointer-events: none }
+.presets { margin: .85rem 0 0; font-size: .84rem; gap: .52rem; flex-wrap: wrap; color: var(--muted) }
+.presets button { padding: .32rem .64rem; font-size: .85rem; border-radius: var(--radius); color: var(--green); min-height: 2.4rem }
+.presets [aria-pressed=true], .choices [aria-pressed=true] { border-color: #76a08b; background: #e8f4dc; color: var(--deep) }
+select { font-size: 1rem; font-weight: 500; height: 2.78rem; padding-left: .72rem }
+.inputs label + label { margin-top: .85rem }
+.rule { height: 1px; background: var(--line); margin: 1.15rem 0 }
+.note, .caption, footer { font-size: .91rem; color: var(--muted) }
+.note { margin-top: .72rem; line-height: 1.48; text-wrap: pretty }
+.charge { margin-top: .9rem; color: var(--ink); font-size: .9rem; font-weight: 570; text-wrap: pretty }
+.charge + .note { margin-top: .38rem }
+.note + .note { margin-top: .3rem }
+.warning, #error { background: #fff4e3; color: #7a3a12; padding: .7rem .85rem; margin-top: .65rem; border-radius: .55rem; font-size: .88rem }
+#error { color: #832e19; background: #ffede6 }
+.result-head {
+    grid-area: answer; padding: clamp(1.5rem, 2.65vw, 2.25rem);
+    background: var(--deep); color: var(--paper); min-width: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+#out-title { color: #e0ece7; font-size: 1.12rem; font-weight: 580; letter-spacing: 0 }
+.hero-number { font-weight: 640; letter-spacing: -.05em; font-size: clamp(3rem, 5vw, 4.65rem); line-height: 1.1; margin: .45rem 0 .8rem }
+.hero-number.long { font-size: clamp(1.7rem, 3.1vw, 2.85rem) }
+#verdict { font-size: 1.12rem; text-wrap: pretty; line-height: 1.5 }
+#verdict strong { color: var(--lime); font-weight: 680 }
+.context:not(:empty) { color: #d7e9e1; font-size: .95rem; padding-top: 1rem; margin-top: 1.15rem; border-top: 1px solid #4f746b }
+.detail { grid-area: details; overflow-wrap: anywhere; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius) }
+.journey { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: .8rem; color: var(--muted); font-size: .92rem }
+.journey > div:last-child { text-align: right }
+.journey svg { color: #709687 }
+.journey strong { display: block; font-size: 1.65rem; letter-spacing: -.03em; color: var(--ink); margin: .12rem 0 }
+.journey small { font-size: .84rem }
+.level p { font-size: 1rem; font-weight: 550 }
+.level strong { color: var(--green); font-size: 1.4rem; letter-spacing: -.018em }
+#move { margin-top: .15rem }
+.risk { align-items: start; gap: .65rem; border-radius: var(--radius); padding: .9rem 1rem; background: #fff1e5; color: var(--rust); font-size: .92rem; margin-top: 1.15rem }
+.risk svg, .caption svg { flex: 0 0 auto; margin-top: .08rem }
+.caption { gap: .46rem; margin: 1rem 0 1.4rem; align-items: start }
+details { border-top: 1px solid #c8d6ca }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem .05rem; font-weight: 630; font-size: 1.02rem; color: var(--ink); list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; color: var(--green); font-size: 1.5rem; font-weight: 400; line-height: 1 }
+details[open] summary::after { content: "−" }
+.scenario-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem; padding-bottom: 1.35rem; overflow-wrap: anywhere }
+#scenario-base { font-size: .94rem; font-weight: 580 }
+.scenario-moves { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; margin: .85rem 0 1rem }
+.scenario-moves button { min-height: 2.8rem; padding: .35rem .1rem; color: var(--deep); border-color: #9ab9a8 }
+.scenario-moves button[aria-pressed=true] { color: white; background: var(--deep); border-color: var(--deep) }
+#scenario-result { background: var(--paper); border: 1px solid var(--line); padding: 1.15rem; border-radius: 1rem }
+#scenario-execution { color: var(--muted); font-size: .95rem }
+#scenario dl { margin: .7rem 0 0 }
+#scenario dl div { display: flex; justify-content: space-between; gap: .18rem 1rem; flex-wrap: wrap; padding: .21rem 0 }
+#scenario dd { margin: 0 0 0 auto; text-align: right; font-weight: 620 }
+.scenario-context { grid-column: 1 / -1 }
+.scenario-context .note { margin: 0 }
+.scenario-context .note + .note { margin-top: .3rem }
+#scenario dl div:first-child { padding-bottom: .65rem; margin-bottom: .55rem; border-bottom: 1px solid var(--line); font-weight: 650; font-size: 1.15rem }
+#scenario-net[data-loss=true] { color: var(--rust) }
+.rebound { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); text-wrap: pretty }
+.rebound strong { line-height: 1.35; font-size: 1.06rem }
+.rebound p { margin-top: .38rem }
+#replay-scenario { padding: .2rem 0 1.15rem; overflow-wrap: anywhere }
+#replay-scenario h2 { font-size: 1.14rem; text-wrap: balance }
+#replay-scenario .note { margin-block: .4rem .25rem }
+.lesson-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.25rem }
+.lesson-links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600 }
+#replay-prompt { border: 0 }
+#replay-prompt summary { padding-block: .6rem; font-size: .96rem }
+#replay-prompt blockquote { margin: .65rem 0; padding-left: 1rem; border-left: .2rem solid var(--green); line-height: 1.5 }
+#replay-prompt a { display: inline-block; padding-block: .7rem }
+.explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
+.explanation p + p { margin-top: .65rem }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin-top: 1rem }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
+caption { text-align: left; font-weight: 650; padding: .8rem 1rem; background: var(--pale) }
+th, td { padding: .62rem 1rem; border-top: 1px solid var(--line); white-space: nowrap }
+th:first-child, td:first-child { text-align: left }
+td:last-child { font-weight: 650 }
+.choices { display: flex; flex-wrap: wrap; gap: .65rem; margin: .8rem 0 }
+.choices button { min-height: 2.8rem; padding: .4rem .85rem }
+#defi { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: clamp(1.25rem, 4vw, 3rem); margin: .6rem 0 1.7rem; padding: clamp(1.15rem, 3vw, 2rem); scroll-margin-top: 1rem; overflow-wrap: anywhere }
+#defi a { font-size: .85rem }
+.defi-price { display: flex; align-items: center; justify-content: space-between; gap: .55rem; background: var(--deep); color: #d7eddf; font-size: .8rem; border-radius: var(--radius); padding: 1.15rem; margin: 1.2rem 0 }
+.defi-price strong { display: block; color: white; font-size: clamp(1.05rem,2.1vw,1.5rem); letter-spacing: -.025em }
+.defi-arrow { color: var(--lime); font-size: 1.5rem }
+@media screen {
+    .challenge-view > :not(#defi) { display: none }
+    .challenge-view #defi { margin: clamp(1.2rem,6vh,5rem) 0; scroll-margin-top: 12rem }
+    .challenge-view #defi-title { font: 500 clamp(1.95rem,3.8vw,3.25rem)/1.08 Georgia, "Times New Roman", serif; letter-spacing: -.04em; margin: 1.1rem 0 }
+    .challenge-view #defi-choices button { min-height: 3.35rem }
+    .challenge-view #defi-feedback { font-size: 1.37rem }
+}
+#defi-title { margin: .6rem 0; text-wrap: balance; font-size: 1.3rem; line-height: 1.3; letter-spacing: -.03em; font-weight: 700 }
+#defi-choices { display: grid; gap: .65rem }
+#defi button { min-height: 2.8rem; padding: .55rem 1rem; border-color: #9ab9a8; color: var(--deep) }
+#defi-result { padding: 1.15rem; background: var(--pale); border-radius: var(--radius); font-size: .94rem }
+#defi-feedback { font-size: 1.14rem; font-weight: 700; margin: 0; line-height: 1.3; letter-spacing: -.02em }
+#defi-result p { margin-top: .55rem }
+#defi-again { margin-top: .9rem }
+footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1.5rem 0 2.2rem; border-top: 1px solid #c8d6ca }
+@media (max-width: 980px) {
+    .columns { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); column-gap: 1rem }
+    .journey svg { width: 1.6rem }
+    .journey strong { font-size: 1.36rem }
+    .journey { gap: .4rem }
+    .fields { gap: .52rem }
+}
+@media screen and (max-width: 775px) {
+    .columns { display: flex; flex-direction: column; gap: .94rem }
+    .inputs, .result-head, .detail { width: 100%; padding: 1.24rem; border-radius: var(--radius) }
+    .detail { border-top: 1px solid var(--line) }
+    .result-head { padding: 1.25rem 1.4rem }
+    .hero-number { font-size: 3.2rem; margin: .3rem 0 .55rem }
+    #out-title { font-size: 1rem }
+    #verdict { font-size: 1.06rem }
+    .context:not(:empty) { font-size: .92rem; padding-top: .75rem; margin-top: .85rem }
+    .level strong { font-size: 1.3rem }
+    .caption { font-size: .8rem }
+    .heading { margin-bottom: .72rem }
+    .switch { margin-bottom: .8rem }
+    .switch button, .presets button { min-height: 2.75rem }
+    .presets { gap: .42rem; margin-top: .72rem }
+    .rule { margin: .9rem 0 }
+    input { font-size: 1.07rem; padding-left: .65rem }
+    .journey strong { font-size: 1.32rem }
+    .journey p, .journey small { font-size: .83rem }
+    th, td { font-size: .81rem; padding: .58rem .42rem }
+    .table-wrap { margin-inline: -.15rem }
+    #defi, .scenario-grid { grid-template-columns: minmax(0, 1fr) }
+    .scenario-grid { gap: .9rem }
+    #scenario-result { padding: .9rem }
+    #defi-again { width: 100% }
+    .challenge-view #defi { margin: 1.15rem 0 }
+    .defi-price { margin: .85rem 0; padding: .8rem; gap: .25rem }
+}
+@media (max-width: 385px) {
+    .scenario-moves button { font-size: .88rem }
+    .wrap { width: 93% }
+    .inputs, .detail, .result-head { padding: 1rem }
+    .heading h2 { font-size: 1.13rem }
+    .switch button, label { font-size: .82rem }
+    .presets { gap: .3rem; font-size: .78rem }
+    .presets button { padding: .35rem .5rem; font-size: .8rem }
+    .journey { grid-template-columns: 1fr 1fr; gap: .6rem }
+    .journey svg { display: none }
+    .journey strong { font-size: 1.2rem }
+}
+@media print {
+    .reset, .presets, #quiz, #defi, #scenario, #replay-scenario, .caption { display: none }
+    .result-head, .hero-number, #out-title, .context:not(:empty), #verdict, #verdict strong { background: white; color: black }
+    :root, body { font-size: 11pt; background: white }
+    .intro { padding: 1rem 0 }
+    .columns { display: grid; grid-template-columns: 41% 56%; gap: 2% }
+    .card { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au calcul</a>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="5" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
+        </svg>
+        Trade Replay Lab
+      </div>
+      <a id="language" lang="en" hreflang="en" href="./lab-en.html#trade">English</a>
+      <a class="save" id="download" title="Garder une copie hors ligne" href="./index.html" download="index.html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
+        <span>Garder hors ligne</span>
+      </a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <p id="offline-hint" hidden>Ce calcul fonctionne seul. Pour ouvrir les autres exercices hors ligne, placez les fichiers facultatifs lab.html et lab-en.html à côté de ce fichier index.html.</p>
+    <button id="picker" class="picker" type="button" aria-expanded="false" aria-controls="switcher" hidden>
+      <span id="selection">Calcul rapide</span><span>Changer d’exercice</span>
+    </button>
+    <nav id="switcher" class="tabs" aria-label="Exercices sur papier">
+      <a href="#main" aria-current="page">Calcul rapide</a>
+      <a href="./lab.html#flows">Versements</a>
+      <a href="./lab.html#trade">Stop, gap et TOB</a>
+      <a href="./lab.html#cadence">Achats réguliers</a>
+      <a href="./lab.html#audit">Série de résultats</a>
+      <a href="./lab.html#shock">Portefeuille</a>
+    </nav>
+    <div class="intro">
+      <h1>Si je revends au même prix, <em>je perds combien&nbsp;?</em></h1>
+      <p>Exemple expérimental en euros, sans conseil financier. Courtage aller-retour seul. Taxes et autres frais exclus.</p>
+    </div>
+    <noscript>
+      <section class="notice">
+        <h2>Exemple sans JavaScript</h2>
+        <p>À 50 € pour chacune des 10 actions, 502 € sortent du compte et 498 € reviennent au même cours. Perte de 4 €. Pour couvrir le courtage seul, le seuil est 50,40 € par action, soit +0,80 % ou +4 € au total. À zéro sans revente, perte de 502 €.</p>
+        <p>Saxo Belgique Bronze, Bruxelles, effet au 01/10/2025. Catalogue consulté le 21/12/2026. Pour chaque transaction, retenir le plus élevé de 2 € et 0,08 % du montant. Tarif à vérifier. Activez JavaScript pour modifier l’exemple.</p>
+      </section>
+    </noscript>
+    <div id="app" hidden>
+      <div class="columns">
+        <section class="result-head" id="answer" tabindex="-1" aria-labelledby="out-title">
+          <div role="status" aria-atomic="true">
+            <h2 id="out-title">Perte à prix inchangé</h2>
+            <p class="hero-number" id="flat"></p>
+            <p id="verdict"></p>
+            <p id="later" class="warning" hidden></p>
+            <p id="context" class="context"></p>
+          </div>
+        </section>
+        <section class="card inputs" aria-labelledby="input-title">
+          <div class="row heading">
+            <h2 id="input-title">Mon exemple</h2>
+            <button type="button" class="reset" id="reset">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+              Réinitialiser
+            </button>
+          </div>
+          <button id="undo-reset" class="undo" type="button" hidden>Annuler la réinitialisation</button>
+          <div class="switch" role="group" aria-label="Données disponibles">
+            <button id="units-mode" type="button" aria-pressed="true">Quantité et prix</button>
+            <button id="total-mode" type="button" aria-pressed="false">Montant seul</button>
+          </div>
+          <div id="units" class="fields">
+            <label>Actions entières<input type="text" inputmode="numeric" id="quantity" maxlength="24" autocomplete="off" spellcheck="false" value="10"></label>
+            <span class="times" aria-hidden="true">×</span>
+            <label>Prix par action<span class="with-euro"><input type="text" inputmode="decimal" id="price" maxlength="24" autocomplete="off" spellcheck="false" value="50,00"><span>€</span></span></label>
+          </div>
+          <label id="amount-label" hidden>Montant avant frais<span class="with-euro"><input type="text" inputmode="decimal" id="amount" maxlength="24" autocomplete="off" spellcheck="false" value="500,00"><span>€</span></span></label>
+          <div class="presets" role="group" aria-label="Changer le montant fictif à 50 euros par action">
+            <span>Essayer</span>
+            <button type="button" data-count="2">100 €</button>
+            <button type="button" data-count="10">500 €</button>
+            <button type="button" data-count="100">5 000 €</button>
+          </div>
+          <div class="rule"></div>
+          <label>Tarif de l’exemple
+            <select id="plan" aria-describedby="terms"></select>
+          </label>
+          <label>Place de cotation
+            <select id="market" aria-describedby="terms"></select>
+          </label>
+          <p id="charge" class="charge"></p>
+          <p id="terms" class="note"></p>
+          <p class="note"><a id="source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
+          <p id="warning" class="warning" hidden></p>
+          <p id="error" role="alert" hidden></p>
+          <a id="jump-answer" class="jump" href="#answer">Revoir le résultat ↑</a>
+        </section>
+        <div id="breakdown" class="detail">
+          <div class="journey">
+            <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
+            <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
+            <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
+          </div>
+          <div class="rule"></div>
+          <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
+          <p id="move" class="note"></p>
+          <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
+        </div>
+        <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
+      </div>
+      <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
+      <details id="scenario">
+        <summary>Et si le cours bouge ?</summary>
+        <div class="scenario-grid">
+          <div>
+            <p id="scenario-base"></p>
+            <div class="scenario-moves" role="group" aria-label="Variation fictive par rapport à l’achat">
+              <button type="button" data-move="-20">−20 %</button>
+              <button type="button" data-move="-5">−5 %</button>
+              <button type="button" data-move="0">0 %</button>
+              <button type="button" data-move="1">+1 %</button>
+              <button type="button" data-move="5">+5 %</button>
+            </div>
+            <label><span id="scenario-label">Prix de revente fictif par action</span>
+              <span class="with-euro"><input id="scenario-price" type="text" inputmode="decimal" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="scenario-help"><span>€</span></span>
+            </label>
+          </div>
+          <div role="status" aria-atomic="true">
+            <p id="scenario-error" class="warning" hidden></p>
+            <div id="scenario-result" hidden>
+              <p id="scenario-execution"></p>
+              <dl>
+                <div><dt>Résultat net</dt><dd id="scenario-net"></dd></div>
+                <div><dt>Variation brute</dt><dd id="scenario-gross"></dd></div>
+                <div><dt>Courtage à l’achat</dt><dd id="scenario-buy"></dd></div>
+                <div><dt>Courtage à la revente</dt><dd id="scenario-sell"></dd></div>
+              </dl>
+              <p id="scenario-rounding" class="note" hidden></p>
+              <p id="scenario-debit" class="warning" hidden>Le courtage de sortie dépasse le prix de revente total. La vente entraînerait un débit supplémentaire selon ce barème.</p>
+              <div class="rebound">
+                <strong id="scenario-rebound"></strong>
+                <p id="scenario-rise" hidden></p>
+                <p id="scenario-check" class="note" hidden></p>
+              </div>
+            </div>
+          </div>
+          <div class="scenario-context">
+            <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
+            <p class="note">Exemple expérimental en euros, courtage seul. Taxes et autres frais exclus. Aucune prévision ni conseil financier.</p>
+            <p class="note" id="scenario-terms"></p>
+          </div>
+        </div>
+      </details>
+      <section id="replay-scenario" aria-labelledby="replay-title" hidden>
+        <h2 id="replay-title">Et avec deux actions au lieu de dix ?</h2>
+        <p class="note">Essayez l’exemple fictif d’une baisse de 20 %. Ces liens et la question ci-dessous ne contiennent aucune de vos saisies.</p>
+        <p class="lesson-links">
+          <a href="./lab.html#rebound">Comparer les deux achats</a>
+          <a href="./lab-en.html#rebound" lang="en">Try it in English</a>
+        </p>
+        <details id="replay-prompt">
+          <summary>Refaire le calcul avec le skill dans Codex</summary>
+          <p>Dans le projet ouvert, posez cette question.</p>
+          <blockquote>$trade-replay Vérifie la version du lanceur de ce projet, puis rejoue la démo fictive du rebond sans créer de fichier. Pourquoi +25 % ne suffit-il pas ? Refais le calcul avec deux actions au lieu de dix.</blockquote>
+          <p class="note">Depuis le terminal du laboratoire · <code>python -B replay.py bilan --demo rebond</code></p>
+          <p><a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex-en-français" target="_blank" rel="noopener noreferrer">Ouvrir la bonne version du skill ↗</a></p>
+        </details>
+      </section>
+      <details id="math">
+        <summary>Comment le seuil est-il calculé ?</summary>
+        <div class="explanation">
+          <p id="formula"></p>
+          <p id="fee-rule"></p>
+          <p id="step"></p>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Comparer les reventes">
+            <table>
+              <caption>Comparaison des prix de revente fictifs</caption>
+              <thead><tr><th id="price-label" scope="col">Prix</th><th scope="col">Brut</th><th scope="col">Frais</th><th scope="col">Net</th></tr></thead>
+              <tbody id="lines"></tbody>
+            </table>
+          </div>
+          <p id="calc-note" class="note"></p>
+        </div>
+      </details>
+      <details id="quiz">
+        <summary>Ai-je bien compris ?</summary>
+        <div class="explanation">
+          <p id="quiz-text"></p>
+          <div id="choices" class="choices" role="group" aria-labelledby="quiz-text"></div>
+          <p id="feedback" aria-live="polite"></p>
+        </div>
+      </details>
+    </div>
+    <details>
+      <summary>Quels frais restent à vérifier ?</summary>
+      <div class="explanation">
+        <p>Cette estimation suppose un compte et un cours en euros, des actions entières au comptant, un seul achat en ligne et une seule revente sur la même place au même tarif. Hors ordres téléphoniques, marchés spéciaux, ETF et achats fractionnés.</p>
+        <p>La taxe sur les opérations de bourse, les autres impôts, les frais de marché, l’écart entre les prix d’achat et de vente, le glissement et les arrondis du courtier sont exclus. Votre pays et votre fiscalité sont inconnus. Le seuil réel peut être plus élevé.</p>
+        <p>Le pas de 0,01 € est une hypothèse. Le tarif publié peut changer. Le seuil est un calcul conditionnel, sans prévision de cours. Une baisse peut entraîner une perte plus importante que les seuls frais.</p>
+      </div>
+    </details>
+    <section class="card" id="defi" tabindex="-1" aria-labelledby="defi-title" hidden>
+      <div>
+        <div class="row">
+          <p class="challenge-label">Défi sur papier</p>
+          <a id="defi-link" href="#defi">Ouvrir le défi seul</a>
+        </div>
+        <div id="defi-title" role="heading" aria-level="2">Le cours monte de 1 %. Est-ce que je gagne ?</div>
+        <p id="defi-case"></p>
+        <div class="defi-price" aria-hidden="true">
+          <span>Achat <strong id="defi-entry"></strong></span>
+          <span class="defi-arrow">→</span>
+          <span>Revente <strong id="defi-sale"></strong></span>
+        </div>
+        <p class="note"><span id="defi-rate"></span> <a id="defi-source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
+        <p class="note">Exemple fictif indépendant de vos saisies. Compte et cours en euros. Courtage seul, hors taxes et autres frais. Aucune prévision.</p>
+      </div>
+      <div id="defi-choices" role="group" aria-labelledby="defi-title" aria-describedby="defi-case defi-rate">
+        <button type="button" data-answer="gain">Je gagne</button>
+        <button type="button" data-answer="even">Je suis à l’équilibre</button>
+        <button type="button" data-answer="loss">Je perds</button>
+      </div>
+      <div id="defi-result" hidden>
+        <div id="defi-feedback" tabindex="-1" role="heading" aria-level="3" aria-describedby="defi-flow defi-net defi-threshold"></div>
+        <p id="defi-flow"></p>
+        <p id="defi-net"></p>
+        <p id="defi-threshold"></p>
+        <button type="button" id="defi-again">Refaire l’essai</button>
+      </div>
+    </section>
+  </main>
+  <footer class="wrap">
+    <p>Démo expérimentale sur papier · Aucun ordre réel · Aucun conseil financier</p>
+    <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" target="_blank" rel="noopener noreferrer">Code et tests sur GitHub ↗</a>
+  </footer>
+  <script>
+/* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
+ * A cent times one basis point is exactly one micro-euro. All fee comparisons
+ * use these integers. Only receipt values are converted to JSON numbers. */
+function checkFees(row, quantity, price, scenario, mode) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const limit = 100000000000n; // maximum gross entry or explicit resale, in cents
+    const fail = code => { throw new Error(code); };
+    const ceil = (a, b) => (a + b - 1n) / b;
+    const max = (a, b) => a > b ? a : b;
+    function euros(micro) {
+        const value = Number(micro);
+        if (!Number.isSafeInteger(value)) fail("range");
+        return value / 1000000;
+    }
+
+    function parse(raw, kind) {
+        if (typeof raw !== "string" || raw.length > 40 || /[\u0000-\u001f\u007f]/.test(raw)) fail(kind);
+        const text = raw.replace(/[\u00a0\u202f]/g, " ").replace(/^ +| +$/g, "");
+        const match = /^([0-9]{1,10}|[0-9](?: [0-9]{3}){3}|[0-9]{1,3}(?: [0-9]{3}){1,2})(?:[.,]([0-9]{1,2}))?$/.exec(text);
+        if (!match || (kind === "quantity" && match[2])) fail(kind);
+        const whole = BigInt(match[1].replace(/ /g, ""));
+        const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if ((!n && kind !== "tariff" && kind !== "exit") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        return n;
+    }
+
+    const units = quantity === null ? 1n : parse(quantity, "quantity");
+    const start = parse(price, "price");
+    const entry = units * start;
+    if (entry > limit) fail("range");
+
+    function cents(value) {
+        if (!Number.isFinite(value) || value < 0) fail("tariff");
+        return parse(String(value), "tariff");
+    }
+    function band(upper, minimum, bps) {
+        const floor = cents(minimum) * scale;
+        if (!Number.isInteger(bps) || bps < 0 || bps >= 10000 || (!floor && !bps)) fail("tariff");
+        return { upper, floor, rate: BigInt(bps) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" ||
+            !["SAXO-BE", "BOLERO"].includes(item.source) || typeof item.id !== "string" ||
+            !item.id.startsWith(item.source + "-") || !item.market || !item.tier) fail("tariff");
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) {
+            fail("tariff");
+        }
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined) fail("tariff");
+            return [band(null, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.minimum_quote !== 0 || fee.commission_bps !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3) fail("tariff");
+            const upper = cents(part[0]);
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+
+    const bands = bandsFor(row);
+    function feeAt(total) {
+        const applicable = bands.find(b => b.upper === null || total <= b.upper);
+        if (!applicable) fail("range");
+        return max(applicable.floor, total * applicable.rate);
+    }
+    const buy = feeAt(entry);
+    const debit = entry * scale + buy;
+    const net = total => total * scale - feeAt(total) - debit;
+    const unitPrice = tick => quantity === null ? null : euros(tick * scale);
+
+    function executedPrice() {
+        if (!scenario || typeof scenario !== "object" || Object.keys(scenario).length !== 1) fail("exit");
+        let raw; // hundredths of one cent
+        if (Object.hasOwn(scenario, "move_pct") && [-20, -5, 0, 1, 5].includes(scenario.move_pct)) {
+            raw = start * BigInt(100 + scenario.move_pct);
+        } else if (Object.hasOwn(scenario, "exit")) {
+            raw = parse(scenario.exit, "exit") * 100n;
+        } else fail("exit");
+        const tick = raw / 100n; // floor to the quoted cent, as in the Python brief
+        if (raw && !tick) fail("below_tick");
+        if (tick * units > limit) fail("range");
+        return { raw, tick };
+    }
+
+    // Both exits use the original purchase. Starting at the observed tick
+    // matters if a fee jump has already erased an earlier break-even.
+    const observed = mode === "rebound" ? executedPrice().tick : null;
+    const pending = state => ({
+        state, from_price: euros(observed * scale), to_price: null,
+        rise_eur: null, rise_pct: null, at_price: null, prior_net: null
+    });
+    if (observed === 0n) return pending("zero");
+    if (observed !== null) {
+        const current = net(observed * units);
+        if (current >= 0n) return {
+            ...pending("covered"), to_price: euros(observed * scale),
+            rise_eur: 0, rise_pct: 0, at_price: euros(current)
+        };
+    }
+
+    // In each band the proceeds must cover both the fixed minimum and the
+    // proportional commission. Test the first reachable tick in later bands
+    // separately, since a fee jump can turn a gain back into a loss.
+    let first = null, later = null, recovery = null, lower = 0n;
+    for (const { upper, floor, rate } of bands) {
+        const low = max(lower / units + 1n, observed === null ? 1n : observed + 1n);
+        if (upper !== null) lower = upper;
+        if (upper !== null && low * units > upper) continue;
+        if (first !== null && later === null) {
+            if (net(low * units) >= 0n) continue;
+            later = low;
+        }
+        // After the first loss, search the rest of this band and each later
+        // band using the original debit. Never extrapolate the last tariff.
+        const fixed = ceil(debit + floor, units * scale);
+        const proportional = ceil(debit, units * (scale - rate));
+        const from = later === null ? low : max(low, later + 1n);
+        const tick = max(from, max(fixed, proportional));
+        if (upper !== null && tick * units > upper) continue;
+        if (first === null) {
+            first = tick;
+            if (observed !== null) break;
+        }
+        else {
+            recovery = tick;
+            break;
+        }
+    }
+    if (observed !== null && (first === null || first * units > limit)) return pending("unavailable");
+    if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
+        fail("range");
+    }
+    if (recovery !== null && (recovery <= later || net(recovery * units) < 0n ||
+        net((recovery - 1n) * units) >= 0n)) fail("range");
+    if (observed !== null) {
+        const rise = (first - observed) * units;
+        return {
+            state: "below", from_price: euros(observed * scale), to_price: euros(first * scale),
+            rise_eur: euros(rise * scale), rise_pct: Number(rise * 100n) / Number(observed * units),
+            at_price: euros(net(first * units)), prior_net: euros(net((first - 1n) * units))
+        };
+    }
+
+    function outcome(tick) {
+        if (!tick) return null;
+        const total = tick * units;
+        const sale = feeAt(total);
+        return {
+            unit_price: unitPrice(tick), value: euros(total * scale),
+            gross: euros((total - entry) * scale), exit_commission: euros(sale),
+            costs: euros(buy + sale), net: euros(net(total))
+        };
+    }
+
+    // Quote the requested exit on this purchase. Treating the exit as a new
+    // purchase would also require its own break-even to fit inside the fee book.
+    if (scenario !== undefined) {
+        const { raw, tick } = executedPrice();
+        // A zero valuation means no sale and no recovery. Never charge a second order.
+        const exit = tick ? outcome(tick) : {
+            unit_price: unitPrice(0n), value: 0, gross: euros(-entry * scale),
+            exit_commission: 0, costs: euros(buy), net: euros(-debit)
+        };
+        return { ...exit, before_tick: euros(raw * 100n), rounded_down: raw % 100n !== 0n };
+    }
+
+    const rise = (first - start) * units;
+    return {
+        quantity: quantity === null ? null : Number(units), unit_price: unitPrice(start),
+        gross_entry: euros(entry * scale), entry_commission: euros(buy),
+        exit_commission_unchanged: euros(feeAt(entry)), debit: euros(debit),
+        unchanged_credit: euros(entry * scale - feeAt(entry)),
+        unchanged_net: euros(net(entry)), zero_value_net: euros(-debit),
+        break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
+        rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
+        rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
+        previous_tick: outcome(first - 1n), later_loss: outcome(later), recovery: outcome(recovery)
+    };
+}
+
+function checkRebound(row, quantity, unitPriceOrAmount, scenario) {
+    // A finite fee book must cover the original purchase AND its first
+    // break-even before a second threshold can be quoted (as in the brief).
+    if (row && row.fee && row.fee.brackets) checkFees(row, quantity, unitPriceOrAmount);
+    return checkFees(row, quantity, unitPriceOrAmount, scenario, "rebound");
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkFees, checkRebound };
+
+/* A single recovery action lives only in this page, until the next edit or
+   navigation. Capture the old controls, never a calculated balance or a URL. */
+function paperRecovery(get, ids) {
+    "use strict";
+    let pending = null;
+    function discard() {
+        if (pending) pending.button.hidden = true;
+        pending = null;
+    }
+    for (const id of ids) {
+        const button = get(id);
+        button.addEventListener("click", () => {
+            if (pending?.button !== button) return;
+            const restore = pending.restore;
+            discard();
+            restore();
+        });
+    }
+    function offer(id, restore) {
+        discard();
+        const button = get(id);
+        pending = {button, restore};
+        button.hidden = false;
+    }
+    window.addEventListener("pagehide", discard);
+    // Two resets or two unit switches without intervening edits must
+    // preserve the original values, not the defaults or an empty row.
+    function has(id) {
+        return pending?.button === get(id);
+    }
+    return {discard, offer, has};
+}
+
+/* This file is embedded at build time. User edits stay in this document. */
+(function () {
+    "use strict";
+    const book = {"example":"SAXO-BE-BRU-BRONZE","rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.11.4"};
+    const get = id => document.getElementById(id);
+    const put = (id, value) => { get(id).textContent = value; };
+    const number = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    const display = value => (value < 0 ? "−" : "") + number.format(Math.abs(value)) + " €";
+    const change = value => (value > 0 ? "+" : "") + display(value);
+    function percentage(value) {
+        const rounded = Number(value.toFixed(4));
+        return (rounded === value ? "" : "≈ ") + "+" + number.format(rounded) + " %";
+    }
+    const here = {
+        Brussels: "Bruxelles", Lisbon: "Lisbonne", Germany: "Allemagne", Spain: "Espagne",
+        Frankfurt: "Francfort", Finland: "Finlande", Austria: "Autriche", Vienna: "Vienne",
+        Athens: "Athènes", "BME Spain": "Espagne (BME)"
+    };
+    const plans = { "SAXO-BE": "Saxo Belgique", BOLERO: "Bolero Belgique" };
+    const planCode = row => row.source + "/" + row.tier;
+    const rate = get("plan"), venue = get("market");
+    const example = book.rows.find(row => row.id === book.example);
+    const samples = [...document.querySelectorAll("[data-count]")];
+    const moves = [...document.querySelectorAll("[data-move]")];
+    const exitField = get("scenario-price");
+    const recovery = paperRecovery(get, ["undo-reset"]);
+    window.addEventListener("hashchange", recovery.discard);
+    let purchase = null, move = -5;
+    let byUnits = true;
+
+    function markets(preferred) {
+        const candidates = book.rows.filter(row => planCode(row) === rate.value);
+        const prompt = new Option("Choisir la place…", "");
+        venue.replaceChildren(prompt, ...candidates.map(row => new Option(here[row.market] || row.market, row.id)));
+        // A change of plan does not authorize assuming another venue.
+        const match = candidates.find(row => row.market === preferred);
+        venue.value = match ? match.id : "";
+    }
+
+    function showSource(row) {
+        const source = row && book.sources[row.source];
+        get("source").hidden = !source;
+        get("warning").hidden = true;
+        put("terms", "");
+        put("charge", "");
+        if (!source) return;
+        put("charge", row.fee.brackets ? "Courtage par tranches, recalculé à la revente."
+            : number.format(row.fee.commission_bps / 100) + " % du montant, minimum "
+            + display(row.fee.minimum_quote) + " par opération.");
+        const date = source.effective_from
+            ? "Effet au " + source.effective_from.split("-").reverse().join("/")
+            : "Édition " + source.dated.split("-").reverse().join("/") + ", jour d’effet inconnu";
+        const consultation = source.consulted_on.split("-").reverse().join("/");
+        put("terms", date + " · consulté le " + consultation + ". Tarif à vérifier.");
+        get("source").href = source.url;
+        const today = new Date().toISOString().slice(0, 10);
+        if (source.effective_until && today > source.effective_until) throw new Error("expired");
+        if (today >= source.review_due || today < source.consulted_on) {
+            get("warning").hidden = false;
+            put("warning", "Validité à revérifier. Le calcul utilise uniquement le catalogue daté.");
+        }
+    }
+
+    function feeRule(fee, amount) {
+        let minimum = fee.minimum_quote, bps = fee.commission_bps, band = "";
+        if (fee.brackets) {
+            let lower = 0;
+            for (const [upper, floor, rate] of fee.brackets) {
+                if (amount <= upper) {
+                    band = "plus de " + display(lower) + " et jusqu’à " + display(upper) + " → ";
+                    minimum = floor;
+                    bps = rate;
+                    break;
+                }
+                lower = upper;
+            }
+        }
+        if (!bps) return band + display(minimum);
+        return band + number.format(bps / 100) + " % × " + display(amount)
+             + (minimum ? ", minimum " + display(minimum) : "");
+    }
+
+    function table(r, row) {
+        const at = r.at_break_even;
+        const same = {unit_price: r.unit_price, value: r.gross_entry, gross: 0,
+            costs: -r.unchanged_net, net: r.unchanged_net};
+        const rows = [same, r.previous_tick, at, r.later_loss, r.recovery].filter((item, index) =>
+            item && (index !== 1 || item.value !== same.value));
+        put("formula", "Hausse sur le montant avant frais : " + display(r.rise_eur) + " ÷ "
+            + display(r.gross_entry) + " × 100 → " + percentage(r.rise_pct)
+            + ". Au seuil, la revente vaut " + display(at.value) + " avant frais.");
+        put("fee-rule", "Courtage à l’achat : " + feeRule(row.fee, r.gross_entry)
+            + ". Au seuil : " + feeRule(row.fee, at.value) + ". Chaque vente est recalculée.");
+        put("step", "Le pas supposé est de 0,01 € " + (byUnits ? "par action" : "sur le total théorique")
+            + ". À chaque prix, on retire le courtage des deux opérations à la variation brute totale.");
+        put("price-label", byUnits ? "Prix unitaire" : "Valeur totale");
+        const lines = rows.map(item => {
+            const tr = document.createElement("tr");
+            const fields = [display(item.unit_price ?? item.value), change(item.gross), display(item.costs), change(item.net)];
+            for (const label of fields) {
+                const cell = document.createElement("td");
+                cell.textContent = label;
+                tr.append(cell);
+            }
+            return tr;
+        });
+        get("lines").replaceChildren(...lines);
+        put("calc-note", "Premier prix sans perte après courtage seul. Le net peut dépasser zéro à cause du pas "
+            + "de prix. Les montants ne sont pas arrondis par le courtier dans ce calcul. Référence " + row.id + ".");
+    }
+
+    function quiz(r) {
+        // Use the live, fictional example. No answer or attempt survives a reset.
+        put("feedback", "");
+        put("quiz-text", "Si je revends au prix d’achat, quel est le solde de la seule revente, commission déduite ?");
+        const values = [r.gross_entry, r.unchanged_credit, r.debit];
+        const choices = values.map(value => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = display(value);
+            button.setAttribute("aria-pressed", "false");
+            button.addEventListener("click", () => {
+                for (const other of choices) other.setAttribute("aria-pressed", String(other === button));
+                const hint = value === r.unchanged_credit ? "Exact. "
+                    : value === r.debit ? "C’est le montant payé à l’achat. " : "C’est le montant avant les frais. ";
+                put("feedback", hint + "À la revente, " + display(r.gross_entry) + " − "
+                    + display(r.exit_commission_unchanged) + " = " + display(r.unchanged_credit)
+                    + (r.unchanged_credit < 0 ? ". La revente coûte plus que la valeur des titres" : "")
+                    + ". Le résultat des deux opérations est " + display(r.unchanged_net) + ".");
+            });
+            return button;
+        });
+        get("choices").replaceChildren(...choices);
+    }
+
+    function showRebound(result, entry, sale) {
+        const quantity = entry.quantity;
+        const unit = quantity === null ? " au total (théorique)" : " par action";
+        if (result.state === "zero") {
+            put("scenario-rebound", "À partir de zéro, aucune hausse en pourcentage ne peut être calculée.");
+        } else if (result.state === "unavailable") {
+            put("scenario-rebound", "Aucun seuil sans perte dans les limites du barème et du calcul (un milliard d’euros au total).");
+        } else if (result.state === "covered") {
+            put("scenario-rebound", "La mise est déjà couverte après courtage à " + display(result.from_price) + unit + ".");
+        } else {
+            const rate = result.rise_pct < 0.0001 ? "Moins de 0,0001 %" : percentage(result.rise_pct);
+            const prior = (Math.round(result.to_price * 100) - 1) / 100;
+            put("scenario-rebound", rate + " de hausse brute pour retrouver la mise.");
+            const line = quantity > 1 ? " pour " + quantity.toLocaleString("fr-FR") + " actions" : "";
+            put("scenario-rise", "De " + display(result.from_price) + " à " + display(result.to_price) + unit +
+                ", soit " + change(result.rise_eur) + line + ".");
+            let back = "";
+            if (sale.gross < 0) {
+                const percent = -Math.round(sale.gross * 100) * 100 / Math.round(sale.value * 100);
+                const gain = percent < 0.0001 ? "Moins de 0,0001 %" : percentage(percent);
+                back = gain + " ramène à la valeur d’achat, soit " + change(entry.unchanged_net) + " net. ";
+            }
+            put("scenario-check", back + "À " + display(prior) + ", le net est de " + change(result.prior_net) +
+                ". Au seuil, il est de " + change(result.at_price) + ". Une seule revente, sans rachat." +
+                " Courtage recalculé à chaque prix.");
+            get("scenario-rise").hidden = get("scenario-check").hidden = false;
+        }
+    }
+
+    function scenarioLinks() {
+        const panel = get("scenario");
+        const visible = !panel.hidden && panel.open && location.hash !== "#defi";
+        get("replay-scenario").hidden = !visible;
+        // Switching language opens a public exercise. Only fixed routes can leave the page.
+        const english = get("language");
+        english.setAttribute("href", visible ? "./lab-en.html#rebound" : "./lab-en.html#trade");
+        english.setAttribute("title", visible ? "English · original 20% drop example" : "English · fees and risk");
+        const warning = get("warning");
+        const terms = get("terms").textContent + (!warning.hidden && warning.textContent ? " " + warning.textContent : "");
+        put("scenario-terms", visible ? terms : "");
+    }
+
+    function explore() {
+        const panel = get("scenario");
+        panel.hidden = !purchase;
+        scenarioLinks();
+        get("scenario-result").hidden = get("scenario-error").hidden = true;
+        get("scenario-rise").hidden = get("scenario-check").hidden = true;
+        for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error", "rebound", "rise", "check"]) {
+            put("scenario-" + id, "");
+        }
+        exitField.removeAttribute("aria-invalid");
+        exitField.setAttribute("aria-describedby", "scenario-help");
+        if (move !== null) exitField.value = "";
+        if (!purchase || !panel.open) return;
+
+        const {row, entry} = purchase;
+        const units = entry.quantity !== null;
+        const price = entry.unit_price ?? entry.gross_entry;
+        const basis = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(price)
+            : display(price) + " avant frais";
+        put("scenario-base", basis + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
+        put("scenario-label", units ? "Prix de revente fictif par action" : "Valeur totale de revente fictive");
+        for (const button of moves) button.setAttribute("aria-pressed", String(Number(button.dataset.move) === move));
+        const request = move === null ? {exit: exitField.value} : {move_pct: move};
+        let sale, rebound;
+        try {
+            const quantity = units ? String(entry.quantity) : null;
+            sale = checkFees(row, quantity, price.toFixed(2), request);
+            rebound = checkRebound(row, quantity, price.toFixed(2), request);
+        } catch (error) {
+            const messages = {
+                exit: "Saisissez un montant en euros, positif ou nul, avec deux décimales au maximum.",
+                below_tick: "Le prix obtenu est inférieur à 0,01 €. Aucun prix de revente possible à ce pas.",
+                range: "Cette revente dépasse les limites du calcul ou du barème. Essayez un autre montant."
+            };
+            if (move === null) {
+                exitField.setAttribute("aria-invalid", "true");
+                exitField.setAttribute("aria-describedby", "scenario-help scenario-error");
+            }
+            put("scenario-error", messages[error.message] || "Courtage de sortie indisponible pour ce scénario.");
+            get("scenario-error").hidden = false;
+            return;
+        }
+
+        const execution = sale.unit_price ?? sale.value;
+        if (move !== null) exitField.value = execution.toFixed(2).replace(".", ",");
+        const total = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(execution)
+            + " = " + display(sale.value) : display(sale.value) + " au total (théorique)";
+        put("scenario-execution", sale.value ? "Revente de " + total : "Valeur nulle, sans revente ni récupération.");
+        put("scenario-gross", change(sale.gross));
+        put("scenario-buy", display(-entry.entry_commission));
+        put("scenario-sell", sale.value ? display(-sale.exit_commission) : "Aucune revente");
+        put("scenario-net", change(sale.net));
+        get("scenario-net").dataset.loss = String(sale.net < 0);
+        get("scenario-debit").hidden = sale.exit_commission <= sale.value;
+        get("scenario-rounding").hidden = !sale.rounded_down;
+        if (sale.rounded_down) {
+            const cents = Math.round(entry.gross_entry * 100);
+            const actual = (Math.round(sale.value * 100) - cents) * 100 / cents;
+            const effective = actual < 0 ? percentage(-actual).replace("+", "−")
+                : actual > 0 ? percentage(actual) : "0 %";
+            put("scenario-rounding", "La variation donne " + display(sale.before_tick)
+                + (units ? " par action" : " au total") + ". Montant ramené au centime inférieur, soit "
+                + display(execution) + ". Variation effective " + effective + ".");
+        }
+        showRebound(rebound, entry, sale);
+        get("scenario-result").hidden = false;
+    }
+
+    function challenge() {
+        // Separate exercise. Neither edits to the calculator nor a retry change the other example.
+        const row = book.rows.find(item => item.id === "SAXO-BE-BRU-BRONZE");
+        const source = row && book.sources[row.source];
+        if (source?.effective_from !== "2025-10-01" || row.market !== "Brussels" || row.tier !== "Bronze") return;
+        const buy = checkFees(row, "2", "50");
+        // The engine recalculates the sale commission at the higher price.
+        const sale = checkFees(row, String(buy.quantity), (buy.unit_price * 1.01).toFixed(2));
+        const gross = sale.gross_entry - buy.gross_entry;
+        const net = sale.unchanged_credit - buy.debit;
+        const answer = net < 0 ? "loss" : net > 0 ? "gain" : "even";
+        const choices = get("defi-choices"), result = get("defi-result");
+        const buttons = choices.querySelectorAll("button");
+        const date = value => value.split("-").reverse().join("/");
+        put("defi-case", "J’achète " + buy.quantity + " actions à " + display(buy.unit_price)
+            + " chacune. Je les revends à " + display(sale.unit_price) + " chacune.");
+        put("defi-entry", buy.quantity + " × " + display(buy.unit_price));
+        put("defi-sale", sale.quantity + " × " + display(sale.unit_price));
+        get("defi-source").href = source.url;
+        put("defi-rate", plans[row.source] + " " + row.tier + " à " + here[row.market]
+            + ". Tarif en ligne du " + date(source.effective_from) + ", consulté le " + date(source.consulted_on)
+            + ". Chaque opération coûte " + number.format(row.fee.commission_bps / 100)
+            + " %, avec un minimum de " + display(row.fee.minimum_quote) + ". Tarif à vérifier.");
+
+        for (const button of buttons) {
+            button.addEventListener("click", () => {
+                const verdict = net < 0 ? "Je perds " + display(-net) : net > 0
+                    ? "Je gagne " + display(net) : "Je suis à l’équilibre";
+                put("defi-feedback", (button.dataset.answer === answer ? "Exact. " : "") + verdict + " après courtage.");
+                put("defi-flow", "Les deux actions passent de " + display(buy.gross_entry)
+                    + " à " + display(sale.gross_entry) + ", soit " + change(gross) + " brut.");
+                put("defi-net", "Je paie " + display(buy.entry_commission) + " de courtage à l’achat et "
+                    + display(sale.exit_commission_unchanged) + " à la revente. Je débourse "
+                    + display(buy.debit) + " et je récupère " + display(sale.unchanged_credit) + ".");
+                put("defi-threshold", "Au pas de 0,01 €, le premier prix sans perte est de "
+                    + display(buy.break_even_price) + " par action, soit " + percentage(buy.rise_pct)
+                    + " (" + change(buy.rise_eur) + " au total).");
+                choices.hidden = true;
+                result.hidden = false;
+                get("defi-feedback").focus();
+            });
+        }
+        get("defi-again").addEventListener("click", () => {
+            result.hidden = true;
+            choices.hidden = false;
+            buttons[0].focus();
+        });
+        get("defi").hidden = false;
+        // Only constant fragments select a view. Never pass amounts through a URL.
+        function switchView() {
+            const solo = location.hash === "#defi";
+            scenarioLinks();
+            get("main").classList.toggle("challenge-view", solo);
+            get("defi-link").href = solo ? "#main" : "#defi";
+            put("defi-link", solo ? "Ouvrir le calculateur" : "Ouvrir le défi seul");
+            get("defi-title").setAttribute("aria-level", solo ? "1" : "2");
+            get("defi-feedback").setAttribute("aria-level", solo ? "2" : "3");
+            if (solo) {
+                result.hidden = true;
+                choices.hidden = false;
+                // Browsers may restore a previous scroll offset when reloading the same fragment.
+                requestAnimationFrame(() => { if (location.hash === "#defi") window.scrollTo(0, 0); });
+            }
+        }
+        switchView();
+        window.addEventListener("hashchange", switchView);
+    }
+
+    function render(r, row) {
+        const loss = display(r.unchanged_net);
+        const level = display(r.break_even_price ?? r.break_even_value);
+        const increase = percentage(r.rise_pct) + " (" + change(r.rise_eur) + " au total)";
+        put("out-title", r.unchanged_net < 0 ? "Perte à prix inchangé" : "Net à prix inchangé");
+        put("flat", loss);
+        get("flat").classList.toggle("long", loss.length > 11);
+        put("context", (byUnits ? r.quantity.toLocaleString("fr-FR") + " × " + display(r.unit_price)
+            : display(r.gross_entry) + " hors frais") + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
+        const strong = document.createElement("strong");
+        strong.textContent = increase;
+        get("verdict").replaceChildren(
+            (byUnits ? "Le courtage est couvert à " + level + " par action" : "Le premier seuil théorique est de " + level + " au total"),
+            ", soit ", strong, ".");
+        put("debit", display(r.debit));
+        put("debit-note", display(r.gross_entry) + " + " + display(r.entry_commission));
+        put("credit-label", r.unchanged_credit < 0 ? "Solde de la revente" : "Je récupère à la revente");
+        put("credit", display(r.unchanged_credit));
+        put("credit-note", display(r.gross_entry) + " − " + display(r.exit_commission_unchanged));
+        put("level-label", byUnits ? "Seuil par action" : "Seuil total théorique");
+        put("level", level);
+        put("move", byUnits ? display(r.unit_price) + " + " + display(r.rise_per_share)
+            + " par action. Résultat au seuil : " + change(r.at_break_even.net) + "."
+            : "Sans quantité ni prix unitaire, le seuil est calculé sur l’ensemble de la position.");
+        get("later").hidden = !r.later_loss;
+        put("later", "");
+        if (r.later_loss) {
+            const jump = r.later_loss;
+            const recoveryPrice = r.recovery?.unit_price ?? r.recovery?.value;
+            const followup = recoveryPrice === undefined
+                ? " Aucun nouveau seuil trouvé dans le barème."
+                : " Frais à nouveau couverts à " + display(recoveryPrice) + (byUnits ? " par action." : " au total.");
+            put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
+                + (byUnits ? " par action" : " au total") + ", la commission change et le net retombe à "
+                + display(jump.net) + "." + followup);
+        }
+        put("zero", "Si la valeur tombe à zéro sans revente ni récupération, la perte serait de "
+            + display(-r.zero_value_net) + ". Les frais exclus pourraient s’y ajouter.");
+        table(r, row);
+        quiz(r);
+        for (const button of samples) {
+            const active = byUnits ? r.quantity === Number(button.dataset.count) && r.unit_price === 50
+                : r.gross_entry === Number(button.dataset.count) * 50;
+            button.setAttribute("aria-pressed", String(active));
+        }
+    }
+
+    function update() {
+        recovery.discard();
+        purchase = null;
+        const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
+        const input = byUnits ? "price" : "amount";
+        for (const id of ["quantity", "price", "amount", "market"]) {
+            get(id).removeAttribute("aria-invalid");
+            if (id === "market") get(id).setAttribute("aria-describedby", "terms");
+            else get(id).removeAttribute("aria-describedby");
+        }
+        put("error", "");
+        try {
+            showSource(row);
+            if (!row) throw new Error("venue");
+            const result = checkFees(row, byUnits ? get("quantity").value : null, get(input).value);
+            render(result, row);
+            get("error").hidden = true;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = false;
+            get("no-result").hidden = true;
+            purchase = {row, entry: result};
+        } catch (error) {
+            const messages = {
+                venue: "Choisissez une place compatible avec cette formule.",
+                quantity: "Indiquez un nombre entier positif d’actions.",
+                price: "Indiquez un montant positif en euros avec deux décimales au maximum.",
+                range: "Montant ou seuil hors des limites documentées. Aucun tarif extrapolé.",
+                expired: "La période du barème est terminée. Vérifiez le nouveau tarif."
+            };
+            const id = { quantity: "quantity", price: input, venue: "market" }[error.message];
+            if (id) {
+                get(id).setAttribute("aria-invalid", "true");
+                get(id).setAttribute("aria-describedby", id === "market" ? "terms error" : "error");
+            }
+            put("error", messages[error.message] || "Calcul indisponible. Vérifiez le barème et les montants.");
+            get("error").hidden = false;
+            get("no-result").hidden = false;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = true;
+            for (const button of samples) button.setAttribute("aria-pressed", "false");
+            put("out-title", "Calcul suspendu");
+            put("context", "");
+            put("flat", "—");
+            put("verdict", get("error").textContent);
+            get("later").hidden = true;
+            put("later", "");
+            put("feedback", "");
+        }
+        explore();
+    }
+
+    function mode(units) {
+        // A custom unit price must never become a total, or vice versa.
+        if (units !== byUnits && move === null) move = -5;
+        byUnits = units;
+        get("units").hidden = !units;
+        get("amount-label").hidden = units;
+        get("units-mode").setAttribute("aria-pressed", String(units));
+        get("total-mode").setAttribute("aria-pressed", String(!units));
+        update();
+    }
+
+    function preset(count) {
+        get("quantity").value = String(count);
+        get("price").value = "50,00";
+        get("amount").value = String(count * 50) + ",00";
+        update();
+    }
+
+    function reset() {
+        rate.value = planCode(example);
+        markets(example.market);
+        move = -5;
+        get("scenario").open = get("math").open = get("quiz").open = get("replay-prompt").open = false;
+        preset(10);
+        mode(true);
+    }
+
+    for (const [code, label] of new Map(book.rows.map(row => [planCode(row), plans[row.source] + " · " + row.tier]))) {
+        rate.add(new Option(label, code));
+    }
+    rate.addEventListener("change", () => {
+        const last = book.rows.find(row => row.id === venue.value);
+        markets(last?.market);
+        update();
+    });
+    venue.addEventListener("change", update);
+    for (const id of ["quantity", "price", "amount"]) get(id).addEventListener("input", update);
+    for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
+    get("scenario").addEventListener("toggle", explore);
+    for (const button of moves) button.addEventListener("click", () => {
+        recovery.discard();
+        move = Number(button.dataset.move);
+        explore();
+    });
+    exitField.addEventListener("input", () => {
+        recovery.discard();
+        move = null;
+        explore();
+    });
+    get("reset").addEventListener("click", () => {
+        if (recovery.has("undo-reset")) return;
+        const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
+        const modeWasUnits = byUnits, variation = move;
+        const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);
+        const panels = ["math", "scenario", "quiz", "replay-prompt"].map(id => [id, get(id).open]);
+        reset();
+        recovery.offer("undo-reset", () => {
+            rate.value = plan;
+            markets(market);
+            for (const [id, raw] of fields) get(id).value = raw;
+            for (const [id, open] of panels) get(id).open = open;
+            byUnits = modeWasUnits;
+            move = variation;
+            mode(modeWasUnits);
+            get("reset").focus();
+        });
+    });
+    get("units-mode").addEventListener("click", () => {
+        if (!byUnits) {
+            let same = false;
+            const item = book.rows.find(row => row.id === venue.value);
+            try {
+                const entered = checkFees(item, null, get("amount").value);
+                const old = checkFees(item, get("quantity").value, get("price").value);
+                same = entered.gross_entry === old.gross_entry;
+            } catch {
+                // Incomplete data never supplies a replacement purchase.
+            }
+            if (!same) {
+                get("quantity").value = "";
+                get("price").value = "";
+            }
+        }
+        mode(true);
+    });
+    get("total-mode").addEventListener("click", () => {
+        if (byUnits) {
+            const q = get("quantity").value, p = get("price").value;
+            try {
+                const item = book.rows.find(row => row.id === venue.value);
+                get("amount").value = checkFees(item, q, p).gross_entry.toFixed(2).replace(".", ",");
+            } catch {
+                get("amount").value = "";
+            }
+        }
+        mode(false);
+    });
+    get("jump-answer").addEventListener("click", event => {
+        event.preventDefault();
+        get("answer").focus({ preventScroll: true });
+        get("answer").scrollIntoView({ block: "start" });
+    });
+    get("download").hidden = location.protocol === "file:";
+    get("offline-hint").hidden = !get("download").hidden;
+    reset();
+    get("app").hidden = false;
+    challenge();
+
+    function openScenario(fresh) {
+        if (location.hash !== "#scenario") return;
+        // A direct link starts a fictional exercise. In-page navigation
+        // must never replace a typed price or any purchase settings.
+        if (fresh) move = -20;
+        const panel = get("scenario");
+        panel.open = true;
+        explore();
+        requestAnimationFrame(() => {
+            if (location.hash === "#scenario") (panel.hidden ? get("answer") : panel).scrollIntoView({block: "start"});
+        });
+    }
+    openScenario(true);
+    window.addEventListener("hashchange", () => openScenario(false));
+})();
+
+/* Run after the page controller has selected the current exercise. The
+   ordinary links remain available if scripting is turned off. */
+(function () {
+    "use strict";
+    const toggle = document.getElementById("picker");
+    const nav = document.getElementById("switcher");
+    const label = document.getElementById("selection");
+    const open = () => toggle.getAttribute("aria-expanded") === "true";
+    const expand = state => toggle.setAttribute("aria-expanded", String(state));
+    function reflectRoute() {
+        const link = nav.querySelector("a[aria-current]");
+        toggle.hidden = nav.hidden || !link;
+        label.textContent = toggle.hidden ? "" : link.textContent;
+        expand(false);
+    }
+    reflectRoute();
+    window.addEventListener("hashchange", reflectRoute);
+    toggle.addEventListener("click", () => expand(!open()));
+    function escape(event) {
+        if (event.key === "Escape" && open()) {
+            expand(false);
+            toggle.focus();
+        }
+    }
+    toggle.addEventListener("keydown", escape);
+    nav.addEventListener("keydown", escape);
+    nav.addEventListener("click", event => {
+        if (!open() || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey || event.button !== 0 || !event.target.closest("a")) return;
+        expand(false);
+        // Keep keyboard focus on a visible control when its links collapse.
+        toggle.focus({ preventScroll: true });
+    });
+}());
+</script>
+</body>
+</html>

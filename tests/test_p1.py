@@ -328,6 +328,7 @@ class DatedInputs(Local):
         w, demo = example_window()
         page = html_report(outcome(w, demo, paths=100, validation=0))
         self.assertLess(page.index("Hypothèses à vérifier"), page.index("Gain brut"))
+        self.assertLess(page.index("Hypothèses à vérifier"), page.index('<table class="results">'))
 
 
 class PassiveReference(Local):

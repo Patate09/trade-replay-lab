@@ -1,0 +1,265 @@
+:root { --link: var(--green); --soft: var(--muted) }
+.section-top, .edit-row, .share, footer .wrap {
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+}
+.disclaimer { font-size: .94rem }
+.disclaimer::before { content: "· "; margin-inline: .24rem }
+select, input[type="text"] {
+    width: 100%;
+    min-height: 2.85rem; padding: .5rem .76rem; font-weight: 580;
+}
+input[type="text"] { font-size: 1.08rem }
+select { text-overflow: ellipsis }
+label { display: block; font-size: .9rem; font-weight: 650; margin: .91rem 0 .28rem }
+button:disabled { opacity: .46; cursor: default }
+input[type="checkbox"] { margin: .12em 0; width: 1.22rem; height: 1.22rem; accent-color: var(--green); flex: none }
+summary { color: var(--link); font-weight: 660; padding: .72rem 0 .25rem }
+details { margin-top: .75rem; border-top: 1px solid var(--line) }
+h2, h3 { font-size: 1.24rem; font-weight: 700; line-height: 1.3; letter-spacing: -.025em }
+h3 { font-size: 1.12rem }
+.workspace {
+    display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr);
+    grid-template-areas: "editor answer" "editor details"; grid-template-rows: auto 1fr;
+    column-gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start;
+}
+.pane, .hero {
+    border: 1px solid var(--line); border-radius: var(--radius); min-width: 0;
+    background: var(--paper); padding: clamp(1.3rem, 2.3vw, 2rem);
+}
+#editor { grid-area: editor }
+#trade-alert { margin-top: .9rem; padding: .8rem 1rem; border-left: 3px solid var(--rust); background: #fff3ea; color: var(--rust) }
+.section-top, .edit-row, .share { justify-content: space-between }
+.quiet { color: var(--link); border: none; padding: .25rem 0; font-size: .89rem; font-weight: 650; text-decoration: underline; text-underline-offset: .18rem }
+.quiet:hover:enabled { color: var(--ink) }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; align-items: end }
+.pair > * { min-width: 0 }
+.date { display: flex; align-items: center; gap: .8rem; font-size: .81rem; font-weight: 660; color: var(--link); margin: 1.35rem 0 -.28rem }
+.date::after { content: ""; height: 1px; background: var(--line); flex-grow: 1 }
+.date span { font-size: .94rem; font-weight: 650 }
+.hint, .note { color: var(--soft); font-size: .9rem; margin-top: .52rem; text-wrap: pretty; overflow-wrap: anywhere }
+.hint { font-size: .91rem; line-height: 1.47 }
+#edit-note { margin-top: 1.05rem }
+.risk-switch { display: flex; align-items: center; gap: .55rem; margin-top: 1.15rem; color: var(--link); cursor: pointer }
+.tax { background: #f3f5ef; margin: 1rem -.3rem 0; padding: 1rem; border-radius: var(--radius) }
+.tax label { margin: 0; display: flex; gap: .6rem; cursor: pointer }
+.audit-line { display: grid; grid-template-columns: 1.55rem 1fr 1fr; align-items: center; gap: .6rem; margin-block: .6rem }
+.audit-line strong, .audit-line span { font-size: .85rem }
+.hold-line { display: grid; grid-template-columns: 1.35rem .85fr 1.13fr 1.13fr; align-items: center; gap: .45rem; margin-block: .62rem }
+.hold-line strong, .hold-line span { font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere }
+.hold-line input[type="text"] { padding-inline: .5rem; font-size: 1rem }
+.hero {
+    grid-area: answer; padding: clamp(1.5rem, 2.65vw, 2.25rem);
+    background: var(--deep); border-color: var(--deep); color: white;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+#out-title { color: #e0ece7; font-size: 1.12rem; font-weight: 580; letter-spacing: 0 }
+#number {
+    font-size: clamp(3rem, 5vw, 4.65rem); font-weight: 640; letter-spacing: -.05em;
+    line-height: 1.06; margin: .6rem 0 .83rem; overflow-wrap: anywhere;
+}
+#number.mid { font-size: clamp(2.1rem, 4vw, 3.3rem) }
+#number.small { font-size: clamp(1.72rem, 3vw, 2.4rem) }
+#conclusion { color: #ecf5ed; font-size: 1.1rem; text-wrap: pretty; overflow-wrap: anywhere }
+#picture { display: grid; gap: .7rem; border-top: 1px solid #41655d; padding-top: 1.12rem; margin-top: 1.2rem }
+.bar { display: grid; grid-template-columns: minmax(8.8rem, 1.35fr) minmax(2rem, 1.42fr) minmax(6.5rem, 1fr); align-items: center; gap: 1rem; font-size: .93rem; color: #e3f0e9 }
+.bar span { overflow-wrap: anywhere }
+.bar strong { color: white; font-size: .98rem; text-align: right; overflow-wrap: anywhere }
+meter { width: 100%; height: .85rem; background: transparent; border: none; accent-color: var(--lime) }
+meter::-webkit-meter-bar { background: #3a655b; border: 0; border-radius: .12rem; height: .54rem }
+meter::-webkit-meter-optimum-value { background: var(--lime); border-radius: .12rem }
+meter.loss::-webkit-meter-optimum-value { background: #ffb89a }
+meter::-moz-meter-bar { background: var(--lime) }
+meter.loss::-moz-meter-bar { background: #ffb89a }
+#ledger { grid-area: details; border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-block: 1.35rem }
+dl > div { display: flex; gap: .8rem; justify-content: space-between; align-items: baseline; padding-block: .46rem }
+dl > div + div { border-top: 1px solid #e8eee8 }
+dt { color: var(--soft); font-size: .94rem }
+dd { font-weight: 680; text-align: right; overflow-wrap: anywhere }
+#ledger p:first-of-type { margin-top: .87rem }
+.incomplete #answer:focus-visible { outline-color: var(--focus) }
+.incomplete .hero { border-radius: var(--radius); background: #fff4e8; border-color: #deb6a0 }
+.incomplete #out-title, .incomplete #conclusion { color: #7d3321 }
+.incomplete #picture, .incomplete #number { display: none }
+.incomplete #conclusion { margin-top: .8rem }
+.explanation { margin-top: 1.3rem }
+.group { min-width: 0 }
+.group + .group { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.45rem }
+.group > a { display: inline-block; margin: .72rem 1.2rem 0 0; font-size: .9rem; font-weight: 610 }
+details .group { margin-top: .9rem }
+.scroll { overflow-x: auto; margin: .8rem 0 .65rem }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
+th, td { padding: .67rem .6rem; border-bottom: 1px solid #e6ece6; white-space: nowrap }
+th { font-weight: 600 }
+thead { color: #45635a; font-size: .82rem; background: var(--pale) }
+th:first-child { text-align: left; white-space: normal }
+.skill-bridge { margin-top: 1.5rem; border-block: 1px solid var(--line); padding: .8rem 0 }
+.skill-bridge summary { padding: .42rem 0 }
+.skill-bridge p, .skill-bridge > a { display: block; margin: .7rem 0; font-size: .93rem; overflow-wrap: anywhere }
+.skill-bridge blockquote { margin: .9rem 0; padding: 1rem; border-left: 4px solid var(--green); background: #f2f7ef; color: var(--green); font-weight: 580 }
+.skill-bridge code { white-space: normal; user-select: all; overflow-wrap: anywhere }
+.share { padding: 1.8rem .35rem; gap: 1.25rem }
+.share h2 { font-size: 1.08rem }
+.share p, footer .wrap { font-size: .88rem; color: var(--soft); margin-top: .25rem }
+.share a { font-weight: 650; padding-block: .72rem }
+footer { border-top: 1px solid var(--line); padding-block: 1.2rem 2rem }
+footer .wrap { gap: 1.45rem }
+footer p { margin-right: auto }
+@media (max-width: 980px) {
+    .workspace { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); column-gap: 1rem }
+    .pair { gap: .65rem }
+    footer .wrap { gap: .9rem }
+}
+@media (max-width: 980px) and (min-width: 776px), (max-width: 520px) {
+    .bar { grid-template-columns: 1fr minmax(4rem, 1fr); gap: .08rem .6rem }
+    .bar meter { grid-row: 2; grid-column: 1 / -1 }
+    .bar strong { font-size: .97rem }
+    #picture { gap: .5rem }
+}
+@media screen and (max-width: 775px) {
+    .workspace { display: flex; flex-direction: column; gap: .94rem; align-items: stretch }
+    .pane, .hero { padding: 1.24rem; border-radius: var(--radius) }
+    #out-title { font-size: 1rem }
+    #number { font-size: clamp(2.85rem, 12vw, 3.6rem); margin: .3rem 0 .6rem }
+    #ledger { border-top: 1px solid var(--line); border-radius: var(--radius) }
+    .explanation { margin-top: .94rem }
+    .disclaimer { display: block; margin-top: .4rem; font-size: .9rem }
+    .disclaimer::before { content: none }
+    #conclusion { font-size: 1.05rem }
+    #picture { padding-top: .85rem; margin-top: .9rem }
+    .share { padding: 1.25rem 0; gap: .25rem }
+    footer p { flex: 1 1 100% }
+    footer .wrap { gap: .7rem }
+    .quiet { min-height: 2.75rem }
+    th, td { padding: .55rem .45rem; font-size: .9rem }
+    th:first-child { min-width: 5rem }
+}
+@media (max-width: 440px) {
+    .section-top { gap: .28rem }
+    .pair { gap: .56rem }
+    .pane, .hero { padding: 1.07rem }
+}
+@media (max-width: 360px) {
+    .hold-line { grid-template-columns: 1rem .86fr 1.16fr 1.16fr; gap: .3rem }
+    .hold-line strong { font-size: .85rem }
+    .hold-line input[type="text"] { padding-inline: .25rem }
+    .section-top { justify-content: start; gap: 0 .6rem }
+    .pair { grid-template-columns: 1fr; gap: 0 }
+}
+#cent-exercise { max-width: 45rem; margin-inline: auto; overflow-wrap: anywhere }
+#cent-exercise h1 { font-size: clamp(2rem, 3.5vw, 2.85rem) }
+#cent-choose { font-size: 1.06rem }
+.cent-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.25rem,1vw,.65rem); margin-block: .6rem 1rem }
+.cent-controls button { display: grid; gap: .12rem; padding: .58rem .1rem; color: var(--green) }
+.cent-controls button:hover { border-color: var(--green) }
+.cent-controls button[aria-pressed=true] { border-color: var(--deep); background: var(--deep); color: white; text-decoration: underline; text-underline-offset: .2em }
+.cent-controls button span { font-size: clamp(.82rem, 2.5vw, .94rem); font-weight: 500 }
+.cent-controls strong { font-size: clamp(.93rem, 3.6vw, 1.2rem) }
+.cent-balance { padding-block: .9rem; border-block: 1px solid var(--line) }
+.cent-balance p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .12rem .5rem; font-weight: 650 }
+#cent-net { font: 600 clamp(2rem, 4vw, 2.85rem)/1.16 Georgia, serif; color: var(--green) }
+#cent-net.loss, #cent-error { color: var(--rust) }
+#cent-why { margin-top: .5rem; text-wrap: pretty }
+#cent-example dl { margin-block: .65rem }
+#cent-source { margin-block: 1rem; padding-top: .5rem; border-top: 1px solid var(--line) }
+.cent-back { display: inline-block; font-weight: 660; padding-block: .7rem }
+#print-cent { min-height: 2.75rem; margin-top: .5rem; text-align: left }
+@media screen { #cent-exercise .cent-print { display: none } }
+@media print {
+    .cent-back, .cent-controls, #cent-choose, #cent-source details, #cent-example dl { display: none }
+    #cent-exercise .intro { padding-block: .8rem 1rem }
+    #cent-exercise h1 { font-size: 22pt }
+    #cent-prices { margin-top: 1.1rem; break-inside: avoid }
+    #cent-prices th, #cent-prices td { font-size: 10pt; padding-block: .42rem }
+    #cent-prices td:last-child { font-weight: 700 }
+    #cent-source { margin-bottom: .7rem }
+}
+#rebound-exercise { max-width: 44rem; margin-inline: auto; overflow-wrap: anywhere; padding-bottom: 1rem }
+#rebound-exercise .intro { padding-bottom: .85rem }
+#rebound-title { font-size: clamp(1.95rem, 3.65vw, 2.85rem) }
+#rebound-choose { font-size: 1rem; margin-top: 1.15rem }
+#rebound-exercise .cent-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 25rem }
+#rebound-exercise .cent-controls button { min-height: 2.8rem; align-items: center }
+.rebound-case, #rebound-return, #rebound-target, #rebound-why { text-wrap: pretty; margin-block: .52rem }
+.rebound-balance {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem;
+    padding-block: .9rem; margin-bottom: .9rem; border-block: 1px solid var(--line);
+}
+.rebound-balance p { display: flex; flex-direction: column; justify-content: space-between; font-weight: 610 }
+.rebound-balance strong { color: var(--deep); font: 600 clamp(2rem, 5vw, 2.9rem)/1.2 Georgia, serif }
+#rebound-net, #rebound-error, #rebound-review { color: var(--rust) }
+#rebound-prices { margin-top: 1.3rem }
+#rebound-prices td:last-child { font-weight: 700 }
+#rebound-prices tbody tr:last-child { background: var(--pale) }
+#rebound-source { margin-block: 1rem .5rem; border-top: 1px solid var(--line); padding-top: .35rem }
+#print-rebound { min-height: 2.75rem; text-align: left }
+@media screen { #rebound-exercise .rebound-print { display: none } }
+@media screen and (max-width: 480px) {
+    .rebound-balance { grid-template-columns: 1fr; gap: .48rem }
+    .rebound-balance p { flex-direction: row; align-items: center; gap: .4rem; font-size: .94rem }
+    .rebound-balance strong { font-size: clamp(1.46rem, 6.5vw, 1.9rem); white-space: nowrap }
+    #rebound-prices th, #rebound-prices td { padding-inline: .28rem }
+    #rebound-prices th:first-child { min-width: 0 }
+}
+@media print {
+    .lesson-mode #offline-hint, #rebound-choose, #print-rebound { display: none }
+    #rebound-exercise { max-width: none; padding: 0; font-size: 10.5pt; line-height: 1.33; color: black }
+    #rebound-exercise .intro { padding-block: .65rem .26rem }
+    #rebound-title { font-size: 20pt }
+    #rebound-exercise .note { font-size: 9.5pt; margin-top: .35rem; color: black }
+    .rebound-balance { padding-block: .45rem; margin-block: .6rem }
+    .rebound-balance strong { font-size: 19pt }
+    #rebound-prices { margin-top: .8rem; break-inside: avoid }
+    #rebound-prices .scroll { margin-block: .42rem }
+    #rebound-prices th, #rebound-prices td { font-size: 10pt; padding-block: .32rem }
+    #rebound-source { margin-block: .55rem .35rem; padding-top: 0 }
+}
+#worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
+.worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
+.worksheet-tools a { font-size: .91rem }
+.worksheet-tools button { background: var(--green); color: white; font-weight: 650; border: 0; border-radius: var(--radius); padding: .8rem 1rem; margin-left: auto }
+.sheet { padding: clamp(1.1rem, 3vw, 2.4rem); background: white; border: 1px solid var(--line); border-radius: var(--radius) }
+.sheet-brand { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; border-bottom: 2px solid currentColor; padding-bottom: .45rem; color: var(--green) }
+.sheet-brand span { font-size: .92em }
+.sheet h1 { font-size: clamp(1.9rem, 3.5vw, 2.55rem); margin-block: .7rem .4rem }
+.sheet h2 { font-size: 1.17em; margin-block: 1.15em .4em }
+.sheet h2 span { color: var(--link); margin-right: .55em; font-weight: 760; font-size: .9em; letter-spacing: .05em }
+.sheet p + p { margin-top: .42em }
+.sheet aside { font-size: .82em; margin-top: 1.35em; line-height: 1.38; color: var(--soft); overflow-wrap: anywhere }
+.sheet td, .sheet th { border: 1px solid #aebfb4; font-size: .95em; text-align: center; padding: .35em .4em }
+.sheet .scroll { margin-block: .65em }
+.sheet table { font-size: 1em }
+.sheet thead { font-size: 1em }
+.sheet th:first-child { text-align: left; min-width: 6rem }
+.write-in, .write-in.double::after { display: block; border-bottom: 1px dotted #829e91; height: 2.25em }
+.write-in.double::after { content: ""; transform: translateY(100%) }
+.write-in.double { margin-bottom: 3.65em }
+@media (max-width: 560px) {
+    .worksheet-tools button { margin-left: 0 }
+}
+@page lesson { margin: 13mm; size: auto }
+@media print {
+    body.lesson-mode { page: lesson }
+    .lesson-mode header, .lesson-mode footer, .worksheet-tools { display: none }
+    .lesson-mode #worksheet { max-width: none; padding: 0 }
+    .sheet { font-size: 11pt; line-height: 1.38; padding: 0; border: 0; color: #162f2b }
+    .sheet h1 { font-size: 24pt; margin-block: .48em .2em }
+    .sheet h2 { margin-top: 1em; font-size: 13pt }
+    .sheet aside { font-size: 9pt; margin-top: 1.1em }
+    .sheet td, .sheet th { border-color: #83988e; padding-block: .52em }
+    .sheet .scroll { overflow: visible }
+    .sheet-brand { font-size: 11pt }
+    .sheet table, .sheet section, .sheet aside { break-inside: avoid }
+}
+@media print {
+    :root { background: white; font-size: 11pt }
+    .quiet, .share, .skill-bridge { display: none }
+    .workspace { display: block }
+    .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem }
+    #conclusion, #out-title, .bar, .bar strong, a { color: black }
+    #number { font-size: 2.2rem }
+    .scroll { overflow: visible }
+    th, td { font-size: .77rem; padding: .37rem }
+    .hero, .group, tr, dl { break-inside: avoid }
+    input, select { font-size: 1rem; min-height: 0 }
+    .wrap { width: 100% }
+}
