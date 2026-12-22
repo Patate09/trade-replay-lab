@@ -1,0 +1,22 @@
+# Journal du vérificateur de frais
+
+## 22 décembre 2026 · Reprise
+
+Le point de départ est la question en français ou en anglais sur un achat fictif en euros. Le calcul à prix inchangé fonctionne. Il manque le premier prix qui couvre le courtage et un exemple directement utilisable. Les 52 tests ciblés de la première étape ne remplacent pas la suite complète.
+
+Le journal des scénarios sur papier du [skill](.agents/skills/trade-replay/references/JOURNAL.md) reste distinct. Aucun compte, relevé ou résultat personnel ne figure dans ce suivi.
+
+| Priorité | Preuve recherchée |
+| --- | --- |
+| Calcul | Premier prix au centime dont le net est positif ou nul, centime précédent négatif, y compris si le tarif change de tranche. |
+| Question | Si plusieurs interprétations changent le coût, demander une précision avant tout montant. |
+| Verdict | Donner la hausse sur le montant hors frais, son équivalent en euros au total et une perte possible explicitement définie. |
+| Accès | Démarrer sans installation de paquet. Comparer les résultats sur ordinateur et dans le navigateur. |
+| Démo | Exercice fictif sans collecte ni ordre. Vérifier la révision, le déploiement et la page publique. |
+| Import | Lire un exemple minimal dans un dossier privé, refuser les colonnes sensibles, les montants ambigus et les données manquantes. |
+
+## Calcul · seuil au centime
+
+La première version affichait seulement la perte à cours constant. Le moteur recherche maintenant le premier prix par tranche et vérifie le net des deux centimes voisins avec une précision d’un millionième d’euro. Un saut de commission qui réintroduit une perte est signalé. Chute à zéro sans revente et revente au prix initial sont deux scénarios distincts.
+
+Les [tests indépendants](tests/test_fee_threshold.py) résolvent directement les inégalités des 49 barèmes EUR datés. Sur 1 161 cas, aucun écart. Au total, 35 tests ciblés réussis. Une seconde vérification ponctuelle en entiers sur 18 873 cas a confirmé 18 541 seuils et 332 refus hors tranches. Exemple fictif du [barème Bruxelles Bronze](.agents/skills/trade-replay/references/FEES.md) pour 10 × 50 € en ligne, hors fiscalité. À 50,39 €, le net est −0,10 €. À 50,40 €, le net atteint 0 €.

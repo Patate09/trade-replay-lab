@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import re
 import sys
+from decimal import Decimal
 
 from common import RELEASE, Problem
 from fee_question import EXAMPLE, MESSAGES, QuestionError, read_question, resolve
@@ -56,16 +57,75 @@ def request(args):
                 question += " " + reply
 
 
+TICK = Decimal("0.01")
+
+
+def commission(costs, total, quantity, buy):
+    # Price grids are whole cents. The supported schedules have whole basis points
+    # and cent floors, so the exact fee has at most six fractional EUR digits.
+    raw = Decimal(str(costs.brokerage(float(total), quantity, buy)))
+    fee = raw.quantize(Decimal("0.000001"))
+    if abs(raw - fee) > Decimal("0.00000001"):
+        raise QuestionError("range")
+    return fee
+
+
+def threshold(purchase, costs, entry_charges):
+    """Recover the entry debit, recomputing each exit. Never double the entry fee."""
+    q = purchase.quantity or 1
+    entry = purchase.amount
+
+    def outcome(price):
+        value = q * price
+        gross = value - entry
+        sell = commission(costs, value, q, False)
+        charges = entry_charges + sell
+        return dict(unit_price=float(price) if purchase.quantity else None, value=float(value),
+                    gross=float(gross), exit_commission=float(sell), costs=float(charges),
+                    net=float(gross - charges))
+
+    # The common engine searches each band separately. Check its proposed crossing
+    # in decimal money as an extra guard against rounding at an exact grid point.
+    first = costs.break_even(float(purchase.price), q, float(TICK))
+    price = Decimal(str(first)).quantize(TICK)
+    if outcome(price)["net"] < 0:
+        price += TICK
+    elif price > TICK and outcome(price - TICK)["net"] >= 0:
+        price -= TICK
+    at = outcome(price)
+    previous = outcome(price - TICK) if price > TICK else None
+    if at["net"] < 0 or (previous and previous["net"] >= 0):
+        raise QuestionError("range")
+    # At a higher bracket a previously recovered fee may become a loss again.
+    later_loss = None
+    for upper, _, _ in costs.brackets[:-1]:
+        next_tick = (Decimal(str(upper)) // (q * TICK) + 1) * TICK
+        if next_tick <= price:
+            continue
+        if q * next_tick > Decimal(str(costs.brackets[-1][0])):
+            break
+        jump = outcome(next_tick)
+        if jump["net"] < 0:
+            later_loss = jump
+            break
+    increase = q * (price - purchase.price)
+    return dict(grid="per_share" if purchase.quantity else "position", tick=float(TICK),
+                break_even_price=at["unit_price"], break_even_value=at["value"],
+                rise_per_share=float(price - purchase.price) if purchase.quantity else None,
+                rise_eur=float(increase), rise_pct=float(increase * 100 / entry),
+                at_break_even=at, previous_tick=previous, later_loss=later_loss)
+
+
 def calculate(purchase):
     costs, source = resolve(purchase)
     q = purchase.quantity or 1
-    entry = float(purchase.price)
-    buy = costs.components(entry, q, True)["commission"]
-    sell = costs.components(entry, q, False, limit=True)["commission"]
+    buy = commission(costs, purchase.amount, q, True)
+    sell = commission(costs, purchase.amount, q, False)
     return dict(state="ESTIMATE", tariff=source, scope="brokerage_only", currency="EUR",
-                quantity=purchase.quantity, unit_price=entry if purchase.quantity else None,
-                gross_entry=float(purchase.amount), entry_commission=buy, exit_commission_unchanged=sell,
-                debit=float(purchase.amount)+buy, unchanged_net=-(buy+sell))
+                quantity=purchase.quantity, unit_price=float(purchase.price) if purchase.quantity else None,
+                gross_entry=float(purchase.amount), entry_commission=float(buy),
+                exit_commission_unchanged=float(sell), debit=float(purchase.amount + buy),
+                unchanged_net=float(-buy - sell), zero_value_net=float(-purchase.amount - buy), **threshold(purchase, costs, buy))
 
 
 def check(args):
