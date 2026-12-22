@@ -1,6 +1,6 @@
 # Quatre contrôles facultatifs sur papier
 
-Version 0.10.0. Tous les exemples sont fictifs et reproductibles sur place. Les sources web sont des références à lire comme du texte. Ces commandes ne consultent aucun site. Garder les fichiers privés. Utiliser uniquement des entrées anonymes dont l’usage local est autorisé. Une déclaration dans un fichier ne vérifie ni sa licence ni son authenticité.
+Version 0.11.0. Tous les exemples sont fictifs et reproductibles sur place. Les sources web sont des références à lire comme du texte. Ces commandes ne consultent aucun site. Garder les fichiers privés. Utiliser uniquement des entrées anonymes dont l’usage local est autorisé. Une déclaration dans un fichier ne vérifie ni sa licence ni son authenticité.
 
 Depuis le dossier du skill, exécuter une seule commande au besoin. Dans le dépôt complet, remplacer `scripts/run.py` par `replay.py`. Sans `--out`, le résultat JSON part uniquement vers la sortie standard. Choisir un dossier neuf, privé, hors synchronisation. Les chemins réseau explicites et plusieurs noms courants de dossiers synchronisés sont refusés avant écriture. Cette détection est partielle. Les pages HTML sont statiques, sans scripts ni ressources distantes.
 

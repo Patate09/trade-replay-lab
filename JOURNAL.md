@@ -216,3 +216,9 @@ Les 17 tests de pages et de contenu pédagogique passent. Chaque langue a donné
 Chaque atelier montre une question dans la langue de la page, une commande hors ligne et le résultat de référence. Le texte provient des cinq exemples fixes. Il ne contient pas les champs saisis et aucun bouton ne les envoie à un service. L’installation en français précise le dossier exact à ouvrir, la version attendue et la différence entre le lanceur local et la découverte du skill par Codex.
 
 Les 18 tests ciblés passent. Après remplacement d’un solde fictif de 500 € par 337,82 €, la question Codex et le lien ont conservé l’exemple initial. L’impression de la fiche élève a produit le même texte que la fiche sans modification, sans le montant de contrôle. Les exemples des deux README ont donné les mêmes résultats structurés dans les deux langues. Le test ne mesure pas la compréhension d’une personne.
+
+## 2026-12-22 · Code de travail 0.11.0
+
+Le validateur du skill reconnaît la version de travail avec ses 96 fichiers. Le laboratoire en contient 191 et la révision Git 196. Les 44 tests ciblés de pages, d’exercices, de vérification et de chocs passent, ainsi que les cinq exemples du lanceur hors ligne. Les 457 liens relatifs relevés dans 38 documents pointent vers des chemins présents. Les contrôles ne prouvent pas que les pages externes restent accessibles.
+
+La comparaison aux 14 catalogues locaux de 0.6.0 à 0.10.0 retrouve les 394 mêmes barèmes numériques et les 37 mêmes fiches sources. Cette identité ne rend pas les tarifs actuels. L’empreinte du laboratoire 0.10.0 permet de tester une seizième migration distincte. La vérification complète du commit et la validation sur GitHub sont séparées. Aucun tag ni publication de version ne résulte de cette préparation.

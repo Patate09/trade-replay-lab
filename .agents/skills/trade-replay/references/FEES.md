@@ -19,9 +19,9 @@ The separate [Belgian TOB exercise](TOB.md) adds a transaction tax **only after 
 
 Both catalogue consultation dates are 2026-12-21 (inherited). No end date is known. These are conditional estimates. Confirm eligibility, current fees, rounding, duties and exchange charges separately. Never apply the snapshot to an earlier date. Taxes, spreads, FX, execution losses and other costs fall outside the brokerage calculation.
 
-### Dates and source limits in 0.10.0
+### Dates and source limits in 0.11.0
 
-The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8, 0.7.9, 0.8.0 and 0.9.0 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8, 0.7.9, 0.8.0, 0.9.0 and 0.10.0 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
 
 Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
 
