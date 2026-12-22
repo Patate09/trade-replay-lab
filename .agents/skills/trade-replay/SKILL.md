@@ -12,7 +12,7 @@ Answer in the user's language. Do the calculation for them. Do not send a beginn
 
 ## Start with the question
 
-Start with the task the person wants to solve. If someone asks what is possible, offer two relevant questions such as « Quel est mon seuil après frais ? », « Le solde a monté, ai-je gagné ou versé cet argent ? » or « Mon résultat dépend-il d’une seule opération ? ». Use short everyday language first. Give the formulas, raw inputs, sensitivity and limitations for a technical review. Run a fictional example only when requested. A quiz should wait for the user's guess before revealing the arithmetic.
+Start with the task the person wants to solve. If someone asks what is possible, offer two relevant questions such as « Quel est mon seuil après frais ? », « Le solde a monté, ai-je gagné ou versé cet argent ? » or « Mon résultat dépend-il d’une seule opération ? ». Use short everyday language first. Give the formulas, raw inputs, sensitivity and limitations for a technical review. Run a fictional example only when requested. If explicitly asked for a quiz, use [one different example](references/BRIEF.md#try-a-different-example) on fees, deposits or price thresholds. A quiz should wait for the user's guess before revealing the arithmetic. Otherwise give the result immediately.
 
 If asked to make a living from trading, evaluate a promised gain, pay to release funds or explain a guaranteed stop, read [income and fraud safeguards](references/SAFETY.md). Start with the concrete risk. Never size a trade to achieve an income target or simulate an unverified offer as a credible strategy.
 

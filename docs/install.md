@@ -68,6 +68,26 @@ Try this in Codex.
 
 For the [two sample quantities](validation.md#skill-0113), a €40 exit should give −€104 and −€24. Break-even changes from €50.40 to €52. The base exercise requires at least `0.11.2`. In the lab, run `python -B replay.py --version` and `python -B replay.py brief --demo rebound`. From inside the standalone skill use `python -B scripts/run.py --version` and `python -B scripts/run.py brief --demo rebound`. Ensure the reported version matches the skill metadata. A successful command checks the code independently of whether a client discovered it. See [nine exercises](validation.md#skill-090).
 
+### Exercice sur demande
+
+Dans un projet équipé du skill 0.11.4, choisis une seule question.
+
+- `$trade-replay Teste-moi sur les frais après une baisse.`
+- `$trade-replay Je tiens déjà un portefeuille. Donne-moi un exercice sur les versements.`
+- `$trade-replay Propose un cas difficile sur un changement de palier.`
+
+Le skill présente un cas fictif avec des chiffres différents de ceux de la démo, puis attend ta réponse. « Un indice » laisse la solution cachée. « Donne-moi le calcul » passe au corrigé. Tu peux aussi poser ta question habituelle pour obtenir directement le résultat. Le programme ne sauvegarde aucun score. La conversation reste soumise aux règles de l’application utilisée.
+
+### Optional practice
+
+With skill 0.11.4 active in the project, ask for a single problem.
+
+- `$trade-replay Quiz me on fees after a drop.`
+- `$trade-replay Give me a new exercise on deposits versus gains.`
+- `$trade-replay Quiz me on tricky commission tiers.`
+
+The skill should wait for an answer. “Just a hint” should leave the solution hidden. Ask for the calculation to skip straight to the explanation. Regular questions still receive a direct answer. The calculator stores no quiz responses. Use the fixed fictional figures only. The chat is subject to the host’s own retention settings.
+
 ## ChatGPT
 
 Only where a workspace enables [Skills in ChatGPT](https://help.openai.com/en/articles/20001066-skills-in-chatgpt). Use the Skills area under Plugins, choose Add and upload the single-skill ZIP from your computer. Review any scan or administrator requirements. If the interface does not offer skills, run the CLI locally and use a redacted report for discussion. Uploading a report shares its contents with that service. Review it first.

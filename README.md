@@ -10,6 +10,8 @@ With the [working branch open in Codex](docs/install.md#codex), try this questio
 
 > $trade-replay Check the project launcher version, then run the fictional rebound demo without writing a file. Why is a 25% rise insufficient? Recalculate with two shares instead of ten.
 
+To practise with different numbers, try `$trade-replay Quiz me on fees after a drop. Wait for my answer.` You can also ask about deposits or fee thresholds. [How to try it](docs/install.md#optional-practice)
+
 | Open a calculator | What this example reveals | Reproduce it from the lab |
 |---|---|---|
 | [After a 20% drop, what rise covers fees?](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) | From €40, ten shares would require +26% and two would require +30%. The minimum fees are €4 either way. | `python -B replay.py brief --demo rebound` |

@@ -10,6 +10,8 @@ Dans [Codex avec la branche de travail ouverte](docs/install.md#codex-en-frança
 
 > $trade-replay Vérifie la version du lanceur de ce projet, puis rejoue la démo fictive du rebond sans créer de fichier. Pourquoi +25 % ne suffit-il pas ? Refais le calcul avec deux actions au lieu de dix.
 
+Pour essayer avec d’autres chiffres, demande « `$trade-replay Teste-moi sur les frais après une baisse. Attends ma réponse.` » Tu peux aussi choisir un versement ou un changement de tarif. [Déroulement de l’exercice](docs/install.md#exercice-sur-demande)
+
 | Ouvrir un calculateur | Ce que montre cet exemple | Reproduire depuis le laboratoire |
 |---|---|---|
 | [Après −20 %, quelle hausse couvre les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#rebound) | 10 actions demanderaient +26 % depuis 40 €. Deux actions, +30 %. Les frais minimaux restent de 4 € aller-retour. | `python -B replay.py bilan --demo rebond` |

@@ -106,6 +106,42 @@ class FirstMinute(Local):
         )
         self.assertEqual(release.offline_entry(self.d, check), "True")
 
+    def test_quiz_inputs_are_reproducible_in_both_languages_without_user_data(self):
+        guide = (SKILL / "references/BRIEF.md").read_text(encoding="utf-8")
+        section = guide.split("## Try a different example\n", 1)[1].split("\n## After a move", 1)[0]
+        # Only parse literal JSON. Never run shell text from the guide.
+        examples = re.findall(r"^```json\n(.*?)\n```$", section, re.M | re.S)
+        self.assertEqual(len(examples), 3)
+        results = []
+        for i, example in enumerate(examples):
+            pair = ("apports", "flows") if i == 1 else ("bilan", "brief")
+            answers = []
+            for launcher, cmd in zip((ROOT / "replay.py", SKILL / "scripts/run.py"), pair):
+                args = [sys.executable, "-I", "-B", "-S", "-X", "utf8", launcher, cmd, "--stdin", "--json"]
+                p = subprocess.run(args, cwd=self.d, input=json.dumps(json.loads(example)),
+                                   capture_output=True, encoding="utf-8", timeout=30)
+                self.assertEqual(p.returncode, 0, p.stderr)
+                data = json.loads(p.stdout)
+                self.assertEqual((data["version"], data["paper_only"], data["synthetic"], data["currency"]),
+                                 (RELEASE, True, False, "EUR"))
+                answers.append(data)
+            self.assertEqual(*answers)
+            results.append(answers[0])
+        a, b, c = results
+        self.assertEqual(a["base"]["tariff"]["id"], "SAXO-BE-BRU-BRONZE")
+        self.assertEqual(a["base"]["debit"], 202)
+        self.assertEqual(a["rebound"], dict(state="below", from_price=40, to_price=51, rise_eur=44,
+                                            rise_pct=27.5, at_price=0, prior_net=-.04))
+        self.assertEqual([row["net"] for row in b["rows"]], [-200, 180])
+        self.assertEqual((b["net"], b["gross"], b["costs"], b["cash"]["closing"]), (-20, None, None, 1450))
+        base = c["base"]
+        self.assertEqual((base["tariff"]["id"], base["tariff"]["edition"]), ("BOLERO-DE", "S101-2026-01"))
+        self.assertEqual([(base[key]["unit_price"], base[key]["costs"], base[key]["net"])
+                          for key in ("at_break_even", "later_loss", "recovery")],
+                         [(500, 10, 0), (500.01, 20, -9.98), (505, 20, 0)])
+        self.assertEqual(c["rebound"]["prior_net"], -.02)
+        self.assertEqual(list(self.d.iterdir()), [])
+
     def test_no_files_even_in_a_recognized_sync_folder(self):
         here = self.d / "OneDrive" / "lab with spaces"
         here.mkdir(parents=True)

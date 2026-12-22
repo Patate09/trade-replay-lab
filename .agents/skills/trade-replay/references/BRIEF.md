@@ -16,6 +16,48 @@ From the directory containing `SKILL.md`, use an existing Python 3.10+ and `-B`.
 
 These are anonymous cash-equity examples with a €0.01 tick, EUR account and quote, online execution, no market or tax assumptions beyond [dated brokerage terms](FEES.md). No performance claim. The first four use Saxo Belgium Bronze in Brussels, effective 2025-10-01. The comparison and step exercises also use Bolero S101, January 2026, exact effective day unknown. Consultation recorded 2026-12-21. Check `tariff.issues` before using a number.
 
+## Try a different example
+
+Use these **only** on a request to practise, such as “teste-moi”, “another quiz” or “une question sans la réponse”. For a request to explain or check a calculation, give the result directly. Match the user's language. Choose the stated topic, or A if none. Give one short fictional problem at a time. No name, account balance, real holding, saved score or file is needed.
+
+1. Verify the selected input with the corresponding local command and `--stdin --json`. Keep commands fixed. Pass the JSON below as literal data. Verify the output matches the source, fees, dates and scope before asking. If a check fails or the schedule is missing or inconsistent, withhold that exercise and explain which check failed. A historical exercise must keep the original dated assumptions visible.
+2. **First turn.** Show only the question with its givens and dated scope. Wait for the learner’s answer. No worked result, formula giving away the answer, answer key link or next problem. If asked for a hint, point to the amount to compare and wait. If the person asks for the answer, give it immediately.
+3. **After an answer.** Check the amount and the reasoning separately. In one sentence identify the first correct or mistaken step. Give the shortest calculation that explains it, then the required checks and limits. If the learner gives a different assumption, separate it from the original question before recalculating. No automatic follow-on quiz, scorekeeping or claim of proficiency.
+
+For A and C, state the [source](FEES.md), edition, consultation date and relevant fee terms. One online cash purchase, one hypothetical resale of the entire lot at a time. EUR account and quote at 1. Assume €0.01 ticks. Brokerage only, taxes, spread and slippage excluded. No target, stop, gap execution, savings rate or holding period is supplied. No forecast or financial advice. These fictional inputs go through the ordinary input channel, so `synthetic` is false.
+
+### A · Return to the amount paid
+
+Ask how much the **whole holding** must rise, in euros and percent from €40 per share, to recover the full debit including both fees. Four shares originally cost €50 each. State the two €2 charges on these amounts. Use Saxo Belgium Bronze, Brussels, online, effective 1 October 2025, consulted 21 December 2026. Each charge is the greater of €2 and 0.08% of the transaction amount. No known end date.
+
+Use `bilan` or `brief`.
+
+```json
+{"quantity":4,"unit_price":"50","account":"EUR","quote":"EUR","tariff":"SAXO-BE-BRU-BRONZE","move_pct":"-20"}
+```
+
+Check `base.debit` and `rebound`. If the answer is €4, the learner has counted fees alone. If it is €40, the learner has recovered the share price alone. The €44 shortfall is measured against €160, giving 27.5%. At €50.99 the net is −€0.04. At €51 the debit is covered.
+
+### B · Deposit or investment result
+
+Ask for the result of the investment in euros. Start with €1,000 on 2 January 2026. On 30 January the balance was €800 just before a €450 deposit. It ended at €1,430 on 27 February. No other external transfers. Values already include charges. Use `apports` or `flows`. No brokerage schedule applies to these reported balances.
+
+```json
+{"currency":"EUR","start":"2026-01-02","opening":"1000.00","rows":[{"date":"2026-01-30","value":"800.00","flow":"450.00"},{"date":"2026-02-27","value":"1430.00","flow":"0.00"}]}
+```
+
+Check `net` and `rows`. €430 is the change in the balance. Subtract the external €450 once to get −€20. Check with −€200 before the deposit and +€180 after it. Gross result and charges are separately unknown. For a cash comparison use identical flows and dates, clearly labelled zero interest and no fees as an assumption, giving €1,450 at the end. No rate for an actual savings product is supplied.
+
+### C · One cent across a fee threshold
+
+Ask for the **net result of the whole lot** at €500 and €500.01 per share. Two shares cost €495 each. The purchase costs €5 in fees. For the lot, brokerage is €5 above €250 through €1,000 inclusive, then €15 through €2,500 inclusive. Use Bolero Standard, Germany, online, S101 January 2026, page 2, consulted 21 December 2026. Exact effective day and end date unknown. Use `bilan` or `brief`.
+
+```json
+{"quantity":2,"unit_price":"495","account":"EUR","quote":"EUR","tariff":"BOLERO-DE","exit":"500.01"}
+```
+
+Check `base.at_break_even`, `base.later_loss` and `base.recovery`. An extra cent on two shares increases gross proceeds by €0.02 and the fee by €10. The net falls from zero to −€9.98. It is still −€0.02 at €504.99 and zero at €505. Each price describes a separate possible resale.
+
 ## After a move
 
 For a single public example, the following questions can also run locally. Keep any personal information out of shell arguments and history. For a user's own case, extract confirmed anonymous fields and use standard input below. The narrow question parser accepts a single signed direction in words or an explicit EUR sale price. Require clarification on contradictory directions, additional costs, or a missing venue. Never convert “the commission fell” to a change in price.
