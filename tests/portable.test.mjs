@@ -33,6 +33,23 @@ function compare(x,doc) {
   b.forEach((v,i)=>v.forEach((z,j)=>assert.ok(Math.abs(z-doc.curve.bands[i][j])<1.1e-7)))
 }
 
+test('FICT examples match the full card before replay and retain both vetoes', () => {
+  const full = JSON.parse(run('example', '--json'))
+  const sample = JSON.parse(execFileSync(process.execPath, [join(root, 'examples/costs.mjs')], {cwd: folder}))
+  const local = JSON.parse(execFileSync(python, ['-B', join(root, 'examples/costs.py')], {cwd: folder}))
+  assert.deepEqual(sample, local)
+  assert.deepEqual(sample.blocks, ['gap_budget', 'stress_budget'])
+  assert.deepEqual(Object.keys(sample).sort(), [
+    'blocks', 'break_even_limit', 'gap_5_net', 'gross_target', 'risk_budget',
+    'stop_net', 'target_friction', 'target_net'
+  ])
+  for (const [field, value] of Object.entries(sample)) assert.deepEqual(value, full.sizing[field], field)
+  assert.equal(full.state, 'BLOCK')
+  assert.equal(full.synthetic, true)
+  assert.equal(full.paper_only, true)
+  assert.ok(!('sim' in full))
+})
+
 test('reference portable calculation matches Python',()=>compare(tape,reference))
 test('parity for custom plans and altered fees',()=>{
   for (const [i,block] of [1,3,7,78].entries()) {

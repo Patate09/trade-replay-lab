@@ -34,6 +34,7 @@ LEGACY = {
     "0.7.4": "864046df09a461509a41729d30c8b5e399cfbc1bcaf2f9ab3307a051bab26e2d",
     "0.7.5": "fda64266540ab9111333f0ef4363eda29ce1d2b0239f9c182f224e2709ece727",
     "0.7.6": "a67425e3646a35eb2ec868d6b66728014169fb7ed38b1859daa80969c2fb5773",
+    "0.7.7": "905f0803335e36fc325305a443c210fd1a10671cde3ed312061492673ac6543d",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -287,14 +288,15 @@ def upgrade(current, legacy_dir, version, work, new_report):
     annual = cli(current, "annual", "--year", "2025", *opts)
     weekly = cli(current, "weekly", "--week", "2025-W10", *opts)
     settled = cli(old, "ledger", "--journal", original, "--id", before["closed"][0])["entry"]["result"]["net"]
-    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.7.6") else len(read["rejected"])
+    parts = tuple(map(int, version.split(".")))  # Only pinned LEGACY builds reach this point.
+    unknown = 0 if parts >= (0, 7, 2) else len(read["rejected"])
     evidence = {}
-    if version in ("0.7.4", "0.7.5", "0.7.6"):
+    if parts >= (0, 7, 4):
         for group in GROUPS:
             for key in before[group]:
                 plan = cli(old, "ledger", "--journal", original, "--id", key)["entry"]["plan"]
                 evidence[key] = plan["method_evidence"]
-                require(("fundable_assumed" in evidence[key]) == (version in ("0.7.5", "0.7.6")),
+                require(("fundable_assumed" in evidence[key]) == (parts >= (0, 7, 5)),
                         "Compteurs de volume inattendus dans la version de départ")
     for view in (annual, weekly):
         require(view["counts"]["total"] == n and all(view["counts"][k] == len(read[k]) for k in GROUPS)
@@ -509,6 +511,26 @@ def check_fict(doc, release):
                 **{field: plan[field] for field in expected})
 
 
+def check_examples(launchers, card):
+    """Compare only fresh extracts. The terminal exercise must not change any file."""
+    def tree(folder):
+        return {f.relative_to(folder): f.read_bytes() if f.is_file() else None for f in folder.rglob("*")}
+
+    require(launchers, "Aucune copie FICT à vérifier")
+    reference = {}
+    for root, launcher, _ in launchers:
+        before = tree(root)
+        require(json.loads(run(root, launcher, "example", "--json")) == card, "Fiches FICT différentes")
+        for lang in ("en", "fr"):
+            args = ("--lang", lang) if lang == "fr" else ()
+            text = run(root, launcher, "example", *args)
+            expected = reference.setdefault(lang, text)
+            require(text.startswith("BLOCK") and ("1,13" if lang == "fr" else "1.13") in text
+                    and text == expected, "Exemple FICT différent en "+lang)
+        require(before == tree(root), "L’exemple FICT a modifié un dossier ou un fichier")
+    return dict(languages=sorted(reference), copies=len(launchers), identical_card=True, unchanged_files=True)
+
+
 def rehearse(archives, legacy_dir=None, revision=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -530,6 +552,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
         launchers = [(clean/LAB, "replay.py", LAB), (single, "scripts/run.py", SINGLE)]
         if source:
             launchers.append((current, "replay.py", "source"))
+        examples = check_examples(launchers, card)
         for root, launcher, name in launchers:
             folder = work/name
             run(root, launcher, "demo", "--out", folder, "--tape")
@@ -541,6 +564,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
         require(check_fict(replay, version) == fict and replay["sim"]["n"] == 10000,
                 "Fiche initiale et rejeu FICT incompatibles")
         result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True, fict=fict,
+                      examples=examples,
                       extensions=check_extensions(current, single, work/"extensions"),
                       batch=batch(current, work/"load"), legacy={}, legacy_checked=False)
         if source:
@@ -556,7 +580,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.6 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.7 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

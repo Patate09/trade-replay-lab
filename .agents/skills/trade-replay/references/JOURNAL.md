@@ -4,6 +4,8 @@ Toutes les commandes sont ponctuelles et hors ligne. Elles se lancent depuis le 
 
 ## 1. Vérifier avant le rejeu
 
+Pour découvrir le calcul sans créer de fichier, utilise `python -B scripts/run.py example --lang fr`. Avec `--json` à la place de `--lang fr`, tu retrouves exactement la première fiche ci-dessous. Le dépassement du budget de perte suffit à bloquer le scénario. L’exemple ne peut être ni accepté ni inscrit au journal.
+
 ```sh
 python scripts/run.py card --profile assets/example.json --symbol FICT --entry 101.50 --stop 100.20 --target 103.45 --qty 5
 python scripts/run.py coach --plan plan-avec-niveaux.json
@@ -35,7 +37,7 @@ Pour les liquidités, prendre le plafond `cash_limit` après réserve et capital
 
 Le suivi sépare le dépassement de ligne `risk_overrun` de celui du jour. Dans `balance`, `daily_limit` = max(0, budget initial − engagements externes). `realized_overshoot` = max(0, pertes réalisées − limite du jour). `reserved_overshoot` mesure la part du risque ouvert sans couverture après ces pertes. `daily_overshoot` = max(0, engagements externes + pertes réalisées + risque ouvert − budget initial). Le champ `committed_overshoot` isole l’excédent des engagements externes seuls. Les arrondis peuvent différer d’une unité du dernier chiffre affiché.
 
-Avec `ledger --id` pour un dossier accepté, consulter `session_balance` pour sa date. Le champ `balance` concerne la dernière séance. Le lecteur 0.7.7 réévalue les lignes ouvertes des versions antérieures à partir du plan figé et retient au moins leurs réserves initiales. Une ligne impossible à rechiffrer bloque un nouvel engagement. Les écritures et les clôtures existantes restent inchangées. Si un ancien journal contient un refus initial suivi d’une acceptation implicite de la même occasion, le lecteur garde le classement d’origine dans `recorded_opportunity` et rattache le refus à l’acceptation comme variante. Le rejeu du refus reste hors bilan.
+Avec `ledger --id` pour un dossier accepté, consulter `session_balance` pour sa date. Le champ `balance` concerne la dernière séance. Le lecteur 0.7.8 réévalue les lignes ouvertes des versions antérieures à partir du plan figé et retient au moins leurs réserves initiales. Une ligne impossible à rechiffrer bloque un nouvel engagement. Les écritures et les clôtures existantes restent inchangées. Si un ancien journal contient un refus initial suivi d’une acceptation implicite de la même occasion, le lecteur garde le classement d’origine dans `recorded_opportunity` et rattache le refus à l’acceptation comme variante. Le rejeu du refus reste hors bilan.
 
 Pour toute nouvelle décision, consulter aussi `entry.plan.method_evidence`. La fiche fige le nombre de signaux théoriques, le nombre chiffré aux frais du scénario, les cas finançables avec les profils datés, puis les cas finançables chiffrés. Le bilan des volumes ultérieurs indique combien de ces sorties sont étayées et combien restent incertaines. Aucune bougie individuelle n’est copiée dans le résumé. La version 0.7.4 conserve ses compteurs antérieurs sans les compléter. Le test chronologique porte sur la série théorique. « PAPER » permet uniquement une étude fictive à confirmer. L’efficacité reste non établie. Les anciens journaux sans ces champs restent lisibles. Ne déduire aucun effectif des résultats du journal.
 
