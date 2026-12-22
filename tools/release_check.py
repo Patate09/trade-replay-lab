@@ -544,19 +544,17 @@ def installation_tree(folder):
 # This is a regression check for our own code, not a sandbox for third-party scripts.
 OFFLINE_ENTRY = """
 import runpy, sys
-from pathlib import Path
 def offline(event, args):
     if event.startswith("socket.") or event in {"subprocess.Popen", "os.system"}:
         raise RuntimeError("offline check: forbidden operation")
 sys.addaudithook(offline)
 sys.argv = sys.argv[1:]
-sys.path.insert(0, str(Path(sys.argv[0]).resolve().parent))
 runpy.run_path(sys.argv[0], run_name="__main__")
 """
 
 
 def offline_entry(root, launcher, *args):
-    return run(root, "-S", "-c", OFFLINE_ENTRY, launcher, *args)
+    return run(root, "-I", "-S", "-c", OFFLINE_ENTRY, launcher, *args)
 
 
 def skill_prompt(directory):

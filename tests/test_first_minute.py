@@ -71,6 +71,41 @@ class FirstMinute(Local):
         self.assertIn("Épargne", out.stdout.decode("utf-8"))
         self.assertEqual(list(self.d.iterdir()), [])
 
+    def test_isolated_launchers_load_their_own_modules_from_another_directory(self):
+        # Direct execution must not depend on path setup by the verification helper.
+        elsewhere = self.d / "other folder"
+        elsewhere.mkdir()
+        (elsewhere / "agenda.py").write_text("raise AssertionError('unexpected module')\n", encoding="utf-8")
+        env = dict(os.environ, PYTHONPATH=str(elsewhere))
+        original = release.run(ROOT, "replay.py", "bilan", "--demo", "rebond", "--json")
+        self.assertEqual(json.loads(original)["rebound"]["rise_pct"], 26)
+        modes = [("-I",)]
+        if sys.version_info >= (3, 11):
+            modes.append(("-E", "-P"))
+        for mode in modes:
+            for script in (ROOT / "replay.py", SKILL / "scripts/run.py"):
+                with self.subTest(script=script, mode=mode):
+                    cmd = [sys.executable, *mode, "-S", "-B", "-X", "utf8", script,
+                           "bilan", "--demo", "rebond", "--json"]
+                    p = subprocess.run(cmd, cwd=elsewhere, env=env, encoding="utf-8",
+                                       capture_output=True, timeout=30)
+                    self.assertEqual(p.returncode, 0, p.stderr)
+                    self.assertEqual(json.loads(p.stdout), json.loads(original))
+        self.assertEqual([p.name for p in elsewhere.iterdir()], ["agenda.py"])
+
+    def test_offline_checker_does_not_supply_script_or_working_directory(self):
+        folder = self.d / "trusted test"
+        folder.mkdir()
+        check = folder / "flags.py"
+        check.write_text(
+            "import sys\nfrom pathlib import Path\n"
+            "paths = {Path(p).resolve() for p in sys.path}\n"
+            "print(bool(sys.flags.isolated and sys.flags.no_site and "
+            "Path.cwd() not in paths and Path(__file__).parent.resolve() not in paths))\n",
+            encoding="utf-8",
+        )
+        self.assertEqual(release.offline_entry(self.d, check), "True")
+
     def test_no_files_even_in_a_recognized_sync_folder(self):
         here = self.d / "OneDrive" / "lab with spaces"
         here.mkdir(parents=True)

@@ -10,6 +10,11 @@ from dataclasses import asdict
 from pathlib import Path
 from zoneinfo import ZoneInfoNotFoundError
 
+# A trusted standalone copy needs its own modules even when Python omits the
+# script directory. Resolve the file itself, never the caller's working folder.
+if __name__ == "__main__" and (sys.flags.isolated or getattr(sys.flags, "safe_path", False)):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from agenda import load_calendar
 from common import RELEASE, Problem, code, fresh_folder, integer, save, strictly_json
 from engine import Profile, load_window, outcome, parse_case
