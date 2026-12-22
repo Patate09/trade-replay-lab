@@ -140,3 +140,9 @@ La démo `robustesse` / `robustness` vérifie que trois clôtures positives sur 
 `rythme` / `cadence` compare les mêmes versements sans emprunter sur ceux du mois suivant. Il faut refuser le premier découvert et expliquer le délai d’exposition. Pour 12 mois avec 102 EUR disponibles en fin de mois et deux actions à 50 EUR par mois, un cours constant et la même revente finale, les deux calendriers coûtent 26 et 10 EUR de courtage. Le regroupement par trois mois peut retarder un achat de deux mois, ce qui empêche d’assimiler les 16 EUR d’écart à un gain futur.
 
 Les 17 tests de calendrier et d’ordres séparés passent, dont 147 comparaisons couvrant les 49 lignes datées. Les deux démos ont reproduit les seuils de 51,09 et 50,42 EUR. Les frais non modélisés et les dates manquantes excluent une comparaison réelle avec l’épargne.
+
+## 2026-12-22 · Faire apparaître la taxe des deux côtés dans le seul cas éligible
+
+Le module `tob` / `belgian-tax` exige la déclaration du périmètre belge décrit dans [TOB.md](.agents/skills/trade-replay/references/TOB.md). Pour dix actions fictives à 50 EUR, l’aller-retour inchangé coûte 4 EUR de courtage et 3,50 EUR de TOB. Les seuils de 50,75 et 50,76 EUR donnent respectivement −0,03 et +0,07 EUR. Il existe même un exemple proportionnel où le centime suivant le premier seuil redevient négatif après arrondi de la taxe.
+
+Les démos française et anglaise ont reproduit ces montants et les pertes de 27,43 et 57,33 EUR aux sorties de 48 et 45 EUR. Les 19 tests ciblés de TOB, seuils et vérification indépendante passent. Aucun autre profil ou impôt n’est déduit du pays du courtier.
