@@ -1,9 +1,9 @@
 ---
 name: trade-replay
-description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, portfolio stress tests, chocs de portefeuille, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
+description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, retour à l’équilibre après une baisse, break-even after a loss, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, portfolio stress tests, chocs de portefeuille, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
-  version: "0.11.1"
+  version: "0.11.2"
 ---
 
 # Trade Replay Lab
@@ -22,7 +22,8 @@ Use an existing Python 3.10+ interpreter with `-B`. Resolve `scripts/run.py` fro
 |---|---|
 | Flat resale, minimum rise, first no-loss price | For French, `frais "10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles" --json` illustrates the input. English uses `fee-check`. Pass only the user's confirmed anonymous facts as one literal argument. For a requested sample use `frais --demo --json`. |
 | Different exit, price move, cash or loss ceiling, target, stop, gap, splitting purchases, second tariff, savings | Read [scenario inputs](references/BRIEF.md), then use `bilan --stdin --json` or `brief --stdin --json`. Use a numeric **price** for a gap. Do not squeeze several prices into `frais`. |
-| Interactive exercises | For a requested example use `bilan --demo defi`, `risque`, `comparer` or `palier`. English equivalents are `brief --demo challenge`, `risk`, `compare` or `step`. |
+| After a drop, how much to break even? | Use [rebound](references/BRIEF.md#after-a-move) with `bilan --stdin --json`. Lead with the net loss and `rebound` from the **new price**. Distinguish getting back to the original quote from recovering the debit. Never assume a second buy or that prices will recover. |
+| Interactive exercises | For requested samples use `bilan --demo` with `defi`, `risque`, `comparer`, `palier` or `rebond`. English `brief --demo` uses `challenge`, `risk`, `compare`, `step` or `rebound`. |
 | One position bought at several prices or closed in several **separately charged** sales | Use [separate tickets](references/BRIEF.md#several-prices-on-one-position) with `lots --stdin --json` or `tickets --stdin --json`. For an example use `lots --demo moyenne` or `lots --demo sorties`. Never infer separate commissions for partial executions of one order. |
 | Several hypothetical closes, gross wins versus net wins | Use [series inputs](references/BRIEF.md#a-series-of-independent-paper-closes) with `serie --stdin --json` or `series --stdin --json`. A fictional exercise is available with `serie --demo`. Never request real trading history. |
 | Purchase receipt | Use `frais --demo-releve --details` or `fee-check --statement-demo --details` for the fictional CSV. For a real-world format question explain the [local anonymous format](references/FORMATS.md). Never ask for, search for or open private statements. Recorded entry fees replace modeled entry fees. Recalculate only the hypothetical sale. |

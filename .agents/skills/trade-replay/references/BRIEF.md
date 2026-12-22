@@ -8,12 +8,31 @@ From the directory containing `SKILL.md`, use an existing Python 3.10+ and `-B`.
 
 | Request | Command | What to check |
 |---|---|---|
+| After a loss, what rise would cover the debit? | `python -B scripts/run.py bilan --demo rebond` | In the Brussels example, +25% from €40 returns to €50 with a €4 loss. +26% reaches €50.40, covering brokerage. English `brief --demo rebound`. |
 | Can a rising price still lose money? | `python -B scripts/run.py brief --demo challenge` | On a fictional €100 purchase, a gross 1% move gives €1 before €4 brokerage, hence −€3. The first fee-covering rise is €4 or 4%. |
 | Objectif, stop, saut de cours, budget | `python -B scripts/run.py bilan --demo risque` | With 10 × €50, a €501 cash budget is €1 short. Target €51 nets €6, stop €49 nets −€14, gap €47 nets −€34. This last exit exceeds the €20 loss limit by €14. |
 | Plusieurs achats, deux barèmes | `python -B scripts/run.py bilan --demo comparer` | Ten purchases instead of one, same 10 shares and one resale. The second tariff is a **separate** comparison for the original single purchase. |
 | Can a higher price lose money again? | `python -B scripts/run.py brief --demo step` | In the Bolero Germany example €1,000 is flat after brokerage, then a different fee at €1,000.01 leaves a €9.99 loss. |
 
-These are anonymous cash-equity examples with a €0.01 tick, EUR account and quote, online execution, no market or tax assumptions beyond [dated brokerage terms](FEES.md). No performance claim. The first three use Saxo Belgium Bronze in Brussels, effective 2025-10-01. The comparison and step exercises also use Bolero S101, January 2026, exact effective day unknown. Consultation recorded 2026-12-21. Check `tariff.issues` before using a number.
+These are anonymous cash-equity examples with a €0.01 tick, EUR account and quote, online execution, no market or tax assumptions beyond [dated brokerage terms](FEES.md). No performance claim. The first four use Saxo Belgium Bronze in Brussels, effective 2025-10-01. The comparison and step exercises also use Bolero S101, January 2026, exact effective day unknown. Consultation recorded 2026-12-21. Check `tariff.issues` before using a number.
+
+## After a move
+
+For a single public example, the following questions can also run locally. Keep any personal information out of shell arguments and history. For a user's own case, extract confirmed anonymous fields and use standard input below. The narrow question parser accepts a single signed direction in words or an explicit EUR sale price. Require clarification on contradictory directions, additional costs, or a missing venue. Never convert “the commission fell” to a change in price.
+
+```sh
+python -B scripts/run.py bilan --question "10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?"
+python -B scripts/run.py brief --question "10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?"
+```
+
+Read `rebound` only for the original purchase and a supplied `exit` or `move_pct`. When both appear, the explicit exit sets the starting price. Always show the actual cent-rounded move next to the requested percentage. Each sale is a hypothetical alternative using the same debit. Do not book a sale and buy again. With no quantity use whole-position values for a percentage change. A sale price per share requires a quantity.
+
+- `below` gives the first quoted price from here that covers the debit with a fresh sale commission. Check `prior_net < 0` and `at_price ≥ 0`. With quantity q, gross rise = q × (next price − starting price). Divide by the **current gross value** and multiply by 100 for the percentage. A fee jump can make the original threshold obsolete.
+- `covered` means zero additional rise at that quote only. A later tariff band can change the sign.
+- `zero` has no percentage from a zero denominator. No proceeds, sale or second fee.
+- `unavailable` means no recovery found inside the fee book and the €1 billion gross exit limit. An invalid original purchase or missing initial threshold suspends the entire brief.
+
+The fictional €502 debit is €500 for shares and a €2 entry commission. A resale at €40 returns €398 after brokerage. The €104 loss relative to the debit and the €104 gross rise to the threshold happen to be equal here because the sale fee stays at €2 and the threshold lands exactly on a tick. Never infer one from the other.
 
 ## Build one private calculation
 

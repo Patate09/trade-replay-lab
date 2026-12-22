@@ -1,5 +1,28 @@
 # Reproducing the checks
 
+## Skill 0.11.2
+
+**A 20% drop needs a 25% rise to return to the purchase price.** In [the fictional example](https://patate09.github.io/trade-replay-lab/#scenario), recovering the original cash outlay needs **26%**. The first figure uses `50 ÷ 40 − 1`. The second uses `50.40 ÷ 40 − 1`. The entry was 10 × €50 + €2 = €502. The new gross value after the fall is €400. A €104 gross rise across ten shares gives €504, leaving €502 after selling costs. There is only one purchase and one hypothetical sale in each row.
+
+| Sale per share | Gross change from purchase | Brokerage both ways | Net |
+|---|---:|---:|---:|
+| €40.00 | −€100.00 | €4.00 | −€104.00 |
+| €50.00 | €0.00 | €4.00 | −€4.00 |
+| €50.39 | +€3.90 | €4.00 | −€0.10 |
+| €50.40 | +€4.00 | €4.00 | €0.00 |
+
+To reproduce, enter each price into **Prix de revente fictif par action**. At zero, the example assumes no sale and no recovery, so the loss is the €502 debit. A percentage rise from zero is undefined. No stop, gap execution, target or horizon is supplied. No win-rate threshold or matched savings comparison is implied. These are arithmetic conditions, never forecasts.
+
+```sh
+python -B replay.py brief --demo rebound
+python -B replay.py bilan --question "10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?"
+python -B replay.py brief --question "10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?" --json
+```
+
+Assume online, fully paid ordinary shares and a €0.01 tick. Account and quote EUR at 1. No personal tax assumption, taxes, spread, slippage or broker rounding. [Saxo Belgium Bronze for Euronext Brussels](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205) uses the larger of €2 and 0.08% of each gross transaction. Effective 1 October 2025, catalogue consultation 21 December 2026. The [public account tiers](https://www.home.saxo/fr-be/accounts/account-levels) confirmed the rate and minimum on 22 December 2026. The PDF did not reopen on repeat inspection. Verify account eligibility and current terms separately.
+
+[Question checks](../tests/test_fee_question.py) cover misleading changes in commission or tax context. [Python checks](../tests/test_brief_oracle.py) and [the page checks](../tests/test_fee_web.py) also cover fee steps. For one €990 purchase under the German schedule below, entering €1,000.01 must start the search there and return €1,010. The earlier threshold of €1,000 would answer a different question. See [field meanings and limits](../.agents/skills/trade-replay/references/BRIEF.md#after-a-move).
+
 ## Skill 0.11.1
 
 **One cent can change the fee by €10.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#cent) or [French](https://patate09.github.io/trade-replay-lab/lab.html#cent) exercise. Switch between the three prices. The initial result should be €0. The left button should give −€0.01 and the right button −€9.99. The link carries no amounts. A missing tariff row suspends this exercise. Select **Print five prices and the arithmetic** to check all rows on a single page. Only the fictional example goes into that sheet. The separate group worksheet still omits its answers.

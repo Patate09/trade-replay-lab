@@ -8,6 +8,7 @@ Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hor
 
 | Ouvrir un calculateur | Ce que montre cet exemple | Reproduire depuis le laboratoire |
 |---|---|---|
+| [Après −20 %, quelle hausse couvre les frais ?](https://patate09.github.io/trade-replay-lab/#scenario) | +25 % ramène au prix d’achat. Il manque encore 4 €. Dans cet exemple, +26 % couvre le courtage. | `python -B replay.py bilan --demo rebond` |
 | [Ai-je gagné ou versé cet argent ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Le versement de 500 € masque une perte. Les frais sont déjà déduits du solde. Leur détail est inconnu. | `python -B replay.py apports --demo` |
 | [Que se passe-t-il si le prix saute sous le stop ?](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Dans le cas belge éligible, coche la taxe. La perte passe de 27,43 € au stop de 48 € à 57,33 € si le prix d’exécution tombe à 45 €. | `python -B replay.py tob --demo` |
 | [Combien coûte la fréquence des achats ?](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Douze achats et une revente coûtent 26 €. Quatre achats groupés et la même revente coûtent 10 €. Certains achats sont retardés de deux mois. | `python -B replay.py rythme --demo` |
@@ -40,6 +41,10 @@ Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pou
 
 **50,40 € est le premier prix qui couvre le courtage.** Au pas supposé de 0,01 €, le centime précédent laisse une perte. La hausse de 0,80 % correspond à `4 ÷ 500 × 100`. Aucune hausse n’est prévue. Si les actions tombent à zéro sans revente ni récupération, la perte serait de **502 €** dans cet exemple.
 
+**[Et si le cours baisse de 20 % ?](https://patate09.github.io/trade-replay-lab/#scenario)** À 40 € l’action, une revente fictive laisserait **−104 € nets**. Une remontée de 25 % depuis 40 € ramènerait le prix à 50 €, avec encore 4 € de perte. Pour couvrir le courtage à 50,40 €, la hausse brute nécessaire depuis 40 € vaut `10 × (50,40 − 40) = 104 €`, soit `104 ÷ 400 × 100 = 26 %`. Deux reventes possibles pour le même achat, sans rachat. [Refaire le calcul](docs/validation.md#skill-0112).
+
+> $trade-replay 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?
+
 [Public et sources](docs/public.md) · [Calcul détaillé](docs/fict.md#français) · [Test de l’exemple](tests/test_first_minute.py).
 
 **Cas limité au courtage.** Actions entières au comptant, un achat et une revente en ligne, compte et cours EUR. [Saxo Belgique Bronze à Bruxelles, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effet au 1er octobre 2025, catalogue consulté le 21 décembre 2026. Pour chaque transaction, retenir le plus élevé entre 2 € et 0,08 % du montant. Recalculer à la revente. Tarif à vérifier. Fiscalité personnelle inconnue. Taxes, écarts de prix, glissement et autres frais exclus. Aucun ordre ni conseil financier.
@@ -66,7 +71,7 @@ Ces exercices de courtage reprennent les hypothèses en euros ci-dessus. Les aut
 
 ### Poser sa question hors ligne
 
-La version **0.11.1** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
+La version **0.11.2** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"

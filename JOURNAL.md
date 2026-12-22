@@ -250,3 +250,13 @@ Le code de travail 0.11.1 prépare 96 fichiers de skill, 197 de laboratoire et 2
 La première suite complète a signalé un libellé de formule absent. Après correction, les 52 tests ciblés sur les hypothèses, les rapports et les paliers passent. L’avertissement est vérifié avant le tableau et avant la formule. Les 17 migrations de la première révision ont conservé les nets sans perte ni doublon.
 
 Le comparatif imprimable remplace les boutons par cinq prix recalculés, y compris le centime avant le nouveau seuil. Les PDF de contrôle des deux fiches, dans les deux langues et aux formats A4 et Letter, tiennent chacun sur une page. Les 124 tests ciblés des pages, des versions et du risque passent de nouveau. La suite intégrale et les migrations doivent être relancées sur ce dernier commit.
+
+## 22 décembre 2026 · Retour à l’équilibre après une baisse
+
+La branche 0.11.1 a passé 713 tests Python et 42 contrôles Node lors de la vérification hors ligne. Les 17 migrations ont conservé les résultats. Les contrôles GitHub sur la branche et le brouillon, puis la publication Pages, ont abouti. Ces vérifications prouvent la reproductibilité de l’exemple du centime. La compréhension par un tiers reste à vérifier.
+
+La question de travail est « Une hausse de 25 % après une baisse de 20 % efface-t-elle ma perte ? ». Sur l’exemple fictif, 40 € → 50 € laisse −4 € après courtage. Le premier prix sans perte à partir de 40 € est 50,40 €, soit +26 % ou +104 € bruts pour dix actions. Compte et cours EUR à 1. Barème et limites dans [le contrôle détaillé](docs/validation.md#skill-0112).
+
+Le calcul, la page et la contre-vérification ont été préparés dans trois copies locales séparées. La première comparaison sur 2 435 cas a révélé un écart. Au-delà du dernier seuil de récupération documenté pour une entrée Bolero Bruxelles à 249 360,01 €, le navigateur doit suspendre le calcul comme le skill. Après correction les deux moteurs ont concordé sur les 2 435 cas couvrant 49 barèmes. Le test permanent inclut ce rejet. Les 181 contrôles ciblés ont ensuite réussi.
+
+La relecture a distingué la baisse du cours d’une baisse des commissions. Elle a aussi révélé qu’un cours à 0,02 € peut passer à 0,01 € au pas supposé, soit −50 % effectifs pour −20 % demandés. Le verdict signale désormais cet arrondi. Le scénario mobile a été vérifié aux prix 40, 50, 50,39, 50,40 et 0 €. La prochaine preuve attendue est la reproduction par une personne extérieure. Aucun chiffre personnel n’est nécessaire.
