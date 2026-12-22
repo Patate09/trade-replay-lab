@@ -726,13 +726,13 @@ def html_report(doc, original=None):
 Paramètres {labels[origins['assumptions']]}. {timing}. Dernière clôture considérée à {esc(data["last_closed"])}.</small>
 </header>
 {scenario_table(scenarios, p, a)}
-<small>Frais aller-retour dans la devise du compte. Net = brut − coûts des deux sens, avant arrondi d’affichage.</small>
+<small>Gain brut ou perte brute = quantité × (sortie ÷ change de sortie − entrée ÷ change d’entrée).
+Net = brut − coûts des deux sens dans la devise du compte, avant arrondi d’affichage.</small>
 <details><summary>Sources, change et hypothèses fiscales</summary>{basis_panel(p)}</details>
 <section><h2>Premier prix couvrant les coûts</h2><p>Vente limite exécutée à
 <b>{fmt(p["break_even_limit"], tick_digits)} {quote}</b> ou sortie au marché à
 <b>{fmt(p["break_even_market"], tick_digits)} {quote}</b> avant dégradation du prix.
 Un changement de palier peut faire repasser le net sous zéro.</p>
-<small>Brut = quantité × (sortie ÷ change de sortie − entrée ÷ change d’entrée).</small>
 <small>À l’objectif, en {unit} · Courtage {fmt(fee["commission"])} · Taxe {fmt(fee["tax"])} · Change {fmt(fee["fx"])} · Glissement {fmt(fee["slippage"])} · Écart achat-vente {fmt(fee["spread"])}</small></section>
 {risk_panel(p, a)}
 <section><h2>Exécution hypothétique sur papier · séances entières</h2>
