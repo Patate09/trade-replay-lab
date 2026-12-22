@@ -23,6 +23,7 @@ import paper_audit
 import paper_cadence
 import paper_flows
 import paper_series
+import paper_shock
 import paper_tickets
 import trade_brief
 
@@ -36,6 +37,7 @@ PAPER_CHECKS = (
     ("tob", "belgian-tax", belgian_tob, belgian_tob.answer),
     ("rythme", "cadence", paper_cadence, paper_cadence.answer),
     ("robustesse", "robustness", paper_audit, paper_audit.answer),
+    ("choc", "shock", paper_shock, paper_shock.answer),
 )
 CHECKS = {name: (fr, module, render) for fr, en, module, render in PAPER_CHECKS for name in (fr, en)}
 

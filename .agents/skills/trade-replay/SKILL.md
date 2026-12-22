@@ -1,6 +1,6 @@
 ---
 name: trade-replay
-description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
+description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, portfolio stress tests, chocs de portefeuille, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
   version: "0.10.0"
@@ -27,6 +27,7 @@ Use an existing Python 3.10+ interpreter with `-B`. Resolve `scripts/run.py` fro
 | Several hypothetical closes, gross wins versus net wins | Use [series inputs](references/BRIEF.md#a-series-of-independent-paper-closes) with `serie --stdin --json` or `series --stdin --json`. A fictional exercise is available with `serie --demo`. Never request real trading history. |
 | Purchase receipt | Use `frais --demo-releve --details` or `fee-check --statement-demo --details` for the fictional CSV. For a real-world format question explain the [local anonymous format](references/FORMATS.md). Never ask for, search for or open private statements. Recorded entry fees replace modeled entry fees. Recalculate only the hypothetical sale. |
 | Balance change after deposits or withdrawals, TWR or portfolio drawdown | For fictional amounts in one currency use [cash-flow checks](references/FLOWS.md) with `apports --stdin --json` or `flows --stdin --json`. A pre-flow valuation is essential for each transfer. Start with the money result. A balance increase can hide a loss. |
+| What would remain if several existing positions fell together? | Read [portfolio shock](references/SHOCK.md). Use `choc --stdin --json` or `shock --stdin --json` with fictional lines. For the requested example use `choc --demo`. Give the net and gross starting values separately. Ask which one defines a loss limit. Check cash needed before proceeds. |
 | Reliance on one result, losing streaks, profit factor or cost sensitivity | Use [robustness](references/AUDIT.md) with `robustesse --stdin --json` or `robustness --stdin --json`. Accept anonymous paper closes only. Preserve a predeclared split. Never turn descriptive counts into forecasts. |
 | Same monthly contributions, different billing frequency | Use [recurring purchases](references/CADENCE.md) with `rythme --stdin --json` or `cadence --stdin --json`. Only compare at a constant price, with an explicit budget. Report the wait as well as the fee difference. |
 | Explicit Belgian stock exchange tax (TOB) on a qualifying direct ordinary share | Read the entire [scope declaration](references/TOB.md). Use `tob --stdin --json` or `belgian-tax --stdin --json` only after every condition is confirmed. Never infer residence, instrument, exemptions or payment. Do not extend this rate to ETFs or split executions. |

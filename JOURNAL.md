@@ -188,3 +188,11 @@ Le validateur du skill, les 27 tests ciblés de pages, de vérification et de fi
 Avant cette correction, le lien « Voir le résultat » remplaçait le nom de l’exercice dans l’adresse. En la rouvrant, on retrouvait les versements même si on travaillait sur les frais. Le fichier du calcul rapide portait aussi un autre nom que celui attendu au retour des ateliers. Les raccourcis déplacent désormais le focus et gardent le nom de l’exercice. La saisie reste exclue du lien. Les fichiers proposés sont `index.html`, `lab.html` et `lab-en.html`. Chacun intègre la licence MIT et précise les voisins facultatifs hors ligne.
 
 Deux nouveaux tests ont reproduit les défauts sur les pages générées. Après correction, les 12 tests de `test_lab_page.py` et `test_fee_page.py` passent. Les raccourcis sont vérifiés en JavaScript avec des cibles simulées. Les contrôles portent aussi sur les trois noms de fichier, les liens relatifs, la licence et les empreintes des scripts.
+
+## 2026-12-22 · Une baisse simultanée de plusieurs lignes
+
+Le panier des nouveaux engagements et le suivi des apports ne mesuraient pas la baisse hypothétique de positions déjà détenues. `choc` et `shock` comparent les deux reventes possibles d’un portefeuille fictif. Chaque ligne paie sa propre commission, recalculée au cours de chaque scénario. Les espèces sont comptées une fois. À zéro on suppose une perte totale sans vente. Pour un petit montant positif, le contrôle chiffre séparément les débits avant encaissements et le déficit final.
+
+Dans [l’exercice des deux lignes](.agents/skills/trade-replay/references/SHOCK.md), 3 995,60 € nets aujourd’hui deviennent 3 296 € dans le scénario de baisse. La perte de 699,60 € depuis le net et l’écart de 704 € depuis le brut ne se comparent pas à la même limite. Le skill demande la base retenue. Les informations fiscales restent inconnues, le courtage est le seul coût de cette simulation instantanée en euros.
+
+Les 12 tests sur les chocs et les 11 tests de flux et d’arguments passent. La vérification des cinq commandes avec les connexions Python désactivées reproduit la démo et ses deux écarts. La validation des archives après intégration du site reste à faire.

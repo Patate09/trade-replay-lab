@@ -584,9 +584,9 @@ def check_invocation(root, launcher, expected):
 
 
 def check_paper_tools(root, launcher, version):
-    """Run the same four economic questions from the installed skill, lab and revision."""
+    """Run the same five economic questions from the installed skill, lab and revision."""
     demos = {}
-    for command in ("apports", "robustness", "rythme", "belgian-tax"):
+    for command in ("apports", "robustness", "rythme", "belgian-tax", "choc"):
         data = json.loads(offline_entry(root, launcher, command, "--demo", "--json"))
         require(data.get("state") == "ESTIMATE" and data.get("version") == version
                 and data.get("paper_only") is True and data.get("synthetic") is True,
@@ -604,6 +604,11 @@ def check_paper_tools(root, launcher, version):
     require(cadence["total_budget"] == 1224 and cadence["monthly"]["final_cash"] == 1198
             and cadence["grouped"]["final_cash"] == 1214 and cadence["max_wait_months"] == 2,
             "Calendriers ou trésorerie incohérents")
+    shock = demos["choc"]
+    require(shock["current"]["net"] == 3995.60 and shock["shocked"]["net"] == 3296
+            and shock["liquidation_loss"] == 699.60 and shock["displayed_loss"] == 704
+            and shock["limit"]["remaining"] == .40 and shock["zero"]["net"] == 500,
+            "Les bases du choc de portefeuille divergent")
     tax = demos["belgian-tax"]
     require(tax["base"]["debit"] == 503.75 and tax["base"]["previous_tick"]["net"] == -.03
             and tax["base"]["break_even_price"] == 50.76 and tax["base"]["at_break_even"]["net"] == .07
