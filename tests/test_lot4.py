@@ -573,7 +573,7 @@ class LocalRevision(Local):
         entries = mode + b" blob " + oid + b"    " + size + b"\t" + name + b"\0"
         blobs = oid + b" blob " + size + b"\n" + content + b"\n"
         with patch("release_check.git_read", side_effect=[sha + b"\n", entries, blobs]), \
-                patch("package.contents", return_value={"code.py": b"a\nb\n"}):
+                patch("package.repository_contents", return_value={"code.py": b"a\nb\n"}):
             return extract_revision("HEAD", self.d/"fresh")
 
     def test_r18_rebuild_from_source_bytes_keeps_the_same_lf_convention(self):
@@ -602,9 +602,13 @@ class LocalRevision(Local):
         self.assertEqual((root/"code.py").read_bytes(), b"untouched")
 
     def test_r18_ignore_checks_reject_a_missing_rule_or_masked_source(self):
-        from release_check import PRIVATE_PROBES, check_exclusions
+        from release_check import PRIVATE_PROBES, PRIVATE_ROOTS, check_exclusions
         from unittest.mock import patch
         expected = [f".gitignore:1:test\taudit-output/{name}\n".encode() for name in PRIVATE_PROBES]
+        expected.extend(f".gitignore:1:test\t{name}\n".encode() for name in PRIVATE_ROOTS)
+        manifest = patch("package.repository_contents", return_value={"replay.py": b""})
+        manifest.start()
+        self.addCleanup(manifest.stop)
         with patch("release_check.git_read", return_value=b"".join(expected)):
             self.assertEqual(check_exclusions(), len(expected))
         for bad in (expected[:-1], expected + [b".gitignore:1:test\treplay.py\n"],

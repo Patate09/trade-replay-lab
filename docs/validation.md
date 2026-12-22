@@ -2,6 +2,12 @@
 
 Use a fresh output directory for each run. Figures refer to the specific inputs below.
 
+## Release candidate 0.7.7 · Verification from a clean Git revision
+
+Run `python3 -B tools/verify.py --revision HEAD` from the exact clean checkout being reviewed. The [verification guide](verification.md) explains the JSON result, the Git-only files, FICT checks and rebuilds. The [regressions](../tests/test_verification.py) exercise the release checks with temporary files and synthetic inputs. For a lab ZIP without Git, run `python -B -m unittest discover -s tests -v` and `node --test tests/portable.test.mjs`, then follow the [local rehearsal](install.md).
+
+The report schema remains 12. An older application version still requires a new calculation and confirmation. Historical migration tests require ten separate archived lab ZIPs. A default run deliberately leaves `legacy_checked` false. Results and links must identify the actual tested commit. Local runs alone give no evidence of GitHub execution.
+
 ## Release 0.7.6 · Time exits, cash deficits and decision revisions
 
 Run the [focused Python tests](../tests/test_priority1.py) with `python -B -m unittest discover -s tests -p test_priority1.py -v`. The two [portable tests](../tests/portable.test.mjs) use `node --test --test-name-pattern "^T1 " tests/portable.test.mjs`. These cases use generated prices, fictional fees and disposable journals. The eligibility fixture isolates journal behavior from any predictive claim.

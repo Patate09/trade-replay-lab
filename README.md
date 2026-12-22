@@ -4,9 +4,11 @@
 
 One share bought at $364.18 and sold at $370.04 looks like a win. In our [historical Tesla example](.agents/skills/trade-replay/references/ORIGIN.md), that is **€5.21 gross, €5.69 in costs and a €0.48 loss**. The first limit price that covers those costs is **$370.59**.
 
-[Français](README.fr.md) · [Install the skill](docs/install.md) · [Compare fees](.agents/skills/trade-replay/references/FEES.md) · [Inspect the evidence](docs/validation.md)
+[Français](README.fr.md) · [Install the skill](docs/install.md) · [Compare fees](.agents/skills/trade-replay/references/FEES.md) · [Inspect the evidence](docs/validation.md) · [Verify a commit](docs/verification.md)
 
 Trade Replay Lab is a small open-source Agent Skill, Python CLI and browser calculation module. Change the size, broker, currency or tax and see what the trade would have to earn. Compare 10,000 simulated paths with complete historical sessions. Keep private data local. **Paper research only.** No broker login, order API, paid model or Python packages required for the offline example.
+
+From a clean Git checkout, `python3 -B tools/verify.py --revision HEAD` checks the commit, Python and Node tests, the fictional case, P0–P5 and both ZIPs. See [requirements, SHA-256 checks and exclusions](docs/verification.md). The optional migration check requires separate local archives.
 
 ### Try it in a minute
 
@@ -22,7 +24,7 @@ Open `card1/card.html` for a pre-replay decision card. `rehearse` walks a separa
 
 The offline demo is deliberately **BLOCK**. Its hypothetical target leaves €1.32 after modeled costs, yet an exit 5% below the stop loses €36.13 against a €35 budget. The two-outcome break-even rate of 91.12% excludes timed exits. It says nothing about the likelihood of success.
 
-Version **0.7.6** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
+Version **0.7.7** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
 
 The budget also checks market closes between stop and target. In a [fictional stepped schedule](docs/validation.md), moving the close from €100 to €100.01 turns +€1 into −€23.99 after a €25 fee. The card blocks a €10 loss budget. Regenerate older reports before a new decision.
 
@@ -119,7 +121,7 @@ python -B replay.py spot-demo --out comptant
 ```
 
 - **Review a proposed minimum** in `revue/review.html`. Raising it from USD 1 to 2 on both legs of a fictional round trip reduces the net from USD 8 to 6. The active schedule stays unchanged. Source dates come from the [local fee book](.agents/skills/trade-replay/references/FEES.md) dated 21 December 2026. They may be stale. Without an account profile, the review explicitly leaves FX untested. The [anonymous case format](.agents/skills/trade-replay/references/EXTENSIONS.md) also supports comparing two conversion charges in the account currency and checking exact spot quantities. For the 22 families with spot schedules, both the internal review on 20 January 2027 and the catalogue reminder on 21 March 2027 are visible. Neither date certifies a rate.
-- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema is now `trade-replay/12`. Rebuild older reports from their inputs.
+- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema remains `trade-replay/12`. Rebuild earlier reports from their inputs, even with the same schema.
 - **Check the coverage of ten fictional companies** in `fiches/companies.html`. Each figure has a dated source or an explanation for its absence. Multiple listings, conflicting units and non-comparable periods are flagged. Both readers check the start and end dates of each period. No expansion is enabled.
 - **Inspect fractional cash spot** in `comptant/spot.html`. A fictional 1% fee on one unit leaves 0.99 units. A 0.1 step leaves 0.90 sellable and 0.09 still held. The page separates modeled charges, remaining inventory, cash, stop and gap, then compares passive savings for the same capital and horizon.
 

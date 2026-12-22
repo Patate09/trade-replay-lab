@@ -4,7 +4,9 @@
 
 Dans [l’exemple historique Tesla](.agents/skills/trade-replay/references/ORIGIN.md), l’action passe de 364,18 $ à 370,04 $ dans le scénario de vente. Pour une action et les frais belges retenus, tu obtiens **5,21 € de gain brut, 5,69 € de coûts et 0,48 € de perte**. Il faut atteindre **370,59 $** pour couvrir ces coûts. Une sortie au stop coûterait environ 10,84 €. Le prix réel d’exécution peut être moins favorable.
 
-[English](README.md) · [Installation](docs/install.md) · [Barèmes](.agents/skills/trade-replay/references/FEES.md) · [Validation](docs/validation.md)
+[English](README.md) · [Installation](docs/install.md) · [Barèmes](.agents/skills/trade-replay/references/FEES.md) · [Validation](docs/validation.md) · [Vérifier un commit](docs/verification.md)
+
+Depuis une copie Git sans changement local, `python3 -B tools/verify.py --revision HEAD` contrôle le commit, les tests Python et Node, le cas fictif, P0 à P5 et les deux ZIP. Voir [les prérequis, les empreintes SHA-256 et les exclusions](docs/verification.md). Le contrôle des migrations nécessite des archives locales distinctes.
 
 ### Premier essai
 
@@ -20,7 +22,7 @@ Ouvre `fiche1/card.html` pour voir les coûts avant toute simulation. `rehearse`
 
 **La démo bloque le scénario malgré un net positif à l’objectif.** Pour cinq unités fictives, elle donne 8,86 € bruts, 7,55 € de coûts et 1,32 € nets après calcul avant arrondi. Le premier prix limite couvrant les coûts est de 103,16 USD. Le stop représente une perte de 13,50 €. Une sortie 5 % plus bas coûte 36,13 €, au-delà des 35 € de budget. Ce test ne borne pas la perte maximale.
 
-La version **0.7.6** recalcule la trésorerie et les plafonds de perte sous cinq chocs distincts quand il y a du change. Avec 0,25 point de glissement supplémentaire à l’entrée et un taux de sortie majoré de 0,25 %, le net à l’objectif devient **−1,01 €**. Avec le même surcoût au retour au marché, la perte retenue pour le gap atteint **39,44 €**. La décision précède l’arrondi. Le calcul couvre les paliers entre le prix du gap et la cible, sortie à échéance comprise.
+La version **0.7.7** recalcule la trésorerie et les plafonds de perte sous cinq chocs distincts quand il y a du change. Avec 0,25 point de glissement supplémentaire à l’entrée et un taux de sortie majoré de 0,25 %, le net à l’objectif devient **−1,01 €**. Avec le même surcoût au retour au marché, la perte retenue pour le gap atteint **39,44 €**. La décision précède l’arrondi. Le calcul couvre les paliers entre le prix du gap et la cible, sortie à échéance comprise.
 
 Dans le [test fictif à paliers](docs/validation.md), une clôture qui passe de 100 € à 100,01 € déclenche 25 € de frais. Le net passe de +1 € à −23,99 €. La fiche bloque un budget de 10 €. Le journal distingue un manque de trésorerie du dépassement de risque, même sans ligne ouverte. Après un refus, une acceptation pour la même occasion et la même règle exige `--replaces` avec l’identifiant du refus initial avant toute observation. Recalculer les anciens rapports avant une nouvelle décision.
 
@@ -69,7 +71,7 @@ python replay.py pilot --rounds 7 --out exercices
 - **Un net affiché à zéro est-il nul ?** Les deux moteurs classent les montants avant arrondi, avec une [tolérance numérique](.agents/skills/trade-replay/references/METHOD.md) autour de zéro. Le [contrôle R23](docs/validation.md) illustre la différence.
 - **Le score permet-il une conclusion ?** Les 20 premières séances fictives fixent la méthode. Sur les 40 suivantes, 9 sont sans signal et les 31 résultats évalués sont négatifs ou nuls. Le score de Brier nul sur une seule classe reste non concluant.
 - **La fiche aide-t-elle à repérer les erreurs ?** Ouvre `exercices/pilot.html` pour voir le corrigé et le temps de calcul sur six cas. Le gain de temps pour une personne reste inconnu. Le [protocole](.agents/skills/trade-replay/references/VALIDATION.md) sépare les essais techniques de tout essai avec volontaires, soumis à accord préalable. Chaque cas a le même poids dans la comparaison des durées.
-- **Comment revenir en arrière ?** Suis la [procédure sur copie](docs/install.md). Les anciens journaux de 0.4.0 à 0.7.0 restent lisibles. Un ancien rapport doit être recalculé et toute nouvelle décision confirmée pour son identifiant complet.
+- **Comment revenir en arrière ?** Suis la [procédure sur copie](docs/install.md). Les anciens journaux de 0.4.0 à 0.7.6 restent lisibles. Un ancien rapport doit être recalculé et toute nouvelle décision confirmée pour son identifiant complet.
 
 ### Avant les simulations
 
@@ -115,7 +117,7 @@ python -B replay.py spot-demo --out comptant
 ```
 
 - **Frais** · Dans `revue/review.html`, porter le minimum de 1 à 2 USD par sens sur une copie réduit le net fictif de 8 à 6 USD. Le catalogue actif reste inchangé. Les [références locales](.agents/skills/trade-replay/references/FEES.md) du 21 décembre 2026 peuvent être périmées. Sans profil de compte, le change reste explicitement non évalué. Le [format des cas anonymes](.agents/skills/trade-replay/references/EXTENSIONS.md) permet aussi de comparer les marges de change dans la devise du compte et de vérifier les quantités exactes au comptant. Pour les 22 sources avec barèmes au comptant, la revue interne tombe le 20 janvier 2027 et le rappel du catalogue le 21 mars 2027. Aucune de ces dates ne garantit la validité d’un tarif.
-- **Calendrier** · Dans `agenda/calendar.html`, une annonce décalée reste prévue tant que sa publication et sa collecte ne sont pas connues. Une source absente donne une information inconnue. Le CSV exige aussi une heure de collecte pour confirmer un fait. Les rapports passent au format `trade-replay/12`. Recalculer les anciens rapports à partir de leurs entrées.
+- **Calendrier** · Dans `agenda/calendar.html`, une annonce décalée reste prévue tant que sa publication et sa collecte ne sont pas connues. Une source absente donne une information inconnue. Le CSV exige aussi une heure de collecte pour confirmer un fait. Les rapports restent au format `trade-replay/12`. Recalculer les anciens rapports à partir de leurs entrées, même à format identique.
 - **Entreprises** · Ouvrir `fiches/companies.html` pour parcourir dix sociétés fictives, leurs sources, les cotations multiples et les données manquantes. La croissance reste indisponible lorsque les deux périodes ne sont pas comparables. Les deux lecteurs contrôlent les dates de début et de fin.
 - **Comptant fractionné** · Dans `comptant/spot.html`, 1 % de frais en actif laisse 0,99 unité sur une unité initiale. Un pas de 0,1 permet de céder 0,9 unité et laisse 0,09 unité en portefeuille fictif. La page sépare frais, solde détenu et net en liquidités, puis compare l’épargne sur la même durée et le même capital.
 

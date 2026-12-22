@@ -33,6 +33,7 @@ LEGACY = {
     "0.7.3": "fa379895f8aa477b0b2f0753ad888d2b55bf03961a616844c76da313410bdc0c",
     "0.7.4": "864046df09a461509a41729d30c8b5e399cfbc1bcaf2f9ab3307a051bab26e2d",
     "0.7.5": "fda64266540ab9111333f0ef4363eda29ce1d2b0239f9c182f224e2709ece727",
+    "0.7.6": "a67425e3646a35eb2ec868d6b66728014169fb7ed38b1859daa80969c2fb5773",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -286,14 +287,14 @@ def upgrade(current, legacy_dir, version, work, new_report):
     annual = cli(current, "annual", "--year", "2025", *opts)
     weekly = cli(current, "weekly", "--week", "2025-W10", *opts)
     settled = cli(old, "ledger", "--journal", original, "--id", before["closed"][0])["entry"]["result"]["net"]
-    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4", "0.7.5") else len(read["rejected"])
+    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4", "0.7.5", "0.7.6") else len(read["rejected"])
     evidence = {}
-    if version in ("0.7.4", "0.7.5"):
+    if version in ("0.7.4", "0.7.5", "0.7.6"):
         for group in GROUPS:
             for key in before[group]:
                 plan = cli(old, "ledger", "--journal", original, "--id", key)["entry"]["plan"]
                 evidence[key] = plan["method_evidence"]
-                require(("fundable_assumed" in evidence[key]) == (version == "0.7.5"),
+                require(("fundable_assumed" in evidence[key]) == (version in ("0.7.5", "0.7.6")),
                         "Compteurs de volume inattendus dans la version de départ")
     for view in (annual, weekly):
         require(view["counts"]["total"] == n and all(view["counts"][k] == len(read[k]) for k in GROUPS)
@@ -389,7 +390,13 @@ def check_extensions(current, single, work):
 
 PRIVATE_PROBES = """card.json report.html weekly.json annual.json bars.json study.json study.html
 review.json review.html companies.json companies.html cards/01.html spot.json spot.html calendar.json
-calendar.html pilot.json pilot.html failure.json reference.json avec/A.html sans/F.html""".split()
+calendar.html pilot.json pilot.html failure.json reference.json avec/A.html sans/F.html
+paper.sqlite3 paper.sqlite3-wal paper.sqlite3-shm paper.sqlite3-journal studies.sqlite3 studies.sqlite3-wal
+studies.sqlite3-shm studies.sqlite3-journal prices.csv prices.csv.gz history.json.gz positions.local.json
+.env .env.local report.json summary.json profiles.json plan.json backup.zip""".split()
+# These locations have anchored ignore rules. Probe with names that do not match a global extension.
+PRIVATE_ROOTS = """reports/proof.json dist/SHA256SUMS.txt private/input.json raw/history.json
+out/result.json run1/result.json journal/checkpoint.json fixtures/data.json""".split()
 
 
 def git_read(*args, data=None):
@@ -402,8 +409,8 @@ def git_read(*args, data=None):
 
 
 def check_exclusions():
-    probes = {"audit-output/"+name for name in PRIVATE_PROBES}
-    report = git_read("check-ignore", "--no-index", "-v", "--", *sorted(probes), *package.contents())
+    probes = {"audit-output/"+name for name in PRIVATE_PROBES} | set(PRIVATE_ROOTS)
+    report = git_read("check-ignore", "--no-index", "-v", "--", *sorted(probes), *package.repository_contents())
     rows = [line.partition("\t") for line in report.decode().splitlines()]
     require({path for _, _, path in rows} == probes and all(rule.startswith(".gitignore:") for rule, _, _ in rows),
             "Export privé non couvert par le dépôt ou source masquée par une règle Git")
@@ -415,7 +422,7 @@ def extract_revision(revision, destination):
     require(re.fullmatch(r"HEAD|[0-9a-f]{7,64}", revision), "Utiliser HEAD ou un identifiant de commit local")
     commit = git_read("rev-parse", "--verify", revision+"^{commit}").decode("ascii").strip()
     require(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", commit), "Identifiant Git inattendu")
-    expected = package.contents()
+    expected = package.repository_contents()
     objects = {}
     for entry in git_read("ls-tree", "-r", "-l", "-z", commit).split(b"\0"):
         if not entry:
@@ -434,9 +441,9 @@ def extract_revision(revision, destination):
     for path, (oid, size) in objects.items():
         require(stream.readline().split() == [oid, b"blob", str(size).encode()], "Objet Git incohérent")
         raw = stream.read(size)
-        # Match package.contents()'s UTF-8 universal-newline convention, including Windows checkouts.
+        # Match package.repository_contents()'s UTF-8 universal-newline convention, including Windows checkouts.
         normalized = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
-        require(stream.read(1) == b"\n" and normalized == expected[path], "Source Git différente du paquet")
+        require(stream.read(1) == b"\n" and normalized == expected[path], "Source Git différente du manifeste local")
         files[path] = normalized
     require(not stream.read(1), "Contenu Git supplémentaire")
     destination.mkdir(parents=True, exist_ok=False)
@@ -457,6 +464,51 @@ def check_revision(revision, archives, destination):
     return dict(commit=commit, private_paths=count, manifest_equal=True, identical_rebuild=True)
 
 
+def check_versions(files, release):
+    """Match the public entry points and the skill front matter with the actual launcher."""
+    match = re.fullmatch(r"trade-replay/(\d+\.\d+\.\d+)", release)
+    require(match, "Version du lanceur inattendue")
+    number = match[1]
+    for path in ("README.md", "README.fr.md"):
+        versions = re.findall(r"(?im)^(?:La )?Version \*\*([^*]+)\*\*", files[path].decode())
+        require(versions == [number], "Version absente, ambiguë ou différente dans "+path)
+    lines = files[(package.SKILL/"SKILL.md").as_posix()].decode().splitlines()
+    require(lines and lines[0] == "---" and "---" in lines[1:], "En-tête SKILL.md absent")
+    front = lines[1:lines.index("---", 1)]
+    require(front.count("metadata:") == 1
+            and [line for line in front if re.match(r"\s*version\s*:", line)] == [f'  version: "{number}"']
+            and front[front.index("metadata:")+1:][:1] == [f'  version: "{number}"'],
+            "Version absente, ambiguë ou différente dans SKILL.md")
+    return number
+
+
+def check_fict(doc, release):
+    """Fixed paper example shared by the pre-trade card and the full replay."""
+    require(doc["symbol"] == "FICT" and doc["date"] == "2025-03-03" and doc["version"] == release
+            and doc["state"] == "BLOCK" and doc["paper_only"] is True and doc["synthetic"] is True,
+            "Cas FICT, version, verdict ou provenance incorrects")
+    expected = dict(quantity=5, entry_cost=465.180149, gross_target=8.863636, target_friction=7.546967,
+                    target_net=1.31667, stop_net=-13.503238, gap_5_net=-36.132538, guard_price=95.19,
+                    risk_budget=35, break_even_limit=103.16, break_even_market=103.19,
+                    break_even_win_rate=.911155346, gap_break_even_win_rate=.964841191,
+                    target_combined_stress_net=-1.006994)
+    plan = doc["sizing"]
+    for field, amount in expected.items():
+        require(plan[field] == amount, "Cas FICT incohérent pour "+field)
+    loss = round(doc["funding"]["held_loss"], 6)
+    require(loss == 39.435345 and set(plan["blocks"]) == {"gap_budget", "stress_budget"},
+            "Réservation ou blocage FICT incorrect")
+    passive = plan["passive"]
+    savings = passive["savings"]
+    require(passive["capital"] == plan["entry_cost"] and passive["minutes"] == 340
+            and passive["currency"] == "EUR" and savings["annual_pct"] == 2
+            and savings["as_of"] == doc["date"] and savings["source"] == "SYNTHETIC"
+            and savings["net_interest"] == .00601831, "Comparaison passive FICT incorrecte")
+    return dict(symbol=doc["symbol"], state=doc["state"], paper_only=doc["paper_only"],
+                synthetic=doc["synthetic"], stress_loss=loss, savings_net=savings["net_interest"],
+                **{field: plan[field] for field in expected})
+
+
 def rehearse(archives, legacy_dir=None, revision=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -468,14 +520,27 @@ def rehearse(archives, legacy_dir=None, revision=None):
             current = work/"revision"/LAB
             source = check_revision(revision, archives, current)
         version = run(current, "replay.py", "--version")
-        require(run(single, "scripts/run.py", "--version") == version, "Versions distinctes")
+        check_versions(package.contents(), version)
+        require(run(single, "scripts/run.py", "--version") == version
+                and run(clean/LAB, "replay.py", "--version") == version, "Versions distinctes")
+        card = cli(current, "card", "--profile", package.SKILL/"assets/example.json", "--symbol", "FICT",
+                   "--entry", "101.50", "--stop", "100.20", "--target", "103.45", "--qty", "5")
+        fict = check_fict(card, version)
         outputs = []
-        for root, launcher in ((current, "replay.py"), (single, "scripts/run.py")):
-            folder = work/root.name
+        launchers = [(clean/LAB, "replay.py", LAB), (single, "scripts/run.py", SINGLE)]
+        if source:
+            launchers.append((current, "replay.py", "source"))
+        for root, launcher, name in launchers:
+            folder = work/name
             run(root, launcher, "demo", "--out", folder, "--tape")
-            outputs.append((folder/"report.json").read_bytes())
-        require(outputs[0] == outputs[1], "Rapports des archives différents")
-        result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True,
+            files = snapshot(folder)
+            require(set(files) == {"report.json", "report.html", "bars.json"}, "Sorties FICT incomplètes")
+            outputs.append(files)
+        require(all(output == outputs[0] for output in outputs[1:]), "Sorties FICT différentes")
+        replay = json.loads(outputs[0]["report.json"])
+        require(check_fict(replay, version) == fict and replay["sim"]["n"] == 10000,
+                "Fiche initiale et rejeu FICT incompatibles")
+        result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True, fict=fict,
                       extensions=check_extensions(current, single, work/"extensions"),
                       batch=batch(current, work/"load"), legacy={}, legacy_checked=False)
         if source:
@@ -491,7 +556,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.5 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.6 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))
