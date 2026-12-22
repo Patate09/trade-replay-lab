@@ -192,7 +192,7 @@ test('R08 portable results retain source vetoes and separate local budget checks
   assert.equal(tape.schema,'trade-bars/4')
   assert.deepEqual(tape.source_decision.blocks,['loss_limit','stress_budget','negative_net'])
   const result=replay(tape,{paths:100,quantity:5})
-  assert.equal(result.schema,'trade-scenario/5')
+  assert.equal(result.schema,'trade-scenario/6')
   assert.equal(result.scope,'portable_only')
   assert.equal(result.mode,'variant')
   assert.equal(result.eligible,false)
@@ -395,6 +395,43 @@ test('T03 check named terms against trusted local catalogue, including portable 
   assert.throws(()=>withTariff(tape.costs,{...row,fee:{minimum_quote:0,commission_bps:0}},25))
   assert.throws(()=>pricePlan({...good,tariff:'UNLISTED'},[100,99,101],1,.01))
   assert.doesNotThrow(()=>pricePlan({...good,fx_bps:0,buy_levy_bps:20},[100,99,101],1,.01))
+})
+test('T1 an expiry above the stop can cross a worse fee band than a gap',()=>{
+  const c={...euros,brackets:[[100,0,0],[300,25,0]]}
+  const x=pricePlan(c,[99,98,130],1,.01,{...budgets,risk:10,daily_remaining:10})
+  assert.equal(x.gap_5_net,-5.9)
+  assert.equal(x.target_net,6)
+  assert.equal(x.guard_exit,'time')
+  assert.equal(x.break_even_market,99)
+  assert.equal(x.break_even_after_time,124)
+  assert.equal(x.guard_overshoot,13.99)
+  assert.equal(x.gap_overshoot,0)
+  assert.equal(x.gap_guard_loss,5.9)
+  assert.equal(x.guard_price,100.01)
+  assert.equal(x.guard_loss,23.99)
+  assert.deepEqual(x.base_blocks,['time_budget','daily_time_budget'])
+  assert.equal(x.budget_stress.round_trip_slip.guard_price,100.26)
+  assert.equal(x.budget_stress.round_trip_slip.guard_loss,24.23815)
+})
+test('T1 a time band is excluded at the target, and independent size checks cover holes',()=>{
+  const c={...euros,brackets:[[35,0,0],[200,36,0]]}
+  const limits={...budgets,risk:11.2,daily_remaining:11.2,max_fill_quantity:5}
+  for(const qty of [4,5]){
+    const x=pricePlan(c,[3,2,20],qty,1,limits)
+    assert.equal(x.blocks.length===0,qty===5)
+    assert.equal(x.affordable_with_risk,5)
+    assert.equal(x.affordable_under_stress,5)
+  }
+  const jump={...euros,brackets:[[100,0,0],[500,140,0]]}
+  const atTarget=pricePlan(jump,[99,98,100.01],1,.01,limits)
+  assert.equal(atTarget.guard_exit,'gap')
+  assert.equal(atTarget.break_even_after_time,undefined)
+  assert.equal(pricePlan(jump,[99,98,239],1,.01,limits).break_even_after_time,null)
+  assert.deepEqual(atTarget.base_blocks,['costs_exceed_target'])
+  const x=pricePlan(jump,[99,98,260],1,.01,{...limits,cash:120})
+  assert.equal(x.guard_exit,'time')
+  assert.equal(x.cash_required,138.99)
+  assert.equal(x.cash_shortfall,18.99)
 })
 test('T04 interior break in commission schedule changes both budget and capacity',()=>{
   const row=book.equity.find(x=>x.id==='BOLERO-DE')

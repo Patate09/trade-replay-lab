@@ -22,11 +22,13 @@ Open `card1/card.html` for a pre-replay decision card. `rehearse` walks a separa
 
 The offline demo is deliberately **BLOCK**. Its hypothetical target leaves €1.32 after modeled costs, yet an exit 5% below the stop loses €36.13 against a €35 budget. The two-outcome break-even rate of 91.12% excludes timed exits. It says nothing about the likelihood of success.
 
-Version **0.7.5** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
+Version **0.7.6** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
+
+The budget also checks market closes between stop and target. In a [fictional stepped schedule](docs/validation.md), moving the close from €100 to €100.01 turns +€1 into −€23.99 after a €25 fee. The card blocks a €10 loss budget. Regenerate older reports before a new decision.
 
 Cost checks, cards, coaching and baskets identify closed dates and times outside the local session. A blocked estimate remains visible for arithmetic checks. Every basket stress uses the shared capital ceiling and retains both cash and risk vetoes.
 
-A case may fit its own limits and still exceed the shared budget. The [journal](.agents/skills/trade-replay/references/JOURNAL.md) freezes both verdicts and the shortfalls at refusal. Missing historical group context stays unknown. A refusal never contributes to the balance.
+A case may fit its own limits and still exceed the shared budget. The [journal](.agents/skills/trade-replay/references/JOURNAL.md) freezes both verdicts and the shortfalls at refusal. Missing historical group context stays unknown. A refusal never contributes to the balance. Accepting the same opportunity and rule after a refusal requires an explicit `--replaces` with the initial refusal ID before observation. The journal and reviews show a cash deficit separately from any loss-budget overrun, even with no open positions.
 
 The [daily filter](.agents/skills/trade-replay/references/COVERAGE.md) separates historical declarations, exercises and unknown prices across the 24 selected sessions. The [portable replay](.agents/skills/trade-replay/references/FORMATS.md) keeps source vetoes separate from local checks. It can never grant paper eligibility.
 
@@ -117,7 +119,7 @@ python -B replay.py spot-demo --out comptant
 ```
 
 - **Review a proposed minimum** in `revue/review.html`. Raising it from USD 1 to 2 on both legs of a fictional round trip reduces the net from USD 8 to 6. The active schedule stays unchanged. Source dates come from the [local fee book](.agents/skills/trade-replay/references/FEES.md) dated 21 December 2026. They may be stale. Without an account profile, the review explicitly leaves FX untested. The [anonymous case format](.agents/skills/trade-replay/references/EXTENSIONS.md) also supports comparing two conversion charges in the account currency and checking exact spot quantities. For the 22 families with spot schedules, both the internal review on 20 January 2027 and the catalogue reminder on 21 March 2027 are visible. Neither date certifies a rate.
-- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema is now `trade-replay/11`. Rebuild older reports from their inputs.
+- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema is now `trade-replay/12`. Rebuild older reports from their inputs.
 - **Check the coverage of ten fictional companies** in `fiches/companies.html`. Each figure has a dated source or an explanation for its absence. Multiple listings, conflicting units and non-comparable periods are flagged. Both readers check the start and end dates of each period. No expansion is enabled.
 - **Inspect fractional cash spot** in `comptant/spot.html`. A fictional 1% fee on one unit leaves 0.99 units. A 0.1 step leaves 0.90 sellable and 0.09 still held. The page separates modeled charges, remaining inventory, cash, stop and gap, then compares passive savings for the same capital and horizon.
 

@@ -217,11 +217,13 @@ function components(c, price, q, side, limit = false) {
 }
 const amount=(...args)=>components(...args).total
 
-function breakEven(c,e,q,tick,buy,limit) {
+function breakEven(c,e,q,tick,buy,limit,after=null,before=null) {
   if(c.brackets?.length){
-    let lo=1
+    let lo=after===null?1:Math.round(after/tick)+1
+    const last=before===null?Infinity:Math.round(before/tick)-1
     for (const [through] of c.brackets) {
       let hi=Math.floor((through+1e-9)/(q*tick*(limit ? 1 : 1-executionDrag(c))))
+      hi=Math.min(hi,last)
       if (hi<lo) continue
       if (!Number.isSafeInteger(hi)) fail("Trop de pas de cotation.")
       if (amount(c,grid(hi*tick),q,-1,limit)>=buy-NET_EPSILON) {
@@ -234,6 +236,7 @@ function breakEven(c,e,q,tick,buy,limit) {
       }
       lo=hi+1
     }
+    if (before!==null) return null
     fail("Aucun seuil dans les tranches documentées.")
   }
   let a = 0, b = e
@@ -283,7 +286,7 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
   function lowest(sales,x,qty) {
     return Math.min(...sales.map(g=>credit(g,x,qty)))
   }
-  function worstSale(sales,qty,interval=true) {
+  function worstSale(sales,qty,interval=true,ceiling=t) {
     // All FX variants share the same commission boundaries in quote units.
     let price=s, proceeds=Infinity, rate
     function consider(x) {
@@ -302,16 +305,17 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
       consider(s*.95)
       if (tickGap===0) consider(tick)
       const guard=sales[0]
-      if (guard.brackets?.length) {
-        if (s/tick>2**52) fail("Pas de cotation trop fin pour contrôler les paliers.")
+      // A time close may fall anywhere above the stop and below the limit.
+      if (guard.brackets?.length>1) {
+        if (ceiling/tick>2**52) fail("Pas de cotation trop fin pour contrôler les paliers.")
         const step=qty*tick*(1-executionDrag(guard))
         for (let j=0;j<guard.brackets.length-1;j++){
           const boundary=(guard.brackets[j][0]+1e-9)/step
-          if (boundary>s/tick+2) break
+          if (boundary>ceiling/tick+2) break
           const k=Math.floor(boundary)
           for(let i=Math.max(1,k-1);i<=k+2;i++){
             const x=grid(i*tick)
-            if (x>tickGap && x<s) consider(x)
+            if (x>tickGap && x<ceiling) consider(x)
           }
         }
       }
@@ -330,9 +334,9 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
     const pct=buy ? g.commission_bps : g.sell_bps ?? g.commission_bps
     return nominal*pct*.0001+qty*(g.per_share_quote||0)<=g.minimum_quote
   }
-  function lowerRateCap(cap,pairs,interval=true) {
-    // A negative sale credit need not shrink as quantity falls. At a fixed price
-    // within both fee segments, loss is concave. Test both ends before pruning.
+  function jointCap(cap,pairs,interval=true) {
+    // FX and expiry bands can create holes in the set of allowable sizes.
+    // At a fixed price within both fee segments loss is concave.
     function search(lo,hi) {
       if (hi<lo) return 0
       for (const [entry,sale] of pairs) {
@@ -355,7 +359,8 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
     const sales=rates.map(rate=>rate===saleRate(sale)?sale:{...sale,exit_per_base:rate})
     const regular=sales.filter(g=>saleRate(g)>=g.per_base)
     const lower=sales.filter(g=>saleRate(g)<g.per_base).map(g=>[entry,g])
-    combined.push(...lower)
+    const pairs=c.brackets?.length>1 ? sales.map(g=>[entry,g]) : lower
+    combined.push(...pairs)
     function capacity(interval) {
       const ceiling = Math.min(cash,exposure)
       let lo = 0, hi = 1+Math.min(fill,Math.ceil(ceiling*c.per_base/e))
@@ -363,10 +368,11 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
         hi = Math.min(hi,1+Math.floor((c.brackets.at(-1)[0]+1e-9)/Math.max(t,e*(1+executionDrag(entry)))))
       while (lo+1<hi) {
         const mid = Math.floor((lo+hi)/2), debit = amount(entry,e,mid,1)
-        if (fits(debit,worstSale(regular,mid,interval).proceeds)) lo=mid
+        // Only exits at or below the stop give a monotone upper bound.
+        if (fits(debit,worstSale(regular,mid,interval,s).proceeds)) lo=mid
         else hi=mid
       }
-      return lowerRateCap(lo,lower,interval)
+      return jointCap(lo,interval?pairs:lower,interval)
     }
     const sizing={affordable_with_risk:capacity(true)}
     if (base) sizing.affordable_at_stop=capacity(false)
@@ -376,17 +382,21 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
       return {...sizing,priced:false,blocks:['stress_unpriced'],entry_cost:null,guard_loss:null,
               cash_required:null,exit_debit:null,budget_exit_per_base:null}
     const buy=amount(entry,e,q,1),worst=worstSale(sales,q)
-    const stop=Math.max(0,buy-lowest(sales,s,q)),gap=Math.max(0,buy-worst.proceeds)
+    const stop=Math.max(0,buy-lowest(sales,s,q)),loss=Math.max(0,buy-worst.proceeds)
+    const expiry=worst.price>s
+    const gap=expiry ? Math.max(0,buy-worstSale(sales,q,true,s).proceeds) : loss
     const debit=Math.max(0,-worst.proceeds)
     const row={...sizing,priced:true,entry_cost:money(buy),target_net:money(amount(sale,t,q,-1,true)-buy),
       stop_net:money(amount(sale,s,q,-1)-buy),gap_5_net:money(amount(sale,s*.95,q,-1)-buy),
       gap_5_tick_net:money(credit(sale,tickGap,q)-buy),
       stop_loss:money(stop),gap_5_loss:money(Math.max(0,buy-Math.min(lowest(sales,tickGap,q),lowest(sales,s*.95,q)))),
-      guard_price:grid(worst.price),guard_loss:money(gap),budget_exit_per_base:worst.rate,
+      gap_guard_loss:money(gap),guard_exit:expiry?'time':worst.price===s?'stop':'gap',
+      guard_price:grid(worst.price),guard_loss:money(loss),budget_exit_per_base:worst.rate,
       cash_required:money(buy+debit),exit_debit:excess(debit,0),
       cash_shortfall:excess(buy+debit,cash,cashScale),exposure_overshoot:excess(buy,exposure),
       stop_overshoot:excess(stop,risk,buy),daily_stop_overshoot:excess(stop,daily,dailyScale(buy)),
-      gap_overshoot:excess(gap,risk,buy),daily_gap_overshoot:excess(gap,daily,dailyScale(buy)),blocks:[]}
+      gap_overshoot:excess(gap,risk,buy),daily_gap_overshoot:excess(gap,daily,dailyScale(buy)),
+      guard_overshoot:excess(loss,risk,buy),daily_guard_overshoot:excess(loss,daily,dailyScale(buy)),blocks:[]}
     if (row.cash_shortfall) row.blocks.push('cash')
     if (row.exposure_overshoot) row.blocks.push('exposure')
     if (base && q>fill) row.blocks.push('liquidity')
@@ -394,6 +404,8 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
     if (row.daily_stop_overshoot) row.blocks.push('daily_budget')
     if (row.gap_overshoot) row.blocks.push('gap_budget')
     if (row.daily_gap_overshoot) row.blocks.push('daily_gap_budget')
+    if (expiry && row.guard_overshoot) row.blocks.push('time_budget')
+    if (expiry && row.daily_guard_overshoot) row.blocks.push('daily_time_budget')
     if (base && gain<=NET_EPSILON) row.blocks.push('costs_exceed_target')
     return row
   }
@@ -411,7 +423,7 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
     cap=Math.min(cap,row.affordable_with_risk)
     if (row.blocks.length) blocks.add(row.priced?'stress_budget':'stress_unpriced')
   }
-  return {...base,risk_budget:risk,daily_available:money(daily),affordable_under_stress:lowerRateCap(cap,combined),
+  return {...base,risk_budget:risk,daily_available:money(daily),affordable_under_stress:jointCap(cap,combined),
     budget_stress:matrix,base_blocks:base.blocks,blocks:[...blocks]}
 }
 
@@ -432,16 +444,22 @@ export function pricePlan(c, prices, q, tick, limits) {
   const tooLarge = c.brackets?.length && e*q*(1+executionDrag(slip))>c.brackets.at(-1)[0]+1e-9
   const worseDebit = tooLarge ? null : amount(slip,e,q,1)
   const worseCredit = c.base===c.quote ? null : amount(fx,t,q,-1,true)
+  const marketBE=breakEven(c,e,q,tick,buy,false)
+  const budget=limits===undefined?{}:budgetCheck(c,prices,q,profit,limits,tickGap,tick)
+  if (budget.guard_exit==='time' && budget.guard_price>marketBE &&
+      amount(c,budget.guard_price,q,-1)-buy < -NET_EPSILON) {
+    budget.break_even_after_time=breakEven(c,e,q,tick,buy,false,budget.guard_price,t)
+  }
   return {quantity: q, entry_cost: money(buy), target_net: money(profit), stop_net: money(stop),
     gross_target: money(gross), target_friction: money(gross-profit),
-    target_fees,break_even_limit:breakEven(c,e,q,tick,buy,true),break_even_market:breakEven(c,e,q,tick,buy,false),
+    target_fees,break_even_limit:breakEven(c,e,q,tick,buy,true),break_even_market:marketBE,
     gap_1_net: money(amount(c,s*.99,q,-1)-buy), gap_5_net: money(gap), gap_10_net: money(amount(c,s*.9,q,-1)-buy),
     gap_5_price:Number((s*.95).toFixed(10)),gap_5_tick_price:tickGap, gap_5_tick_net:money((tickGap>0 ? amount(c,tickGap,q,-1) : 0)-buy),
     break_even_win_rate:winRate(profit,-stop),gap_break_even_win_rate:winRate(profit,-gap),
     target_fx_stress_net:worseCredit===null ? null : money(worseCredit-buy),
     target_slip_stress_net:worseDebit===null ? null : money(last.total-worseDebit),
     target_combined_stress_net:worseCredit===null || worseDebit===null ? null : money(worseCredit-worseDebit),
-    ...(limits === undefined ? {} : budgetCheck(c,prices,q,profit,limits,tickGap,tick))}
+    ...budget}
 }
 
 function contactEdges(s,t,tick) {
@@ -634,7 +652,7 @@ export function replay(tape, settings = {}) {
   const mode=!source ? 'standalone' : changed ? 'variant' : 'unverified'
   const note=mode==='variant' ? 'Variante locale. ' : !source ? 'Aucune décision source. ' :
     'Identité avec le scénario initial non vérifiable. '
-  return {schema:"trade-scenario/5", paper_only:true, symbol:x.symbol, date:x.date, at:x.at, until:x.until,
+  return {schema:"trade-scenario/6", paper_only:true, symbol:x.symbol, date:x.date, at:x.at, until:x.until,
     state:blocks.length?'BLOCK':'REVIEW',scope:'portable_only',mode,eligible:false,full_verdict_available:false,
     notice:note+'Verdict incomplet. Les blocages connus restent actifs. Aucune admissibilité sur papier.',
     blocks,local_blocks:[...local],source_blocks:sourceBlocks,budget_checked:settings.limits!==undefined,

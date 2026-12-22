@@ -17,6 +17,16 @@ def signed(x):
     return ("+" if x > 0 else "") + fmt(x, 8 if 0 < abs(x) < .01 else 2)
 
 
+def recovery_notice(plan, quote):
+    if "break_even_after_time" not in plan:
+        return ""
+    price = plan["break_even_after_time"]
+    if price is None:
+        return "Après ce palier, aucun pas avant la cible ne couvre les frais au change déclaré."
+    value = fmt(price, 8).rstrip("0").rstrip(",")
+    return f"Après ce palier, les frais sont de nouveau couverts à {value} {quote} au change déclaré."
+
+
 def headline(state, plan, blocks, base, projection=None):
     """Keep the original veto visible even when the target is positive."""
     from engine import REASONS
@@ -26,6 +36,10 @@ def headline(state, plan, blocks, base, projection=None):
 
     if plan.get("session", {}).get("reason"):
         detail = plan["session"]["notice"]
+    elif "time_budget" in blocks:
+        detail = "la perte à l’échéance dépasse le budget de " + amount(plan["guard_overshoot"])
+    elif "daily_time_budget" in blocks:
+        detail = "la perte à l’échéance dépasse le solde de la journée de " + amount(plan["daily_guard_overshoot"])
     elif "gap_budget" in blocks:
         detail = "le risque de gap dépasse le budget de " + amount(plan["gap_overshoot"])
     elif "daily_gap_budget" in blocks:
@@ -158,6 +172,7 @@ def risk_panel(plan, costs):
         "fx": "Change", "entry_slip_fx": "Entrée et change",
         "round_trip_slip_fx": "Aller-retour et change",
     }
+    exits = {"time": "à l’échéance", "stop": "au stop", "gap": "sous le stop"}
     scenarios = ""
     for key, row in [("base", plan), *plan["budget_stress"].items()]:
         scenarios += f"<tr><td>{names[key]}</td>"
@@ -168,14 +183,15 @@ def risk_panel(plan, costs):
             f"{item} {excess(row[field])}" for item, field in (
                 ("trésorerie", "cash_shortfall"), ("exposition", "exposure_overshoot"),
                 ("stop par position", "stop_overshoot"), ("stop du jour", "daily_stop_overshoot"),
-                ("perte par position", "gap_overshoot"), ("perte du jour", "daily_gap_overshoot"),
+                ("perte par position", "guard_overshoot"), ("perte du jour", "daily_guard_overshoot"),
             ) if row[field]
         ]
         details = '<br>'.join(overruns) if overruns else "aucun"
         scenarios += (
             f"<td>{fmt(row['entry_cost'], 6)}<br>{fmt(row['cash_required'], 6)}<br>{amount(row['stop_net'])}</td>"
             f"<td>{amount(row['target_net'])}<br>{amount(row['gap_5_net'])}</td>"
-            f"<td>{fmt(row['guard_loss'], 6)}<br>à {price(row['guard_price'])} {esc(costs['quote'])}"
+            f"<td>{fmt(row['guard_loss'], 6)} {exits[row['guard_exit']]}"
+            f"<br>à {price(row['guard_price'])} {esc(costs['quote'])}"
             f"<br>change {price(row['budget_exit_per_base'])}</td>"
             f"<td>{details}</td></tr>"
         )
@@ -200,9 +216,12 @@ def risk_panel(plan, costs):
 <table><thead><tr><th>Exécution supposée</th><th>Résultat net</th></tr></thead><tbody>{rows}</tbody></table>
 <p>Prix continu à 5 % sous le stop, {price(plan['gap_5_price'])} {esc(costs['quote'])}.
 {tick_info} La perte retenue pour le budget est de <b>{fmt(plan["guard_loss"], 6)} {unit}</b>
-au prix de {guard_price} {esc(costs['quote'])}. Dépassement par position <b>{excess(plan["gap_overshoot"])}</b>.
-Dépassement pour la journée <b>{excess(plan["daily_gap_overshoot"])}</b>.</p>
-<small>Contrôle du stop jusqu’au pas inférieur de l’écart de 5 %, paliers de courtage inclus,
+{exits[plan["guard_exit"]]} au prix de {guard_price} {esc(costs['quote'])}.
+Dépassement par position <b>{excess(plan["guard_overshoot"])}</b>.
+Dépassement pour la journée <b>{excess(plan["daily_guard_overshoot"])}</b>.
+{esc(recovery_notice(plan, costs['quote']))}</p>
+<small>Du gap de 5 % arrondi au pas inférieur jusqu’au dernier pas avant la cible, le contrôle
+inclut les paliers de courtage et les sorties à échéance entre le stop et la cible,
 sans compter sur un gain de change. Le budget retient le plus faible crédit net aux taux constant,
 déclaré et, pour les chocs de change, majoré de 0,25 %. Taux retenu pour la perte de référence
 {price(plan['budget_exit_per_base'])} {esc(costs['quote'])} pour 1 {unit}.

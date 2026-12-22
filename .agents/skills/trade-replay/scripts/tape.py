@@ -10,7 +10,8 @@ from common import Problem, clock, digest
 PUBLIC_BLOCKS = {
     "cash": "funding_limit", "capital": "funding_limit", "exposure": "funding_limit",
     "stop_budget": "loss_limit", "daily_budget": "loss_limit", "gap_budget": "loss_limit",
-    "daily_gap_budget": "loss_limit", "stress_budget": "stress_budget",
+    "daily_gap_budget": "loss_limit", "time_budget": "loss_limit", "daily_time_budget": "loss_limit",
+    "stress_budget": "stress_budget",
     "stress_unpriced": "stress_unpriced", "liquidity": "liquidity",
     "costs_exceed_target": "costs_exceed_target", "entry_volume": "entry_volume",
     "negative_net": "negative_net", "halt": "halt",

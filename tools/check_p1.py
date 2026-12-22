@@ -79,7 +79,7 @@ def exhaustive_sizes(samples=2000):
         s = rng.randrange(1, e)
         entry, stop, target = (D(k)/10 for k in (e, s, e+600))
         levels = tuple(map(float, (entry, stop, target)))
-        prices = [D(k)/10 for k in range(s*95//100, s+1)] + [stop*D(".95")]
+        gap_prices = [D(k)/10 for k in range(s*95//100, s+1)] + [stop*D(".95")]
         c = Costs("EUR", "USD", rng.choice([1, 1.12]), 0, 0, rng.choice([0, 35, 100]),
                   rng.choice([0, .05]), rng.choice([0, 15]), rng.choice([0, 3]),
                   fixed_quote=rng.choice([0, 3]), exit_per_base=rng.choice([.08, .3, .7, .95, 1, 1.13]))
@@ -89,6 +89,12 @@ def exhaustive_sizes(samples=2000):
         else:
             c = replace(c, minimum_quote=rng.choice([1, 5, 15, 20]), commission_bps=20,
                         per_share_quote=rng.choice([0, .1]), maximum_bps=rng.choice([0, 0, 100]))
+        # Exhaust the ticks up through the last possible fee jump for each
+        # size. Beyond it credits increase. 0.99 is below all fill factors here.
+        grids = {}
+        for q in range(1, 17):
+            end = min(e + 600, int(10 * boundary * 1.1 / (.99 * q)) + 2) if c.brackets else s + 1
+            grids[q] = gap_prices + [D(k) / 10 for k in range(s + 1, end)]
         cap = rng.randrange(8, 151)
         limits = Limits(cap, 0, 130, rng.randrange(10, 140), 125, 1, 5, 16)
         p = limits.check(levels, c, .1)
@@ -99,7 +105,7 @@ def exhaustive_sizes(samples=2000):
             sizes = set()
             for q in range(1, 17):
                 debit = net_flow(c, q, True, buy, first)(entry)
-                credit = min(min(map(net_flow(c, q, False, sell, r), prices)) for r in rates)
+                credit = min(min(map(net_flow(c, q, False, sell, r), grids[q])) for r in rates)
                 loss = debit - credit
                 if max(debit, loss) <= cap and debit <= 130 and loss <= min(limits.risk, 120):
                     sizes.add(q)
@@ -124,6 +130,7 @@ def check():
         entry, stop, target = map(dec, levels)
         continuous = stop * D("0.95")
         prices = [D(k) / scale for k in grid] + [continuous]
+        gap_prices = [x for x in prices if x <= stop]
         cash = max(0, dec(limits.cash) - dec(limits.reserve))
         risk = dec(limits.risk)
         daily = max(0, dec(limits.daily_remaining) - dec(limits.committed_risk))
@@ -152,6 +159,8 @@ def check():
                     continue
                 actual = net_flow(c, q, False, sell_shift, last)
                 at_stop = max(0, debit - min(fn(stop) for fn in guards))
+                gap_loss = max(0, debit - min(min(map(fn, gap_prices)) for fn in guards))
+                prices_checked += len(gap_prices)*len(guards)
                 checks = {
                     "entry_cost": debit, "stop_net": actual(stop) - debit,
                     "target_net": net_flow(c, q, False, sell_shift, last, limit=True)(target) - debit,
@@ -160,7 +169,9 @@ def check():
                     "cash_required": required, "exit_debit": max(0, -credit),
                     "cash_shortfall": max(0, required - cash),
                     "exposure_overshoot": max(0, debit - dec(limits.max_investment)),
-                    "gap_overshoot": max(0, loss - risk), "daily_gap_overshoot": max(0, loss - daily),
+                    "gap_guard_loss": gap_loss,
+                    "gap_overshoot": max(0, gap_loss - risk), "daily_gap_overshoot": max(0, gap_loss - daily),
+                    "guard_overshoot": max(0, loss - risk), "daily_guard_overshoot": max(0, loss - daily),
                     "stop_overshoot": max(0, at_stop - risk), "daily_stop_overshoot": max(0, at_stop - daily),
                 }
                 for field, measured in checks.items():

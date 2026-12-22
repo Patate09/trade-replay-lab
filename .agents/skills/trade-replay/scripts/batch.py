@@ -30,7 +30,7 @@ from market import OriginConflict, csv_origin, grouped, selected_window
 STRESS_NAMES = ("entry_slip", "round_trip_slip", "fx", "entry_slip_fx", "round_trip_slip_fx")
 BUDGET_FIELDS = (
     "priced", "entry_cost", "exit_debit", "cash_required", "stop_loss", "gap_5_loss", "guard_price",
-    "guard_loss", "cash_shortfall",
+    "gap_guard_loss", "guard_exit", "guard_loss", "guard_overshoot", "daily_guard_overshoot", "cash_shortfall",
     "exposure_overshoot", "stop_overshoot", "daily_stop_overshoot", "gap_overshoot", "daily_gap_overshoot",
     "budget_exit_per_base", "affordable_with_risk",
 )
@@ -89,6 +89,8 @@ COLUMNS = [
     "savings_interest",
     "savings_net_interest",
     "break_even",
+    "break_even_market",
+    "break_even_after_time",
     "paths",
     "positive_net",
     "mean_net",
@@ -208,6 +210,8 @@ def compact(doc, profile):
         "savings_interest": (plan["passive"]["savings"] or {}).get("interest"),
         "savings_net_interest": (plan["passive"]["savings"] or {}).get("net_interest"),
         "break_even": plan["break_even_limit"],
+        "break_even_market": plan["break_even_market"],
+        "break_even_after_time": plan.get("break_even_after_time"),
         "paths": sim["n"],
         "positive_net": sim["positive_net"],
         "mean_net": sim["mean_net"],

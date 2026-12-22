@@ -15,7 +15,8 @@ def aggregate(matrix, limits, capital=None):
                 "cash_limit": cash, "cash_shortfall": None, "daily_overshoot": None,
                 "exit_debit": None, "blocks": ["stress_unpriced"]}
     values = {k: fsum(line[k] for line in matrix)
-              for k in ("entry_cost", "exit_debit", "cash_required", "stop_loss", "gap_5_loss", "guard_loss")}
+              for k in ("entry_cost", "exit_debit", "cash_required", "stop_loss", "gap_5_loss",
+                        "gap_guard_loss", "guard_loss")}
     def daily_overrun(loss):
         return daily_risk(limits.daily_remaining, limits.committed_risk, 0,
                           loss, values["cash_required"])["daily_overshoot"]

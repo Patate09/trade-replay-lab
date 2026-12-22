@@ -62,7 +62,7 @@ def scenarios():
                             sell_bps=rng.choice([0, None, 20]))
         limits = Limits(1e6, 240, 2e5, rng.choice([5, 10, 25, 100, 150, 500, 5000]), rng.choice([60, 160, 1e4]),
                         quantity, rng.choice([0, 10, 20]), rng.choice([None, 50, quantity, 0]))
-        yield Costs.from_dict(asdict(costs), "USD"), levels, tick, limits, range(s * 95 // 100, s + 1), scale
+        yield Costs.from_dict(asdict(costs), "USD"), levels, tick, limits, range(s * 95 // 100, t), scale
 
 
 def compare(actual, expected, context):
@@ -86,7 +86,16 @@ def budgets():
         debit = costs.amount(levels[0], q, True)
         prices = [k / scale for k in grid] + [levels[1] * .95]
         ticks += len(grid)
-        credit = min(guard.amount(x, q, False) if x else 0 for x in prices for guard in guards)
+        credit, at = min((guard.amount(x, q, False) if x else 0, x) for x in prices for guard in guards)
+        compare(at, plan["guard_price"], ("worst exit", i))
+        role = "time" if at > levels[1] else "gap" if at < levels[1] else "stop"
+        compare(role, plan["guard_exit"], ("exit type", i))
+        recovers = (role == "time" and at > plan["break_even_market"]
+                    and costs.amount(at, q, False) < debit - 1e-10)
+        compare(recovers, "break_even_after_time" in plan, ("recovery present", i))
+        if recovers:
+            next_tick = next((x for x in prices if x > at and costs.amount(x, q, False) >= debit - 1e-10), None)
+            compare(next_tick, plan["break_even_after_time"], ("recovery", i))
         compare(debit + max(0, -credit), plan["cash_required"], ("cash", i))
         compare(debit - credit, plan["guard_loss"], ("interval", i))
         for field, limit in (("break_even_limit", True), ("break_even_market", False)):

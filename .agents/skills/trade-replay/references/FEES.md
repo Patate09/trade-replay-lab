@@ -2,9 +2,9 @@
 
 **Does a profitable gross move survive the round trip?** Test with your tariff before running a simulation. All amounts are estimates. Check the original source for the account entity, plan, instrument, exchange, routing, eligibility, turnover, taxes and date. The fixed catalogue carries an inherited consultation date of 21 December 2026. A current web page can differ from this snapshot.
 
-### Dates and source limits in 0.7.5
+### Dates and source limits in 0.7.6
 
-The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3 and 0.7.4 on 21 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. Rereading a saved report does not extend its review window.
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4 and 0.7.5 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
 
 Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
 

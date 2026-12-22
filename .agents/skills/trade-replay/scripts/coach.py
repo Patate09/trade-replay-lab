@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from card import LABELS, Missing, NAMES, assemble, from_plan, make_card, price, quote_price, reference, threshold
-from card import cash_notice, fill_notice, precise, refusal_notice, stress_excess, subcent
+from card import cash_notice, fill_notice, precise, refusal_notice, stress_excess, subcent, time_notice
 from common import PrivateDestination, Problem, RELEASE, clock, minutes
 from funding import envelope
 from history_check import evidence_notice
@@ -63,6 +63,8 @@ def explain(card):
                   f"Seuil binaire cible / stop {threshold(p['break_even_win_rate'])} "
                   f"= perte ÷ (gain + perte). Avec le gap {threshold(p['gap_break_even_win_rate'])}. "
                   "Ces seuils ne prédisent aucune fréquence. Une perte supérieure reste possible."])
+    if notice := time_notice(card):
+        lines.append(notice)
     foreign = c["base"] != c["quote"]
     stress = p["target_combined_stress_net"] if foreign else p["target_slip_stress_net"]
     fx = " et taux de sortie multiplié par 1,0025" if foreign else ""
@@ -87,6 +89,8 @@ def explain(card):
     if state == "PAPER":
         lines.append(f"Aucune inscription. Confirmation explicite requise pour {card['id']}.")
     options = ["Examiner les motifs du blocage.", "Classer l’idée comme écartée sur demande."] if state == "BLOCK" else []
+    if "revision_required" in card["blocks"]:
+        options = ["Conserver le refus initial.", "Examiner une révision explicite avant tout suivi."]
     if state == "BLOCK" and "id" not in card:
         options[1] = "Refaire un calcul de recherche avec des hypothèses documentées."
     return reply(state, "\n".join(lines), options, blocks=card["blocks"], cautions=card["cautions"],
@@ -156,6 +160,9 @@ def followup(a):
         return "inconnu" if value is None else "oui" if value else "non"
 
     day = record["session_balance"]
+    cash = (f"Liquidités disponibles {precise(day['available_cash'])} {base}. "
+            f"Manque de trésorerie après pertes {precise(day['realized_cash_shortfall'])} {base}, "
+            f"avec réservations {precise(day['cash_shortfall'])} {base}.")
 
     return result("CLOSED", f"{STATUS[x['cause']]} à {quote_price(x['price'])} {p['costs']['quote']}, "
                  f"bougie de {x['bar_start']} à {x['bar_end']} le {p['date']} {p['timezone']}. "
@@ -170,7 +177,7 @@ def followup(a):
                  f"sur {precise(day['daily_limit'])} {base} après engagements externes. "
                  f"Dépassement réalisé {precise(day['realized_overshoot'])} {base}. "
                  f"Risque encore réservé {precise(day['held_loss'])} {base}. "
-                 f"Dépassement avec réservations {precise(day['daily_overshoot'])} {base}.\n"
+                 f"Dépassement avec réservations {precise(day['daily_overshoot'])} {base}. {cash}\n"
                  f"Change retenu pour la sortie · {price(rate['per_base'])} {p['costs']['quote']} par {base}, "
                  f"{kind} du {rate['as_of']} · {rate['source']}. Profil initial · "
                  + basis_notice(p["sizing"]))

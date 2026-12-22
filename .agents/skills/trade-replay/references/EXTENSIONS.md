@@ -1,6 +1,6 @@
 # Quatre contrôles facultatifs sur papier
 
-Version 0.7.5. Tous les exemples sont fictifs et reproductibles sur place. Les sources web sont des références à lire comme du texte. Ces commandes ne consultent aucun site. Garder les fichiers privés. Utiliser uniquement des entrées anonymes dont l’usage local est autorisé. Une déclaration dans un fichier ne vérifie ni sa licence ni son authenticité.
+Version 0.7.6. Tous les exemples sont fictifs et reproductibles sur place. Les sources web sont des références à lire comme du texte. Ces commandes ne consultent aucun site. Garder les fichiers privés. Utiliser uniquement des entrées anonymes dont l’usage local est autorisé. Une déclaration dans un fichier ne vérifie ni sa licence ni son authenticité.
 
 Depuis le dossier du skill, exécuter une seule commande au besoin. Dans le dépôt complet, remplacer `scripts/run.py` par `replay.py`. Sans `--out`, le résultat JSON part uniquement vers la sortie standard. Choisir un dossier neuf, privé, hors synchronisation. Les chemins réseau explicites et plusieurs noms courants de dossiers synchronisés sont refusés avant écriture. Cette détection est partielle. Les pages HTML sont statiques, sans scripts ni ressources distantes.
 
@@ -97,7 +97,7 @@ python -B scripts/run.py demo --event-calendar annonces.json --out lecture
 - Les révisions connues commencent à 1 et se suivent sans trou. Conserver le même identifiant et la même nature. Une nouvelle ligne atteste chaque changement. `scheduled` demande une heure prévue. `cancelled` conserve l’historique. Seul `published` porte une heure de publication effective.
 - Le calcul compare les instants en UTC. Une publication ou collecte postérieure à la coupe n’apparaît ni dans le contenu ni dans les totaux. Une échéance dépassée sans publication vérifiée est `unconfirmed`. Une source absente ou sans ligne admissible donne `unknown`. La couverture visible reste `partial`.
 - Dans la démo, à 10 h 15 à New York le 3 mars 2025, la publication décalée de 16 h 30 à 17 h à Bruxelles est seulement prévue. L’heure de publication réelle fictive de 17 h 02 reste invisible tant que la collecte de 17 h 03 n’a pas eu lieu.
-- Le rapport `trade-replay/11` fige les révisions visibles dans `evidence.calendar`. Une suspension publiée le jour même et collectée au plus tard à la coupe bloque le cas. Le [flux CSV](EVIDENCE.md) applique la même limite temporelle. Une collecte absente en CSV laisse la publication sans confirmation. Un événement attendu pendant l’horizon, déjà publié le jour même ou non confirmé entraîne une relecture. Le mode fictif reste signalé. L’absence de flux d’actualités demeure indépendante. Le résumé expurgé ne contient aucune révision.
+- Le rapport `trade-replay/12` fige les révisions visibles dans `evidence.calendar`. Une suspension publiée le jour même et collectée au plus tard à la coupe bloque le cas. Le [flux CSV](EVIDENCE.md) applique la même limite temporelle. Une collecte absente en CSV laisse la publication sans confirmation. Un événement attendu pendant l’horizon, déjà publié le jour même ou non confirmé entraîne une relecture. Le mode fictif reste signalé. L’absence de flux d’actualités demeure indépendante. Le résumé expurgé ne contient aucune révision.
 
 ## 31. Lire une à dix fiches d’entreprise
 

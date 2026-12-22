@@ -16,7 +16,7 @@ def redact(source, out):
     plan = doc["sizing"]
     target = plan["target_net"]
     breached = {"cash", "exposure", "stop_budget", "daily_budget", "gap_budget",
-                "daily_gap_budget", "stress_budget", "liquidity"}.intersection(plan["blocks"])
+                "daily_gap_budget", "time_budget", "daily_time_budget", "stress_budget", "liquidity"}.intersection(plan["blocks"])
     result = {
         "schema": "trade-summary/1", "version": RELEASE, "paper_only": True,
         "synthetic": doc["synthetic"], "state": doc["state"],

@@ -86,20 +86,34 @@ def breakdown(totals, field, title):
 
 
 def daily_limits(t, base):
-    fields = ("daily_limit", "realized_loss", "realized_overshoot", "held_loss", "daily_overshoot")
-    rows = []
-    for day, values in t["dates"].items():
-        risk = values["daily_risk"] or {}
-        rows.append([text(day), *(precise(risk.get(k)) for k in fields)])
-    data = table("Séance|Budget après engagements|Pertes réalisées|Dépassement réalisé|Risque réservé|"
-                 "Dépassement avec réservations", rows)
+    days = [(day, v["daily_risk"] or {}) for day, v in t["dates"].items()]
+
+    def rows(*fields):
+        return ([text(day), *(precise(risk.get(k)) for k in fields)] for day, risk in days)
+
+    risk = table("Séance|Budget après engagements|Pertes réalisées|Dépassement réalisé|Risque réservé|"
+                 "Dépassement avec réservations",
+                 rows("daily_limit", "realized_loss", "realized_overshoot", "held_loss", "daily_overshoot"))
+    cash = table("Séance|Liquidités initiales|Perte antérieure rapprochée|Liquidités réservées|"
+                 "Manque après pertes|Manque avec réservations|Disponible",
+                 rows("cash_limit", "prior_loss", "held_cash", "realized_cash_shortfall",
+                      "cash_shortfall", "available_cash"))
+    deficits = [(r["realized_cash_shortfall"], day) for day, r in days if r.get("realized_cash_shortfall")]
+    alert = ""
+    if deficits:
+        amount, day = max(deficits)
+        alert = (f'<p class="loss">Manque de trésorerie après pertes sur {len(deficits)} séance(s). '
+                 f'Le plus élevé atteint {precise(amount)} {text(base)} le {text(day)}.</p>')
     scope = " sur les seules séances vérifiables" if t["daily_unknown"] else ""
     return (f"<p>Dépassements réalisés du budget journalier{scope} · {t['daily_overrun_count']} séance(s) "
             f"pour {precise(t['daily_overrun_amount'])} {text(base)}. "
             f"Séances avec clôture et budget indéterminé · {len(t['daily_unknown'])}.</p>"
-            "<small>Les pertes se cumulent sans déduire les gains. Les engagements externes réduisent "
+            f"{alert}<small>Les pertes se cumulent sans déduire les gains. Les engagements externes réduisent "
             "le budget une seule fois. Ne pas additionner les dépassements des lignes et de la journée."
-            "</small><details><summary>Risque par séance de clôture</summary>" + data + "</details>")
+            " Le manque de trésorerie est calculé avant de ramener le disponible à zéro. "
+            "Les pertes antérieures rapprochées affectent les liquidités du jour de rapprochement une seule fois."
+            "</small><details><summary>Risque par séance de clôture</summary>" + risk + "</details>"
+            "<details><summary>Trésorerie par séance de clôture</summary>" + cash + "</details>")
 
 
 def performance(base, t):

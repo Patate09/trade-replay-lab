@@ -12,11 +12,11 @@ from history_check import method_evidence
 from market import Market
 from funding import envelope, funding
 from reconcile import line
-from report import basis_panel, fmt, headline, signed
+from report import basis_panel, fmt, headline, recovery_notice, signed
 
 LEVELS = ("entry", "stop", "target")
 OPTIONS = ("symbol", *LEVELS, "qty", "date", "at", "until")
-NAMES = {"target": "Cible limite", "stop": "Stop", "gap": "Gap de 5 %"}
+NAMES = {"target": "Cible limite", "stop": "Stop", "gap": "Gap de 5 %", "time": "Échéance au palier"}
 LABELS = {"commission": "Courtage", "tax": "Taxes", "fx": "Change",
           "spread": "Écart achat-vente", "slippage": "Glissement"}
 
@@ -39,6 +39,10 @@ def request(a):
         fields = ("symbol", "date", "at", "until", "timezone", "state", "levels", "costs", "sizing",
                   "funding", "id", "blocks", "cautions", "synthetic", "provenance", "method_evidence")
         data = {k: doc[k] for k in fields}
+        if a.journal:
+            from journal import opportunity_keys
+
+            data["_opportunity"] = opportunity_keys(doc)
         if data["state"] == "PAPER":
             issue = freshness(doc)
             if issue:
@@ -122,13 +126,17 @@ def assemble(data, journal=None):
     if journal:
         from journal import preview
 
-        projection = preview(journal, data)
+        projection = preview(journal, data, data.pop("_opportunity", None))
         data["blocks"] = list(dict.fromkeys(data["blocks"] + projection["blocks"]))
         if data["blocks"]:
             data["state"] = "BLOCK"
     verdict = headline(data["state"], plan, data["blocks"], costs.base, projection if journal else None)
     lines = {k: line(costs, levels["entry"], x, caps["quantity"], k)
              for k, x in (("target", levels["target"]), ("stop", levels["stop"]), ("gap", levels["stop"] * .95))}
+    if plan["guard_exit"] == "time":
+        # Like the other rows this uses the declared conversion. The reserve
+        # can use a different FX assumption and is explained separately.
+        lines["time"] = line(costs, levels["entry"], plan["guard_price"], caps["quantity"], "time")
     card = {
         "verdict": verdict, "state": data["state"], "paper_only": True, "schema": "trade-card/1",
         "version": RELEASE, **data, "lines": lines, "projection": projection,
@@ -163,7 +171,26 @@ def precise(value):
 
 
 def stress_excess(p):
-    return max((x["gap_overshoot"] for x in p["budget_stress"].values() if x["priced"]), default=0)
+    return max((x["guard_overshoot"] for x in p["budget_stress"].values() if x["priced"]), default=0)
+
+
+def time_notice(card):
+    """Show the binding close and conversion even if only a stress reaches the band."""
+    p, c = card["sizing"], card["costs"]
+    base, quote = c["base"], c["quote"]
+    parts = []
+    for label, rows in (("Référence", [p]), ("Sous chocs", p["budget_stress"].values())):
+        worst = max((x for x in rows if x.get("guard_exit") == "time"),
+                    key=lambda x: x["guard_loss"], default=None)
+        if worst:
+            parts.append(f"{label} à l’échéance · perte de {precise(worst['guard_loss'])} {base} "
+                         f"à {price(worst['guard_price'])} {quote} "
+                         f"au taux de {price(worst['budget_exit_per_base'])} {quote} par {base}.")
+    if parts:
+        parts.append("Un saut de courtage peut entraîner une perte au-dessus du premier point mort.")
+    if notice := recovery_notice(p, quote):
+        parts.append(notice)
+    return " ".join(parts)
 
 
 def refusal_notice(row):
@@ -223,6 +250,11 @@ def cash_notice(card):
         text += f" Manque de liquidités · {precise(short)} {base}."
     if card["includes_journal"]:
         day = card["projection"]
+        if day.get("required_replacement"):
+            text += f" Refus initial à identifier pour une révision avant toute observation · {day['required_replacement']}."
+        if day.get("realized_cash_shortfall"):
+            text += (f" Manque de trésorerie déjà réalisé · {precise(day['realized_cash_shortfall'])} {base} "
+                     "avant réservations.")
         if day.get("locked_count"):
             text += (f" Issues indéterminées · {day['locked_count']}. Déjà retenus dans le calcul, "
                      f"{precise(day['locked_cash'])} {base} de liquidités et {precise(day['locked_loss'])} {base} de risque.")
@@ -257,7 +289,7 @@ def detail_rows(lines):
     headings = [("nominal", "Nominal"), *LABELS.items(), ("total", "Débit ou crédit")]
     head = "".join(f"<th>{label}</th>" for _, label in headings)
     parts = []
-    for key, leg in (("target", "entry"), *((k, "exit") for k in NAMES)):
+    for key, leg in (("target", "entry"), *((k, "exit") for k in lines)):
         title = "Entrée" if leg == "entry" else NAMES[key]
         cells = "".join(f'<td data-label="{label}">{fmt(lines[key][leg][k], 6)}</td>' for k, label in headings)
         parts.append(f"<tr><th>{title}</th>{cells}</tr>")
@@ -307,7 +339,7 @@ Change entrée / sortie · {price(c['per_base'])} / {price(c['exit_per_base'] or
 Le stop peut être franchi de plus de 5 %.</p>
 <div class="pair"><section><h2>Budget de perte</h2>
 <p>Risque de référence <b>{fmt(p['guard_loss'])}</b> pour {fmt(f['risk_budget'])} {currency} autorisés.
-Avec chocs <b>{fmt(f['held_loss'])} {currency}</b>{warning} · {ratio}.</p>
+Avec chocs <b>{fmt(f['held_loss'])} {currency}</b>{warning} · {ratio}. {esc(time_notice(card))}</p>
 <p>Glissement d’entrée +25 pb{fx} · net cible <b>{signed(stress) if stress is not None else 'inconnu'} {currency}</b>.</p></section>
 <section><h2>{label} · projection seule</h2><p>{esc(cash_notice(card))}
 Après réserve initiale {fmt(f['cash_after_reserve'])}. Plafond du jour {fmt(f["daily_remaining"])}, déjà imputé hors journal {fmt(f["committed_risk"])}.</p>

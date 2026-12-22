@@ -2,6 +2,19 @@
 
 Use a fresh output directory for each run. Figures refer to the specific inputs below.
 
+## Release 0.7.6 · Time exits, cash deficits and decision revisions
+
+Run the [focused Python tests](../tests/test_priority1.py) with `python -B -m unittest discover -s tests -p test_priority1.py -v`. The two [portable tests](../tests/portable.test.mjs) use `node --test --test-name-pattern "^T1 " tests/portable.test.mjs`. These cases use generated prices, fictional fees and disposable journals. The eligibility fixture isolates journal behavior from any predictive claim.
+
+| Check | Expected result |
+|---|---|
+| T1 · Market exit before the target | One EUR unit at 99, stop 98, target 130, tick 0.01. No taxes or FX costs. Commission of 25 only on legs above 100. At 100.01 the net is 100.01 − 99 − 25 = −23.99. The first break-even is 99, with a second crossing at 124. Block the 10 budget by 13.99. The gap loss stays 5.90. Under 25 bp extra drag on both sides, reserve 99 × 1.0025 − (100.26 × 0.9975 − 25) = 24.23815. |
+| T1 · Joint quantities | At entry 3, stop 2, limit 20, tick 1, flat fee 36 above 35, five-unit capacity and risk 11.20, four units fail and five fit. Verify each quantity independently. The target itself is a limit exit. |
+| T2 · Negative exit credit | One unit in USD, EUR account, 1.10 USD per EUR. The fictional loss of 93.2650312342 exceeds cash of 93.0503878273 by 0.214643 rounded. The available cash and the overrun on the separate EUR 100 risk budget are both zero. Check the ledger, follow-up, weekly and annual summaries. |
+| T3 · Two seeds on one occasion | A refusal at seed 19 followed by acceptance at seed 20 requires explicit revision of the initial ID before observation. The reverse order yields one acceptance and an unbooked variant. A different day is independent. A concurrent revision can consume the initial decision only once. |
+
+The full suite has **452 Python tests and 40 Node tests**. The P0 price sweep includes every valid expiry tick. P1 independently checks the gap and the full range under five shocks with Decimal arithmetic. P2 checks negative cash after settlement. Run all six scripts `tools/check_p0.py` through `tools/check_p5.py` with `--stress` on P5 only. Use the [release rehearsal](install.md) for the nine archived builds from 0.4.0 to 0.7.5 and three additional 0.7.5 journals. Older reports require recalculation for schema 12. The fee snapshot is unchanged and has no new external verification.
+
 ## Release 0.7.5 · Volume, exercise timing, review dates and net signs
 
 The [lot 5 tests](../tests/test_lot5.py) use fictional inputs only. Run `python -B -m unittest discover -s tests -p test_lot5.py -v` and `node --test --test-name-pattern R23 tests/portable.test.mjs` for the focused checks.

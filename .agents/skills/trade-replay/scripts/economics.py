@@ -190,15 +190,19 @@ class Costs:
     def profit(self, entry, exit_, qty, outcome):
         return self.amount(exit_, qty, False, outcome == "target") - self.amount(entry, qty, True)
 
-    def break_even(self, entry, qty, tick, limit=True):
+    def break_even(self, entry, qty, tick, limit=True, *, after=None, before=None):
         cost = self.amount(entry, qty, True)
         if self.brackets:
             # At a commission jump a profitable tick can be followed by a loss. Search each
             # monotone interval in order. Never bisect across a change of tariff band.
-            low = 1
+            # The bounded search is used only after a losing commission jump.
+            low = 1 if after is None else round(after / tick) + 1
+            last = None if before is None else round(before / tick) - 1
             adjusted = qty * tick * (1 if limit else 1 - self.execution_drag)
             for through, _, _ in self.brackets:
                 high = math.floor((through + 1e-9) / adjusted)
+                if last is not None:
+                    high = min(high, last)
                 if high < low:
                     continue
                 if self.amount(round(high * tick, 8), qty, False, limit) >= cost - NET_EPSILON:
@@ -210,6 +214,8 @@ class Costs:
                             low = mid + 1
                     return round(low * tick, 8)
                 low = high + 1
+            if last is not None:
+                return None
             raise Problem("Aucun seuil dans les tranches documentées")
         low, high = 0.0, entry
         for _ in range(90):
@@ -251,29 +257,34 @@ def proceeds(costs, price, quantity):
     return costs.amount(price, quantity, False) if price > 0 else 0.0
 
 
-def stress_exits(costs, quantity, stop, tick):
-    """Only the lowest tick of each commission band can minimize its net proceeds."""
+def stress_exits(costs, quantity, stop, tick, target=None):
+    """Gap through stop, plus tradable time exits strictly below a supplied limit target.
+
+    Within a band net proceeds increase with price. Check each jump, including
+    bands reached only after the market price has risen above the stop.
+    """
     raw, lower = gap_prices(stop, tick)
     yield lower
     yield raw
     yield stop
     if lower == 0:
         yield tick  # a positive but fee-bearing liquidation may recover less than zero
-    if not costs.brackets:
+    if len(costs.brackets) < 2:
         return
-    if stop / tick > 2**52:
+    ceiling = stop if target is None else target
+    if ceiling / tick > 2**52:
         raise Problem("Pas de cotation trop fin pour contrôler les paliers")
     # Boundaries are on the quote consideration after execution drag, before FX.
     step = quantity * tick * (1 - costs.execution_drag)
     for through, _, _ in costs.brackets[:-1]:
         boundary = (through + 1e-9) / step
-        if boundary > stop / tick + 2:
+        if boundary > ceiling / tick + 2:
             break
         k = math.floor(boundary)
         # Test both sides, plus neighbours to cover rounding of the consideration.
         for i in range(max(1, k - 1), k + 3):
             price = round(i * tick, 8)
-            if lower < price < stop:
+            if lower < price < ceiling:
                 yield price
 
 
@@ -283,9 +294,9 @@ def budget_sales(entry, sale):
     return tuple(sale if r == sale.sale_rate else replace(sale, exit_per_base=r) for r in rates)
 
 
-def worst_sale(sales, quantity, stop, tick):
+def worst_sale(sales, quantity, stop, tick, target=None):
     # All variants have the same prices and quote-currency commission boundaries.
-    prices = (stop,) if tick is None else stress_exits(sales[0], quantity, stop, tick)
+    prices = (stop,) if tick is None else stress_exits(sales[0], quantity, stop, tick, target)
     # Rates arrive in descending order. An exact tie uses the lower price,
     # then the first rate, as in the portable engine.
     checks = ((proceeds(c, x, quantity), x, c.sale_rate) for x in prices for c in sales)
@@ -308,7 +319,8 @@ def excess(amount, limit, scale=0):
 
 def displayed_amounts(amounts):
     """Round for output without erasing a small sale debit or changing its FX rate."""
-    rounded = {k: round(v, 8 if k == "guard_price" else 6) for k, v in amounts.items()}
+    rounded = {k: v if k == "guard_exit" else round(v, 8 if k == "guard_price" else 6)
+               for k, v in amounts.items()}
     rounded["exit_debit"] = excess(amounts["exit_debit"], 0)
     if "budget_exit_per_base" in amounts:
         rounded["budget_exit_per_base"] = amounts["budget_exit_per_base"]
@@ -335,7 +347,9 @@ def risk_amounts(prices, q, tick, entry, sale):
     paid = entry.amount(e, q, True)
     guards = budget_sales(entry, sale)
     raw, lower = gap_prices(stop, tick)
-    minimum, at, rate = worst_sale(guards, q, stop, tick)
+    minimum, at, rate = worst_sale(guards, q, stop, tick, target)
+    # Keep gap-only overruns independent of a worse close at expiry.
+    gap_credit = worst_sale(guards, q, stop, tick)[0] if at > stop else minimum
     exit_debit = max(0, -minimum)
     return {
         "entry_cost": paid,
@@ -348,6 +362,8 @@ def risk_amounts(prices, q, tick, entry, sale):
         "gap_5_tick_net": proceeds(sale, lower, q) - paid,
         "stop_loss": max(0, paid - min(c.amount(stop, q, False) for c in guards)),
         "gap_5_loss": max(0, paid - min(proceeds(c, x, q) for c in guards for x in (raw, lower))),
+        "gap_guard_loss": max(0, paid - gap_credit),
+        "guard_exit": "time" if at > stop else "stop" if at == stop else "gap",
         "guard_loss": max(0, paid - minimum),
         "guard_price": at,
     }
@@ -425,14 +441,21 @@ class Limits:
                 and not raw_excess(loss, self.risk, debit)
                 and not raw_excess(loss, daily, max(debit, self.daily_remaining if daily else 0)))
 
-    def _lower_rate_cap(self, prices, tick, cap, pairs):
-        """Check faster-growing sale credits without assuming affordable sizes form a prefix.
+    @staticmethod
+    def _extra_pairs(entry, sales, tick):
+        # A favorable conversion or a band above entry can create holes in the
+        # set of feasible sizes. Do not binary-search across these holes.
+        expiry = tick is not None and len(entry.brackets) > 1
+        return [(entry, sale) for sale in sales if expiry or sale.sale_rate < sale.per_base]
+
+    def _joint_cap(self, prices, tick, cap, pairs):
+        """Find the largest jointly feasible size, even if smaller sizes can fail.
 
         At a fixed price within a single band and floor segment, loss is affine plus
         capped charges, hence concave. If that same loss exceeds the same limit at
         both ends, it excludes the whole interval. Otherwise split, largest first.
         """
-        e, s, _ = prices
+        e, s, t = prices
         if not pairs or not cap:
             return cap
 
@@ -440,7 +463,7 @@ class Limits:
             if hi < lo:
                 return 0
             for entry, sale in pairs:
-                received, x, _ = worst_sale((sale,), hi, s, tick)
+                received, x, _ = worst_sale((sale,), hi, s, tick, t)
                 if self._fits(entry.amount(e, hi, True), received):
                     continue
                 if lo == hi:
@@ -462,8 +485,8 @@ class Limits:
         e, s, t = prices
         entry = entry_costs or costs
         sales = budget_sales(entry, costs)
-        # With flat/adverse FX the gross loss and fees are nondecreasing
-        # at every fixed exit price. This gives a monotone upper bound.
+        # At or below the stop with flat/adverse FX the gross loss and
+        # fees are nondecreasing in quantity. This gives an upper bound.
         regular = tuple(c for c in sales if c.sale_rate >= c.per_base)
         lo, hi = 0, min(10**7 + 1, math.ceil(self.ceiling * costs.per_base / e) + 1)
         if self.max_fill_quantity is not None:
@@ -477,8 +500,7 @@ class Limits:
                 lo = mid
             else:
                 hi = mid
-        pairs = [(entry, sale) for sale in sales if sale.sale_rate < sale.per_base]
-        return self._lower_rate_cap(prices, tick, lo, pairs)
+        return self._joint_cap(prices, tick, lo, self._extra_pairs(entry, sales, tick))
 
     def budget_check(self, amounts):
         if amounts is None:
@@ -489,19 +511,26 @@ class Limits:
             ("exposure", "exposure_overshoot", amounts["entry_cost"], self.max_investment),
             ("stop_budget", "stop_overshoot", amounts["stop_loss"], self.risk),
             ("daily_budget", "daily_stop_overshoot", amounts["stop_loss"], self.daily_available),
-            ("gap_budget", "gap_overshoot", amounts["guard_loss"], self.risk),
-            ("daily_gap_budget", "daily_gap_overshoot", amounts["guard_loss"], self.daily_available),
+            ("gap_budget", "gap_overshoot", amounts["gap_guard_loss"], self.risk),
+            ("daily_gap_budget", "daily_gap_overshoot", amounts["gap_guard_loss"], self.daily_available),
         ]
+        if amounts["guard_exit"] == "time":
+            constraints.extend([
+                ("time_budget", "guard_overshoot", amounts["guard_loss"], self.risk),
+                ("daily_time_budget", "daily_guard_overshoot", amounts["guard_loss"], self.daily_available),
+            ])
         debit = amounts["entry_cost"]
 
         def magnitude(reason, cap):
             if reason == "cash":
                 return self.cash if cap else 0
-            if reason in ("daily_budget", "daily_gap_budget") and cap:
+            if reason.startswith("daily_") and cap:
                 return max(debit, self.daily_remaining)
             return debit
 
         overruns = {field: excess(loss, cap, magnitude(reason, cap)) for reason, field, loss, cap in constraints}
+        overruns.setdefault("guard_overshoot", overruns["gap_overshoot"])
+        overruns.setdefault("daily_guard_overshoot", overruns["daily_gap_overshoot"])
         blocks = [reason for reason, field, _, _ in constraints if overruns[field]]
         return {
             "priced": True,
@@ -529,10 +558,10 @@ class Limits:
         combined = list(reasons)
         cap = self.capacity(prices, costs, tick)
         stressed_cap = cap
-        lower = [(costs, costs)] if costs.sale_rate < costs.per_base else []
+        pairs = self._extra_pairs(costs, budget_sales(costs, costs), tick)
         scenarios = {}
         for name, entry, sale in stress_terms(costs):
-            lower.extend((entry, c) for c in budget_sales(entry, sale) if c.sale_rate < c.per_base)
+            pairs.extend(self._extra_pairs(entry, budget_sales(entry, sale), tick))
             row = self.budget_check(risk_amounts(prices, q, tick, entry, sale))
             size = self.capacity(prices, sale, tick, entry)
             stressed_cap = min(stressed_cap, size)
@@ -546,11 +575,18 @@ class Limits:
                 if reason not in combined:
                     combined.append(reason)
         raw_price, tick_price = gap_prices(s, tick)
+        market_be = costs.break_even(e, q, tick, False)
+        # Compare the time row at the declared conversion, just like the first
+        # break-even. Never report a recovery at the separate limit-only price.
+        at = raw["guard_price"]
+        if (raw["guard_exit"] == "time" and at > market_be
+                and costs.profit(e, at, q, "time") < -NET_EPSILON):
+            base["break_even_after_time"] = costs.break_even(e, q, tick, False, after=at, before=t)
         return {
             "quantity": q,
             "affordable_at_stop": self.capacity(prices, costs),
             "affordable_with_risk": cap,
-            "affordable_under_stress": self._lower_rate_cap(prices, tick, stressed_cap, lower),
+            "affordable_under_stress": self._joint_cap(prices, tick, stressed_cap, pairs),
             **base,
             "gross_target": round(gross, 6),
             "target_friction": round(gross - gain, 6),
@@ -558,7 +594,7 @@ class Limits:
                 k: round(buy[k] + win[k], 6) for k in ("commission", "fx", "slippage", "spread", "tax")
             },
             "break_even_limit": costs.break_even(e, q, tick),
-            "break_even_market": costs.break_even(e, q, tick, False),
+            "break_even_market": market_be,
             "net_reward_risk": round(gain / -stop, 5) if stop < 0 else None,
             "break_even_win_rate": win_rate(gain, -stop),
             "gap_break_even_win_rate": win_rate(gain, -gap),

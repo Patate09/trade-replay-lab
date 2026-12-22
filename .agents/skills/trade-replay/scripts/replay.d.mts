@@ -83,6 +83,8 @@ export interface BudgetCheck {
   cash_required: number | null
   stop_loss?: number
   gap_5_loss?: number
+  gap_guard_loss?: number
+  guard_exit?: 'gap' | 'stop' | 'time'
   guard_loss: number | null
   guard_price?: number
   cash_shortfall?: number
@@ -91,6 +93,8 @@ export interface BudgetCheck {
   daily_stop_overshoot?: number
   gap_overshoot?: number
   daily_gap_overshoot?: number
+  guard_overshoot?: number
+  daily_guard_overshoot?: number
   budget_exit_per_base: number | null
   affordable_with_risk: number
   blocks: string[]
@@ -115,6 +119,7 @@ export interface Sizing extends Partial<BudgetCheck> {
   target_fees: Record<'commission'|'tax'|'slippage'|'spread'|'fx',number>
   break_even_limit: number
   break_even_market: number
+  break_even_after_time?: number | null
   break_even_win_rate: number | null
   gap_break_even_win_rate: number | null
   gap_1_net: number
@@ -170,7 +175,7 @@ export interface Execution extends ExecutionSummary {
   volume_only: ExecutionSummary & {basis: 'volume_only'}
 }
 export interface Scenario {
-  schema: 'trade-scenario/5'
+  schema: 'trade-scenario/6'
   scope: 'portable_only'
   mode: 'standalone' | 'variant' | 'unverified'
   full_verdict_available: false

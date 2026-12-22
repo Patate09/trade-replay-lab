@@ -32,6 +32,7 @@ LEGACY = {
     "0.7.2": "3741da605d8b40ad9a42d2d4afde4c93dca81f3c2c60bd82661157514765a069",
     "0.7.3": "fa379895f8aa477b0b2f0753ad888d2b55bf03961a616844c76da313410bdc0c",
     "0.7.4": "864046df09a461509a41729d30c8b5e399cfbc1bcaf2f9ab3307a051bab26e2d",
+    "0.7.5": "fda64266540ab9111333f0ef4363eda29ce1d2b0239f9c182f224e2709ece727",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -170,6 +171,96 @@ def snapshot(folder):
     return {f.name: f.read_bytes() for f in folder.iterdir()}
 
 
+# Additional pre-fix cases produced by the pinned 0.7.5 test harness only.
+CREATE_LIMIT_CASES = """
+import json, sys
+from pathlib import Path
+from unittest.mock import patch
+sys.path.insert(0, "tests")
+from test_p2 import eligible, invoke, write_json, NOTES, UP, DAY, csv_file
+from engine import Profile
+
+def record(folder, doc, action):
+    path = write_json(Path("..") / (doc["id"] + ".json"), doc)
+    opts = NOTES if action == "accept" else ()
+    invoke("decide", "--report", path, "--id", doc["id"], "--action", action,
+           "--journal", folder, *opts)
+
+def follow(folder, doc, bar, mode="track"):
+    bars = csv_file(Path("../prices.csv"), [("10:15", bar)], doc["symbol"])
+    opts = ("--record",) if mode == "replay-reject" else ()
+    invoke(mode, "--journal", folder, "--bars", bars, "--id", doc["id"], "--through", DAY+"T10:20", *opts)
+
+# Adjust only the archived fixture's fictional inputs, keeping the old parser and journal writer.
+parse = Profile.parse
+def stepped(raw):
+    raw["reward"] = 30
+    raw["costs"].update(commission_bps=0, minimum_quote=0, brackets=[[105,0,0],[1000,25,0]])
+    return parse(raw)
+
+with patch.object(Profile, "parse", side_effect=stepped):
+    doc = eligible(quantity=1, risk=10, daily_remaining=10, committed_risk=0)
+record("../T1", doc, "accept")
+limits = dict(quantity=1, reserve=0, committed_risk=0, daily_remaining=100, risk=100)
+cash = eligible(cash=200, **limits)["funding"]["held_cash"]
+doc = eligible(cash=cash, **limits)
+record("../T2", doc, "accept")
+follow("../T2", doc, (.01, .02, .01, .01, 50))
+a, b = eligible(seed=19), eligible(seed=20)
+record("../T3", a, "reject")
+record("../T3", b, "accept")
+follow("../T3", b, UP)
+follow("../T3", a, UP, "replay-reject")
+print(json.dumps({k: invoke("ledger", "--journal", Path("..") / k) for k in ("T1", "T2", "T3")}))
+"""
+
+
+def check_limit_cases(current, old, work):
+    """Read three copies, verify the original history, and allow only the intended changes."""
+    before = json.loads(run(old, "-c", CREATE_LIMIT_CASES))
+    results = {}
+    for case, earlier in before.items():
+        original, copy = work/case, work/(case+"-copy")
+        raw = snapshot(original)
+        shutil.copytree(original, copy)
+        args = ("--journal", copy, "--expect-head", earlier["head"])
+        view = cli(current, "ledger", *args)
+        require(view["history"] == earlier["history"] and view["head"] == earlier["head"]
+                and view["events"] == earlier["events"], "Historique modifié pour "+case)
+        start, balance = earlier["balance"], view["balance"]
+        if case == "T1":
+            require(view["open"] == earlier["open"] and start["held_loss"] < 10
+                    and abs(balance["held_loss"]-20.102894524710962) < 1e-10
+                    and balance["held_cash"] == start["held_cash"]
+                    and balance["blocks"] == ["basket_daily_budget"], "Réserve à échéance incohérente")
+            check = dict(old_loss=start["held_loss"], raised_loss=balance["held_loss"])
+        elif case == "T2":
+            require(view["closed"] == earlier["closed"] and start["cash_shortfall"] == 0
+                    and start["realized_loss"] == balance["realized_loss"]
+                    and balance["cash_shortfall"] == balance["realized_cash_shortfall"] == .214643
+                    and balance["available_cash"] == balance["daily_overshoot"] == 0
+                    and balance["blocks"] == ["basket_cash"], "Déficit masqué après relecture")
+            check = dict(shortfall=balance["cash_shortfall"])
+        else:
+            require(case == "T3" and view["closed"] == earlier["closed"]
+                    and view["variants"] == earlier["rejected"] and not view["rejected"]
+                    and start["held_cash"] == balance["held_cash"] == 0, "Double décision non isolée")
+            accepted = cli(old, "ledger", "--journal", original, "--id", earlier["closed"][0])
+            net = accepted["entry"]["result"]["net"]
+            for cmd, opt, value in (("weekly", "--week", "2025-W10"), ("annual", "--year", "2025")):
+                review = cli(current, cmd, opt, value, *args)
+                require(review["counts"]["total"] == review["counts"]["closed"] == 1
+                        and review["variant_count"] == 1 and not review["variants"][0]["counted"]
+                        and review["variants"][0]["classification"] == "favorable"
+                        and review["rejection_counts"]["favorable"] == 0
+                        and review["currencies"]["EUR"]["net"] == net, "Rejeu compté deux fois")
+            check = dict(closed=1, variants=1, rejected=0, net_preserved=True)
+        require(snapshot(original) == snapshot(copy) == raw, "Copie du journal modifiée pour "+case)
+        results[case] = dict(events=view["events"], unchanged_files=True, **check)
+    require(set(results) == {"T1", "T2", "T3"}, "Témoin manquant")
+    return results
+
+
 def upgrade(current, legacy_dir, version, work, new_report):
     old = unpack_legacy(legacy_dir/version, version, work)
     before = json.loads(run(old, "-c", CREATE_LEGACY, version))
@@ -188,20 +279,22 @@ def upgrade(current, legacy_dir, version, work, new_report):
     expected = {**balance, "daily_limit": balance["daily_remaining"] - balance["committed_risk"],
                 "committed_overshoot": 0, "realized_overshoot": 0, "reserved_overshoot": 0,
                 "cash_limit": min(balance["cash_after_reserve"], balance["capital_ceiling"]),
-                "locked_count": 0, "locked_loss": 0, "locked_cash": 0, "prior_loss": 0}
+                "locked_count": 0, "locked_loss": 0, "locked_cash": 0, "prior_loss": 0,
+                "realized_cash_shortfall": 0}
     n = compare_ledgers({**before, "balance": expected, "variants": [], "unresolved": []}, read)
     require(n == 6, "Six dossiers témoins attendus")
     annual = cli(current, "annual", "--year", "2025", *opts)
     weekly = cli(current, "weekly", "--week", "2025-W10", *opts)
     settled = cli(old, "ledger", "--journal", original, "--id", before["closed"][0])["entry"]["result"]["net"]
-    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4") else len(read["rejected"])
+    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4", "0.7.5") else len(read["rejected"])
     evidence = {}
-    if version == "0.7.4":
+    if version in ("0.7.4", "0.7.5"):
         for group in GROUPS:
             for key in before[group]:
                 plan = cli(old, "ledger", "--journal", original, "--id", key)["entry"]["plan"]
                 evidence[key] = plan["method_evidence"]
-                require("fundable_assumed" not in evidence[key], "Compteurs de volume inattendus dans la version de départ")
+                require(("fundable_assumed" in evidence[key]) == (version == "0.7.5"),
+                        "Compteurs de volume inattendus dans la version de départ")
     for view in (annual, weekly):
         require(view["counts"]["total"] == n and all(view["counts"][k] == len(read[k]) for k in GROUPS)
                 and view["currencies"]["EUR"]["net"] == settled
@@ -390,6 +483,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
         if legacy_dir:
             for v in LEGACY:
                 result["legacy"][v] = upgrade(current, legacy_dir.resolve(), v, work/v, work/LAB/"report.json")
+            result["limit_cases"] = check_limit_cases(current, work/"0.7.5"/LAB, work/"0.7.5")
             result["legacy_checked"] = True
         return result
 
@@ -397,7 +491,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.4 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.5 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

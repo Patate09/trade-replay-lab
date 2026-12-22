@@ -18,12 +18,13 @@ from sessions import window_coverage
 from simulation import (execution_sample, fan, historical, make_blocks, opening_signal, orb_levels,
                         sign_tolerance, simulate, summarize, tails)
 
-SCHEMA = "trade-replay/11"
+SCHEMA = "trade-replay/12"
 REASONS = {
     **SESSION_MESSAGES,
     "capital": "Le débit dépasse le capital fictif confirmé",
-    "basket_cash": "Le disponible commun ne couvre pas les réservations",
+    "basket_cash": "Les pertes et les réservations dépassent les liquidités communes",
     "basket_daily_budget": "Le cumul des risques dépasse le solde de perte de la journée",
+    "revision_required": "Refus déjà enregistré pour cette occasion et cette règle. Révision explicite requise avec --replaces",
     "already_decided": "Décision déjà enregistrée pour cette version du dossier",
     "approval_expired": "Signal périmé ou daté dans le futur. Refaire le calcul.",
     "approval_undated": "Revue des frais ou de la taxe échue. Actualiser les sources avant toute décision.",
@@ -49,6 +50,8 @@ REASONS = {
     "daily_budget": "Budget de perte journalier dépassé",
     "gap_budget": "Le risque entre le stop et le gap de 5 %, paliers inclus, dépasse le budget de la position",
     "daily_gap_budget": "Le risque entre le stop et le gap de 5 %, paliers inclus, dépasse le budget journalier",
+    "time_budget": "Le palier de courtage à l’échéance dépasse le budget de perte de la position",
+    "daily_time_budget": "La perte possible à l’échéance dépasse le budget journalier",
     "liquidity": "La quantité dépasse la capacité d’exécution intégrale indiquée",
     "fill_unknown": "Capacité inconnue, seuls les scénarios théoriques de remplissage sont chiffrés",
     "entry_volume": "Volume d’entrée nul ou inférieur à la quantité simulée",

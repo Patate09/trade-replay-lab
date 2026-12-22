@@ -95,6 +95,13 @@ class Book:
         return (entry["result"] is not None or "counterfactual" in entry or self.replay_seen(plan) or
                 bool(self.watermark and self.watermark > plan["date"] + "T" + plan["at"]))
 
+    def unrevised_refusal(self, keys, replaces=None):
+        """A new seed cannot silently replace the first active refusal for this rule."""
+        first = self.initial.get(keys)
+        if first and first != replaces and self.entry(first)["status"] == "rejected":
+            return first
+        return None
+
     def opportunity(self, event):
         """Classify in original event order, including for journals predating this index."""
         plan, key = event["plan"], event["id"]
@@ -118,8 +125,17 @@ class Book:
             info = self.opportunity(event)
             if "opportunity" in event and event["opportunity"] != info:
                 raise Problem("Contexte de décision incohérent dans le journal")
+            group = (info["id"], info["rule_id"])
+            if action == "accept" and (prior := self.unrevised_refusal(group, event["replaces"])):
+                # Older writers allowed two initial decisions. Verify the original
+                # stamp and classification above, then demote only the shadow in
+                # the read model. Never edit a stored event, result or reservation.
+                previous = self.entry(prior)
+                original = previous["opportunity"]
+                previous["recorded_opportunity"] = original
+                previous["opportunity"] = {**original, "role": "variant", "initial_id": key}
             if info["role"] == "initial":
-                self.initial[info["id"], info["rule_id"]] = key
+                self.initial[group] = key
             if event["replaces"]:
                 self.entry(event["replaces"])["status"] = "revised"
             self.entries[key] = {**event, "opportunity": info,
@@ -385,6 +401,9 @@ def record(folder, doc, action, hypothesis, invalidation, reason, replaces):
             if freshness(doc):
                 raise Problem("Signal périmé ou hypothèses à revoir lors de la réservation")
             projection = book.portfolio(plan, replaces)
+            prior = book.unrevised_refusal(opportunity_keys(plan), replaces)
+            if prior:
+                raise Problem(f"Refus initial actif pour cette occasion et cette règle. Révision requise · --replaces {prior}")
             if projection["blocks"]:
                 from engine import REASONS as MESSAGES
                 raise Problem("BLOCK · " + " · ".join(MESSAGES[k] for k in projection["blocks"]))
@@ -439,11 +458,16 @@ def ledger(folder, key=None, anchor=None):
         return doc
 
 
-def preview(folder, card):
+def preview(folder, card, keys=None):
     with transaction(folder) as book:
         key = card.get("id")
         if key in book.entries:
             status = book.entries[key]["status"]
             balance = book.portfolio() or envelope(card["funding"], [])
-            return {**balance, "blocks": ["already_open" if status == "open" else "already_decided"]}
-        return book.portfolio(card)
+            reason = "already_open" if status == "open" else "already_decided"
+            return {**balance, "blocks": [*balance["blocks"], reason]}
+        projection = book.portfolio(card)
+        if keys and (prior := book.unrevised_refusal(keys)):
+            projection["blocks"].append("revision_required")
+            projection["required_replacement"] = prior
+        return projection

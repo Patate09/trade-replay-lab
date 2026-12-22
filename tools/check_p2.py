@@ -18,7 +18,7 @@ def close(got, expected, context):
 
 
 def check():
-    settled = unknown = balances = 0
+    settled = unknown = balances = deficits = 0
     peak = 0
     for i, (costs, levels, tick, limits, _, _) in enumerate(scenarios()):
         e, s, t = levels
@@ -67,6 +67,13 @@ def check():
                 closed = envelope(wallet, [], max(0, -got["net"]))
                 close(closed["available_cash"], max(0, 20000 - spent), ctx)
                 close(closed["available_loss"], max(0, 480 - spent), ctx)
+                close(closed["cash_shortfall"], max(0, spent - 20000), ctx)
+                if spent > D(".01"):
+                    tight = envelope({**wallet, "capital_ceiling": float(spent - D(".01"))}, [], max(0, -got["net"]))
+                    close(tight["cash_shortfall"], D(".01"), ctx)
+                    if tight["available_cash"] or "basket_cash" not in tight["blocks"]:
+                        raise AssertionError((ctx, "hidden shortfall"))
+                    deficits += 1
                 settled += 1
                 balances += 1
         for bar in (None, (e, t, e, e, q - 1), (e, e, s, s, None)):
@@ -76,7 +83,7 @@ def check():
                 raise AssertionError((i, "unexpected final net"))
             unknown += 1
     return dict(version=RELEASE, synthetic=True, paper_only=True, settled=settled, unknown=unknown,
-                balance_checks=balances, max_abs_bridge_residual=peak)
+                balance_checks=balances, cash_deficits=deficits, max_abs_bridge_residual=peak)
 
 
 if __name__ == "__main__":

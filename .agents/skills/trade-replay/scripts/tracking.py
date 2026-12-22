@@ -224,7 +224,8 @@ def resolve_unknown(folder, key, anchor, path, fx=None):
 
 
 BUDGET_BLOCKS = {"cash", "capital", "exposure", "stop_budget", "daily_budget", "gap_budget",
-                 "daily_gap_budget", "stress_budget", "basket_cash", "basket_daily_budget"}
+                 "daily_gap_budget", "time_budget", "daily_time_budget", "stress_budget",
+                 "basket_cash", "basket_daily_budget"}
 
 
 def classify(net):

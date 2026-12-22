@@ -10,7 +10,7 @@ from math import fsum, isclose, isfinite
 
 from common import RELEASE, Problem, iso, minutes
 from economics import Costs, cash_limit, raw_excess
-from funding import daily_risk, locked_on, retained_funding
+from funding import cash_usage, daily_risk, locked_on, retained_funding
 from lessons import incidents
 from reconcile import CHARGES, conversion_known, line
 from review_passive import passive
@@ -57,6 +57,7 @@ def reference(entry):
         "status": entry["status"], "net": None, "method_evidence": plan.get("method_evidence"),
         **{k: entry[k] for k in ("administrative", "resolution") if k in entry},
         "plan_risk": {**plan["levels"],
+                      "cash_limit": cash_limit(hold["cash_after_reserve"], capital=hold["capital_ceiling"]),
                       **{k: hold[k] for k in ("risk_budget", "daily_remaining", "committed_risk",
                                               "held_loss", "held_cash")},
                       **{k: plan["sizing"].get(k) for k in ("target_net", "stop_net", "gap_5_net",
@@ -205,7 +206,7 @@ def scope(rows):
     }
 
 
-def session_risk(rows, carried=()):
+def session_risk(rows, carried=(), recognized=()):
     """Reconstruct a single closing day's risk. Never offset losses by other winners."""
     settings = {(r["timezone"], r["plan_risk"]["daily_remaining"], r["plan_risk"]["committed_risk"])
                 for r in rows}
@@ -218,7 +219,15 @@ def session_risk(rows, carried=()):
     priced = all(h["held_loss"] is not None and h["held_cash"] is not None for h in pending)
     held = fsum(h["held_loss"] for h in pending) if priced else None
     debit = fsum(h["held_cash"] for h in pending) if priced else None
-    return {**daily_risk(daily, committed, realized, held, debit), "carried_ids": [e["id"] for e in carried]}
+    risk = {**daily_risk(daily, committed, realized, held, debit), "carried_ids": [e["id"] for e in carried]}
+    limits = {r["plan_risk"]["cash_limit"] for r in rows}
+    # A late settlement affects cash on recognition, without booking a second
+    # loss or using any of that day's risk allowance for the original session.
+    late = [money(e["plan"], e["result"])[0] for e in recognized]
+    if len(limits) == 1 and None not in late:
+        prior = fsum(max(0, -r["net"]) for r in late)
+        risk.update(cash_usage(limits.pop(), realized, debit, prior))
+    return risk
 
 
 def closing_days(closed, pending, locks=()):
@@ -226,7 +235,9 @@ def closing_days(closed, pending, locks=()):
     overruns, unknown = [], []
     for day, settled in grouped(closed, "date").items():
         prior = [e for e in locks if e["plan"]["date"] < day and locked_on(e, day)]
-        risk = session_risk(settled + pending.get(day, []), prior)
+        recognized = [e for e in locks if e["plan"]["date"] < day
+                      and e.get("resolution", {}).get("recognized_on") == day]
+        risk = session_risk(settled + pending.get(day, []), prior, recognized)
         dates[day] = {**subtotal(settled), "daily_risk": risk}
         if risk is None:
             unknown.append(day)
@@ -240,7 +251,14 @@ def closing_days(closed, pending, locks=()):
 def summarize_period(entries, kind, label, *, demo=False, head=None):
     period = period_bounds(kind, label)
     rows = {k: [] for k in BUCKETS}
-    seen, initial, variants, carried = set(), {}, [], []
+    from journal import opportunity_keys
+
+    seen, variants, carried = set(), [], []
+    # Inputs without a journal index may be presented in either order. The
+    # actual paper case owns this occasion regardless of its eventual outcome.
+    entries = tuple(entries)
+    initial = {opportunity_keys(e["plan"]): e["id"] for e in entries
+               if e["status"] in ("closed", "open", "unresolved")}
     reserves = defaultdict(list)
     for entry in entries:
         if entry["id"] in seen:
@@ -257,8 +275,8 @@ def summarize_period(entries, kind, label, *, demo=False, head=None):
                 info = row["opportunity"]
                 group = (info["id"], info["rule_id"])
                 if row["counted"] and group in initial:
-                    # In-memory fixtures without the journal's event index use input order.
-                    row.update(counted=False, opportunity={**info, "initial_id": initial[group], "role": "variant"})
+                    row.update(counted=False, opportunity={**info, "initial_id": initial[group], "role": "variant"},
+                               notice="Variante exclue des statistiques. " + row["notice"])
                 if not row["counted"]:
                     variants.append(row)
                     continue
@@ -285,7 +303,7 @@ def summarize_period(entries, kind, label, *, demo=False, head=None):
         "counts": overall["counts"], "coverage": coverage,
         "incidents": incidents(rows),
         "variants": variants, "variant_count": len(variants), "carried": carried,
-        "interpretation": "Un refus initial par occasion et règle. Variantes et notes rétrospectives hors décompte. "
+        "interpretation": "Une seule décision active par occasion et règle. Variantes et notes rétrospectives hors décompte. "
                           "Récurrent à partir de deux occasions du même contexte. "
                           "Les effets peuvent se recouper. Ne pas les additionner. Aucune causalité déduite.",
         "rejection_counts": overall["rejection_counts"], "rejection_categories": overall["rejection_categories"],

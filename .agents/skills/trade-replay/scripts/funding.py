@@ -99,6 +99,18 @@ def retained_funding(entry):
     return {**hold, **values, "risk_pct": percentage(values["held_loss"], hold["capital_base"])}
 
 
+def cash_usage(cash, realized_loss, debit, prior_loss=0):
+    """Subtract realized and late losses once, before flooring the spendable balance."""
+    spent = fsum((realized_loss, prior_loss, -cash))
+    total = None if debit is None else fsum((realized_loss, prior_loss, debit, -cash))
+    return {
+        "cash_limit": cash, "prior_loss": prior_loss, "held_cash": debit,
+        "realized_cash_shortfall": excess(spent, 0, cash),
+        "cash_shortfall": None if total is None else excess(total, 0, cash),
+        "available_cash": None if total is None else max(0, -total),
+    }
+
+
 def envelope(wallet, holds, realized_loss=0, *, locked=(), prior_loss=0):
     """External risk is separate from holds in this journal. Never add wins to the day's limits."""
     if any(any(h[k] != wallet[k] for k in SHARED) for h in holds):
@@ -113,21 +125,18 @@ def envelope(wallet, holds, realized_loss=0, *, locked=(), prior_loss=0):
     priced = all(h["held_cash"] is not None and h["held_loss"] is not None for h in holds)
     debit = fsum(h["held_cash"] for h in holds) if priced else None
     risk = fsum(h["held_loss"] for h in holds) if priced else None
-    funds = max(0, fsum((cash, -realized_loss, -prior_loss)))
-    short = excess(debit, funds, cash if funds else 0) if priced else None
+    liquidity = cash_usage(cash, realized_loss, debit, prior_loss)
     usage = daily_risk(daily, committed, realized_loss, risk, debit)
     blocks = [] if priced else ["stress_unpriced"]
-    if short:
+    if liquidity["cash_shortfall"] or liquidity["realized_cash_shortfall"]:
         blocks.append("basket_cash")
     if usage["daily_overshoot"] or usage["realized_overshoot"] or usage["committed_overshoot"]:
         blocks.append("basket_daily_budget")
     return {
-        **shared, **usage, "priced": priced, "count": len(holds), "cash_limit": cash,
-        "held_cash": debit, "risk_pct": percentage(risk, capital), "cash_shortfall": short,
-        "locked_count": len(locked), "prior_loss": prior_loss,
+        **shared, **usage, **liquidity, "priced": priced, "count": len(holds),
+        "risk_pct": percentage(risk, capital), "locked_count": len(locked),
         "locked_cash": fsum(h["held_cash"] for h in locked) if lock_priced else None,
         "locked_loss": fsum(h["held_loss"] for h in locked) if lock_priced else None,
-        "available_cash": max(0, funds - debit) if priced else None,
         "blocks": blocks,
     }
 
