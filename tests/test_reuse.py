@@ -66,6 +66,15 @@ class Lesson(Local):
         self.assertEqual(list(self.d.iterdir()), [target])
         self.assertEqual(target.read_bytes(), source)
 
+    def test_budget_is_visible_before_the_answer_but_the_excess_is_hidden(self):
+        for lang, budget, excess in (("en", "35.00 EUR", "1.13 EUR"), ("fr", "35,00 EUR", "1,13 EUR")):
+            row = lesson.read_example(self.raw)
+            for html, first in ((True, "<details>"), (False, "\n1. ")):
+                prompt, answer = lesson.render(row, lang, html).split(first, 1)
+                self.assertIn(budget, prompt)
+                self.assertNotIn(excess, prompt)
+                self.assertIn(excess, answer)
+
     def test_html_has_four_disclosures_and_no_active_or_remote_content(self):
         for lang in ("fr", "en"):
             with patch("socket.socket.connect", side_effect=AssertionError):

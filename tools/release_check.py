@@ -545,11 +545,13 @@ def check_reuse(labs, card, version, outside):
         script = outside/"lesson.py"
         shutil.copyfile(lab/"examples/lesson.py", script)
         html = {}
-        for lang, value in (("en", "1.13"), ("fr", "1,13")):
+        for lang, budget, value in (("en", "35.00", "1.13"), ("fr", "35,00", "1,13")):
             child = subprocess.run([sys.executable, "-I", "-S", "-B", "lesson.py", "--html", "--lang", lang],
                                    cwd=outside, input=raw.encode(), capture_output=True, timeout=30)
             page = child.stdout.decode("utf-8")
-            require(child.returncode == 0 and value+" EUR" in page and page.count("<details>") == 4
+            prompt, _, correction = page.partition("<details>")
+            require(child.returncode == 0 and budget+" EUR" in prompt and value+" EUR" not in prompt
+                    and value+" EUR" in correction and page.count("<details>") == 4
                     and "BLOCK" in page and "gap_budget + stress_budget" in page, "Leçon FICT incomplète")
             html[lang] = page
         require(set(outside.iterdir()) == {script} and script.read_bytes() == (lab/"examples/lesson.py").read_bytes(),

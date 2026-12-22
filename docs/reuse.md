@@ -26,7 +26,7 @@ python -B examples/costs.py | python -B examples/lesson.py
 node examples/costs.mjs | python -B examples/lesson.py
 ```
 
-The [worksheet](../examples/lesson.py) is a standalone Python consumer. In a separate teaching project, use its existing path on the right of the pipe and retain the MIT notice when reusing the file. Append `--html` on the right for a self-contained UTF-8 page on standard output. It has four questions, expandable answers and no scripts or form submission. No student response is collected.
+The [worksheet](../examples/lesson.py) is a standalone Python consumer. In a separate teaching project, use its existing path on the right of the pipe and retain the MIT notice when reusing the file. Append `--html` on the right for a self-contained UTF-8 page on standard output. The loss budget is visible before opening any of the four answers. No scripts or form submission. No student response is collected.
 
 **Teach the difference between a positive target and an affordable loss.** Find the excess with `−gap_5_net − risk_budget`. Calculate the two-outcome threshold with `−stop_net / (target_net − stop_net)`. Discuss why another exit changes it. Use the supplied net field. Subtracting separately rounded outputs can shift the last digit.
 
@@ -72,7 +72,7 @@ python -B examples/costs.py | python -B examples/lesson.py --lang fr
 node examples/costs.mjs | python -B examples/lesson.py --lang fr
 ```
 
-La [leçon](../examples/lesson.py) peut vivre dans un autre projet. Indiquer son chemin à droite du tube et conserver la licence MIT en cas de copie. Ajouter `--html` à droite pour obtenir le texte d’une page autonome en UTF-8. Quatre questions révèlent les calculs à la demande. Aucun script, envoi ni collecte de réponses.
+La [leçon](../examples/lesson.py) peut vivre dans un autre projet. Indiquer son chemin à droite du tube et conserver la licence MIT en cas de copie. Ajouter `--html` à droite pour obtenir le texte d’une page autonome en UTF-8. Le budget de perte est visible avant d’ouvrir les quatre corrigés. Aucun script, envoi ni collecte de réponses.
 
 **À résoudre avant de lire le corrigé.** Calculer le dépassement avec `−gap_5_net − risk_budget`, puis le seuil d’équilibre avec `−stop_net / (target_net − stop_net)`. Expliquer pourquoi le second calcul suppose deux sorties seulement. Utiliser le champ net fourni. Les arrondis séparés peuvent modifier la dernière décimale.
 

@@ -62,12 +62,12 @@ def exercise(row, lang):
         (tr("Net after a 5% gap", "Net après un gap de 5 %"), num(-gap)),
     ]
     questions = [
-        (tr("How much of the gross gain remains?", "Que reste-t-il du gain brut ?"),
+        (tr("How do costs change the target gain?", "Comment les coûts réduisent-ils le gain à la cible ?"),
          tr("Gross = 5 × (103.45 − 101.50) / 1.10. Deduct commissions, FX, fictitious tax and slippage before rounding.",
             "Brut = 5 × (103,45 − 101,50) / 1,10. Retirer courtage, change, taxe fictive et glissement avant arrondi.")
          + f" {num(gross, 6)} − {num(cost, 6)} ≈ {num(net, 6)} EUR. "
-         + tr("Use the net field. Rounded fields can differ by one millionth. The first break-even limit price is ",
-              "Utiliser le net fourni. Les arrondis peuvent créer un écart d’un millionième. Le premier prix limite à l’équilibre est ")
+         + tr("The net uses unrounded values. The first break-even limit price is ",
+              "Le net utilise les valeurs avant arrondi. Le premier prix limite à l’équilibre est ")
          + num(row["break_even_limit"]) + " USD."),
         (tr("What if the stop is crossed?", "Que se passe-t-il si le prix franchit le stop ?"),
          tr("A fill at 100.20 × 0.95 = 95.19 USD adds ", "Une exécution à 100,20 × 0,95 = 95,19 USD ajoute ")
@@ -90,29 +90,33 @@ def exercise(row, lang):
                 "Personal tax is excluded. No orders, advice or return forecast.",
                 "Exercice sur papier uniquement. Les prix, le change, la taxe, le capital et la durée viennent de "
                 "l’exemple FICT et de son profil. Fiscalité personnelle exclue. Aucun ordre, conseil ni prévision de rendement.")
-    return title, facts, figures, questions, source
+    task = tr(f"The loss budget is {num(budget)} EUR. By how much does the gap exceed it?",
+              f"Le budget de perte est de {num(budget)} EUR. De combien le gap le dépasse-t-il ?")
+    return title, facts, figures, task, questions, source
 
 
 def render(row, lang="en", html=False):
     if lang not in ("en", "fr") or row != EXPECTED:
         raise ValueError
-    title, facts, figures, questions, source = exercise(row, lang)
+    title, facts, figures, task, questions, source = exercise(row, lang)
     verdict = "BLOCK · " + " + ".join(row["blocks"])
     if not html:
-        return "\n".join([verdict, title, facts, *(f"{label} = {amount} EUR" for label, amount in figures),
+        return "\n".join([verdict, title, facts, *(f"{label} = {amount} EUR" for label, amount in figures), task,
                           *(f"\n{i}. {q}\n{a}" for i, (q, a) in enumerate(questions, 1)), "\n" + source])
     values = "".join(f"<div><dt>{escape(label)}</dt><dd>{amount} EUR</dd></div>" for label, amount in figures)
     panels = "".join(f"<details><summary>{i:02} · {escape(q)}</summary><p>{escape(a)}</p></details>"
                      for i, (q, a) in enumerate(questions, 1))
-    hint = "Ouvrir chaque question pour voir le calcul." if lang == "fr" else "Open each question to see the math."
+    badge = "BLOCK · EXERCICE SUR PAPIER" if lang == "fr" else "BLOCK · PAPER EXERCISE"
+    hint = "Ouvrir les questions pour voir les calculs." if lang == "fr" else "Open the questions to see the math."
     return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>FICT · {escape(title)}</title><style>{STYLE}</style></head>
-<body><main><header>TRADE REPLAY LAB <span>{escape(verdict)}</span></header>
+<body><main><header>TRADE REPLAY LAB <span>{badge}</span></header>
 <h1>{escape(title)}</h1><p>{escape(facts)}</p><dl>{values}</dl>
-<p>{hint}</p>{panels}<footer>{escape(source)}</footer></main></body></html>"""
+<p><strong>{escape(task)}</strong><br>{hint}</p>{panels}
+<footer>{escape(source)}<br><code>{escape(verdict)}</code></footer></main></body></html>"""
 
 
 STYLE = """
@@ -127,6 +131,7 @@ div:last-child{background:#ffeadc;border-color:#e6ab8a}dd{font-size:1.55rem;font
 dd,p{font-variant-numeric:tabular-nums}details,footer{border-top:1px solid #b5c5c6}
 summary{cursor:pointer;padding:1rem 0;font-weight:650}summary:focus-visible{outline:3px solid #146156}
 details p{margin:0 0 1.2rem;max-width:72ch}footer{padding-top:1rem;font-size:.86rem}
+code{font-size:.82rem;overflow-wrap:anywhere}strong{font-weight:650}
 @media print{body{background:white;font-size:10pt}main{padding:0}details{break-inside:avoid}
 details::details-content{content-visibility:visible}details>p{display:block}summary{padding:.35rem 0}}
 """
