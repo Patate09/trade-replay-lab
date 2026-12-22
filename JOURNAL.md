@@ -86,3 +86,9 @@ La [série](.agents/skills/trade-replay/references/BRIEF.md) isole la différenc
 Les résumés en français et anglais distinguent la répétition fictive du suivi d’un vrai journal. L’exemple avec quatre actions et un gap à 95 USD laisse −29,96 EUR, sans écrire de décision. La vue de société isolée présente les périodes et refuse un rapprochement entre année et trimestre. Elle ne nomme que l’identifiant public validé.
 
 Les 50 tests ciblés passent. Le contrôle des deux dossiers extraits et du code source a reproduit la série, le résumé de l’exercice et le cas de périodes non comparables avec les sockets Python bloqués.
+
+## Deux essais indépendants du parcours de conversation
+
+Deux agents ont lu le skill depuis le dossier parent. Ils ont reproduit les écarts entre dix achats et un seul, la série fictive, le gap, les comptes de PAPER-E et le refus d’un ordre. Le premier a relevé une relance superflue pour « en tout 500 € avant frais sur 10 actions ». Le second a relevé un défaut d’encodage de l’aide Windows et une demande de dates imprécise. Il s’agit d’essais logiciels, aucun débutant n’a été interrogé.
+
+Les tests ont reproduit neuf échecs de lecture et une aide illisible sous une ancienne page de codes. La division d’un total hors frais par la quantité est désormais conditionnée à une formulation explicite et un prix exact au centime. Un prix contradictoire ou un reste de division suspend le calcul. Les tests ciblés passent ensuite, 59 sur les frais, 14 sur le bilan et 11 sur le premier exemple. Le point d’entrée du skill et le guide de recherche sont séparés pour lire uniquement la procédure utile.

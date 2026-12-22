@@ -25,7 +25,7 @@ REPOSITORY_ONLY = """.github/ISSUE_TEMPLATE/fee-schedule.md .github/ISSUE_TEMPLA
 .github/ISSUE_TEMPLATE/offline-exercise.md
 .github/pull_request_template.md .github/workflows/offline.yml""".split()
 FILES = """LICENSE SKILL.md agents/openai.yaml assets/example.json assets/fee-book.json assets/price-check.json
-references/BRIEF.md references/COVERAGE.md references/EVIDENCE.md references/EXTENSIONS.md references/FEES.md references/FORMATS.md references/JOURNAL.md references/REVIEW.md
+references/BRIEF.md references/PAPER.md references/COVERAGE.md references/EVIDENCE.md references/EXTENSIONS.md references/FEES.md references/FORMATS.md references/JOURNAL.md references/REVIEW.md
 references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md references/VALIDATION.md references/WORKFLOWS.md""".split()
 MODULES = """agenda basis basket batch card coach common companies company_accounts company_html company_sample
 documents economics engine evidence funding journal market observation openings paper pricing reconcile reference report

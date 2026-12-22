@@ -36,6 +36,13 @@ class FeeReceipts(Local):
                 self.assertNotRegex(line, r"\b(BUY|SELL|PASS|ACHETER|VENDRE)\b")
         self.assertEqual(list(self.d.iterdir()), [])
 
+    def test_command_help_is_utf8_before_parsing_even_with_old_windows_pipes(self):
+        for skill in (True, False):
+            result = call(self.d, "companies", "--help", skill=skill,
+                          env=dict(os.environ, PYTHONIOENCODING="cp1252"))
+            self.assertEqual(result.returncode, 0)
+            self.assertIn("société", result.stdout.decode("utf-8"))
+
     def test_per_share_and_total_rises_are_never_swapped(self):
         demo = ask("--demo")
         line = answer(demo, "fr")

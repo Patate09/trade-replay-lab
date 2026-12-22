@@ -63,6 +63,34 @@ class FeeQuestions(Local):
                 self.assertEqual(data.get("reason"), "amount")
                 self.assertNotIn("debit", data)
 
+    def test_total_before_fees_shared_across_whole_units_is_never_multiplied(self):
+        for raw in ("Je mets en tout 500 € avant frais sur 10 actions",
+                    "10 actions pour 500 € hors frais", "10 titres pour 500 EUR avant les frais",
+                    "500 euros hors frais pour les 10 titres",
+                    "10 shares for €500 before fees", "In total, €500 before fees for 10 fictional shares"):
+            with self.subTest(raw=raw):
+                result = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(result["state"], "ESTIMATE")
+                self.assertEqual((result["quantity"], result["unit_price"], result["gross_entry"]), (10, 50, 500))
+                self.assertEqual((result["debit"], result["break_even_price"]), (502, 50.4))
+        raw = "Je mets en tout 500 € avant frais sur 10 actions à Bruxelles chez Saxo Belgique, quelle hausse pour être à zéro ?"
+        self.assertEqual(ask(raw).get("missing"), ["tier"])
+        self.assertEqual(ask(raw + " Bronze")["debit"], 502)
+        self.assertEqual(ask("J’investis en tout 500 € avant frais", "--tarif", BRUSSELS)["debit"], 502)
+
+    def test_never_infer_a_price_from_rounding_or_conflicting_amount_labels(self):
+        for raw in ("3 actions pour 500 € hors frais", "500,01 € avant frais sur 10 actions",
+                    "10 actions pour 500 € hors frais pièce", "10 shares for €500 before fees each",
+                    "500 € avant frais pour 10 actions à 49 €", "10 actions à 500 € en tout",
+                    "10 actions pour 500 €", "10 actions pour 500 € frais inclus",
+                    "Budget de 500 € avant frais sur 10 actions", "10 actions pour 500 € hors frais × 2",
+                    "500 € avant frais sur 10 actions et 3 titres", "10 actions pour 500 € hors frais par titre"):
+            with self.subTest(raw=raw):
+                result = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(result["state"], "INCOMPLETE")
+                self.assertNotIn("gross_entry", result)
+                self.assertNotIn("debit", result)
+
     def test_follow_up_only_requests_missing_parts_and_reuses_the_purchase(self):
         q = "J’investirais 500 € hors frais sur une action à Bruxelles avec mon compte en EUR chez Saxo Belgique"
         incomplete = ask(q)

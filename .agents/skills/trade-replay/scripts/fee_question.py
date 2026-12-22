@@ -62,6 +62,10 @@ MESSAGES = {
                 "La place spéciale, le canal ou le type d’ordre indiqué exige un autre barème.",
                 "This check covers one online purchase and one online resale at the ordinary rate. "
                 "That special market, channel or order type needs different terms."),
+    "division": ("Le total hors frais ne donne pas un prix exact au centime par action. "
+                 "Vérifie le montant et la quantité ou précise le prix unitaire.",
+                 "The total before fees does not give a whole-cent unit price. "
+                 "Check the total and share count or specify the unit price."),
     "total": ("Ce prix est-il celui d’une action ou de l’achat entier ? "
               "Indique « 10 actions à 50 € pièce » ou « pour 500 € hors frais ».",
               "Is this one share’s price or the whole purchase? Specify “10 shares at €50 each” "
@@ -218,6 +222,25 @@ ALL_IN = re.compile(
 )
 
 
+BEFORE_FEES = r"(?:hors (?:les )?frais|avant (?:les )?frais|before (?:the )?fees)"
+
+
+def explicit_gross_total(text, count, money):
+    """Only divide a declared pre-fee total with an unambiguous link to the count."""
+    if count.start() < money.start():
+        linked = (text[count.end():money.start()].strip() in {"pour", "for"}
+                  and re.match(BEFORE_FEES + r"\b", text[money.end():].strip()))
+    else:
+        linked = re.fullmatch(BEFORE_FEES + r" (?:sur|pour|for|across)(?: les| the)?",
+                              text[money.end():count.start()].strip())
+    if not linked:
+        return False
+    if re.search(r"\b(?:budget|solde|available|chaque|piece|par (?:action|titre)|each|per (?:share|stock)"
+                 r"|a share|l'unite|l'action|le titre|prix unitaire|unit price)\b|/\s*(?:action|titre|share)", text):
+        raise QuestionError("total")
+    return True
+
+
 def read_question(raw, tariff=None, day=None):
     text = normalize(raw)
     # Strip only a real leading skill invocation. A dollar elsewhere is still a currency signal.
@@ -258,20 +281,26 @@ def read_question(raw, tariff=None, day=None):
     price = number(money[1] or money[2])
     quantity = None
     if quantities:
-        if (re.search(r"\b(?:au total|en tout|au global|pour (?:le tout|les|l'ensemble)|lots?|in total|"
-                      r"totalite|pour (?:l'achat complet|la position entiere)|altogether|for all|ensemble|"
-                      r"for (?:the )?(?:whole|entire|both)|combined|overall)\b", text)
-                or re.match(r"(?:les|total|globalement|pour tous)\b", trailing)):
-            raise QuestionError("total")
         count = quantities[0]
         quantity = number(count[1], quantity=True)
-        if count.end() > money.start():
-            raise QuestionError("amount")
-        join = text[count.end():money.start()].strip()
-        if not (count[0].endswith("x") or join in ("a", "de", "au prix de", "a raison de", "at", "priced at")
-                or re.search(r"\b(?:chaque|piece|par action|each|per share|a share)\b|l'unite", text[money.end():])):
-            raise QuestionError("amount")
-        text = text[:count.start()] + " " + join + " " + text[money.end():]
+        if explicit_gross_total(text, count, money):
+            cents, remainder = divmod(int(price * 100), quantity)
+            if remainder:
+                raise QuestionError("division")
+            price = Decimal(cents) / 100
+        else:
+            if (re.search(r"\b(?:au total|en tout|au global|pour (?:le tout|les|l'ensemble)|lots?|in total|"
+                          r"totalite|pour (?:l'achat complet|la position entiere)|altogether|for all|ensemble|"
+                          r"for (?:the )?(?:whole|entire|both)|combined|overall)\b", text)
+                    or re.match(r"(?:les|total|globalement|pour tous)\b", trailing)):
+                raise QuestionError("total")
+            join = text[count.end():money.start()].strip()
+            if count.end() > money.start() or not (
+                    count[0].endswith("x") or join in ("a", "de", "au prix de", "a raison de", "at", "priced at")
+                    or re.search(r"\b(?:chaque|piece|par action|each|per share|a share)\b|l'unite", trailing)):
+                raise QuestionError("amount")
+        first, second = sorted((count, money), key=lambda m: m.start())
+        text = text[:first.start()] + " " + text[first.end():second.start()] + " " + text[second.end():]
     else:
         if re.search(r"par (?:action|titre)|l'unite|l'action|le titre|chaque|piece|per share|each|prix unitaire"
                      r"|/\s*(?:action|titre|share)", text):
@@ -280,7 +309,7 @@ def read_question(raw, tariff=None, day=None):
         prefix, suffix = text[:money.start()].strip(), text[money.end():].strip()
         if re.search(r"\b(?:budget|solde|available)\b", text) or not (
                 re.search(r"\b(?:pour|investis|investir|invest|investing|mets|mettre|achete|acheter|montant de|hors frais|before fees)$", prefix)
-                or re.match(r"(?:d'actions|de titres|of shares|hors frais|worth|before fees)\b", suffix)
+                or re.match(rf"(?:d'actions|de titres|of shares|worth|{BEFORE_FEES})\b", suffix)
                 or money[0] == text):
             raise QuestionError("amount")
         text = text[:money.start()] + " " + text[money.end():]

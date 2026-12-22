@@ -162,8 +162,8 @@ def lines(data, fr):
         passive = case["passive"]
         if "start" not in passive:
             if not name:
-                yield tr("Sans horizon, comparaison d’épargne indisponible.",
-                         "No horizon supplied. Savings comparison unavailable.")
+                yield tr("Pour comparer l’épargne, préciser les dates de début et de fin.",
+                         "Savings comparison needs exact start and end dates.")
             continue
         yield (tr("Même capital", "Same capital") + f" {eur(passive['capital'])} · {passive['start']} → {passive['end']}"
                + tr(" · fin exclue, espèces sans intérêt ni frais 0 € net", " · exclusive end, idle fee-free cash €0 net"))

@@ -568,14 +568,12 @@ def execute(a):
 
 
 def main(argv=None):
-    if hasattr(sys.stdout, "reconfigure"):
-        sys.stdout.reconfigure(errors="backslashreplace")
+    # argparse may print help before parse_args returns. Keep Windows pipes, JSON and help consistent.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
     try:
         args = parser().parse_args(argv)
-        terminal_views = ("frais", "fee-check", "bilan", "brief", "serie", "series", "example", "rehearse", "companies")
-        if args.cmd in terminal_views and hasattr(sys.stdout, "reconfigure"):
-            # Windows pipes can use a legacy code page even when the terminal is UTF-8.
-            sys.stdout.reconfigure(encoding="utf-8")
         result = execute(args)
         if args.cmd in ("rehearse", "companies") and args.summary:
             from short_reports import company_lines, rehearsal_lines

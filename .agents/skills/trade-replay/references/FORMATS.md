@@ -15,7 +15,7 @@ For a local anonymous extract, `python -B scripts/run.py frais --releve "path/sa
 
 ## Decision card and paper journal
 
-For the built-in FICT exercise run `python -B scripts/run.py example` or `python -B scripts/run.py example --lang fr`. Use `python -B scripts/run.py example --json` for exactly the same `trade-card/1` data as the explicit FICT card below. The exercise accepts no file arguments and makes no reservation. A successful command can return a BLOCK verdict. Read [the first steps](../SKILL.md#start-with-one-question) before supplying an anonymous paper case.
+For the built-in FICT exercise run `python -B scripts/run.py example` or `python -B scripts/run.py example --lang fr`. Use `python -B scripts/run.py example --json` for exactly the same `trade-card/1` data as the explicit FICT card below. The exercise accepts no file arguments and makes no reservation. A successful command can return a BLOCK verdict. Read [the first steps](../SKILL.md#start-with-the-question) before supplying an anonymous paper case.
 
 Read [the local journal guide](JOURNAL.md) before registering a decision or following a paper scenario. `card --plan plan.json` requires explicit levels. `card --profile assets/example.json --symbol FICT --entry 101.50 --stop 100.20 --target 103.45 --qty 5` accepts a saved profile and five values. `card --report folder/report.json` preserves replay vetoes. Adding `--journal` checks the existing envelope read-only. Optional `--out` writes `card.json` and `card.html` in a fresh directory. `coach` uses the same inputs to produce a controlled French answer. `rehearse` is an isolated in-memory test.
 
