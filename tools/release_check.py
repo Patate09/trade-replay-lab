@@ -550,6 +550,26 @@ def offline_entry(root, launcher, *args):
     return run(root, "-S", "-c", OFFLINE_ENTRY, launcher, *args)
 
 
+def check_brief_install(root, launcher, version):
+    """Run each bundled exercise against the same catalogue without reading a private plan."""
+    cases = {}
+    for command, name in (("bilan", "defi"), ("brief", "risk"), ("bilan", "comparer"), ("brief", "step")):
+        data = json.loads(offline_entry(root, launcher, command, "--demo", name, "--json"))
+        require(data.get("version") == version and data.get("state") == "ESTIMATE"
+                and data.get("paper_only") is True and data.get("synthetic") is True
+                and data["base"]["tariff"]["url"].startswith("https://")
+                and not data["base"]["tariff"]["live_verified"], "Exercice du skill non reproductible")
+        cases[name] = data
+    require(cases["defi"]["exits"]["move"]["net"] == -3 and cases["defi"]["base"]["rise_pct"] == 4
+            and cases["risk"]["limits"]["cash"]["entry_shortfall"] == 1
+            and cases["risk"]["limits"]["loss"]["exceeded_by"] == {"gap": 14}
+            and cases["risk"]["two_outcomes"]["rate"] == .7
+            and cases["comparer"]["split"]["unchanged_net"] == -22
+            and cases["comparer"]["alternative"]["unchanged_net"] == -10
+            and cases["step"]["exits"]["exit"]["net"] == -9.99, "Chiffres du bilan incohérents")
+    return cases
+
+
 def check_fee_install(launchers, version):
     """Run each clean installation without any third-party site packages."""
     require(launchers, "Aucune installation du vérificateur de frais")
@@ -594,12 +614,13 @@ def check_fee_install(launchers, version):
                     and local["synthetic"] is False and local["statement"]["date"] == "2025-01-21"
                     and local["at_break_even"] == statement["at_break_even"] and local["debit"] == statement["debit"]
                     and str(path.name) not in json.dumps(local), "Lecture privée du CSV incorrecte")
+        briefs = check_brief_install(root, launcher, version)
         if first is None:
-            first = (data, lines, statement, local)
-        require(first == (data, lines, statement, local) and before == installation_tree(root),
+            first = (data, lines, statement, local, briefs)
+        require(first == (data, lines, statement, local, briefs) and before == installation_tree(root),
                 "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
-                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True)
+                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4)
 
 
 def check_examples(launchers, card):

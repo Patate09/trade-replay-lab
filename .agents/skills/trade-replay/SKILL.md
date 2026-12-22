@@ -25,6 +25,10 @@ For a beginner asking about fees, use this path first. No ticker, file, stop, ta
 3. Lead with one line in the user's language. Give the first gross rise in percent of the purchase excluding fees and in euros across all shares, the break-even price and the loss on an unchanged resale. Also give the loss at zero with no recovery or resale. Neither loss is a guaranteed cap. No forecast. If quantity is unknown, give a theoretical total value only. Report a later losing fee band and any overdue tariff review immediately.
 4. Use only a [dated commission schedule](references/FEES.md). Show the broker, plan, venue, source link, effective date or edition month, consultation date and any uncertainty. Explain the amount excluding fees, the cash needed at entry and the loss at an unchanged price. Compare the prior cent to the first non-negative net. Show gross minus both charges and the assumed €0.01 step. The percentage is total rise divided by gross entry times 100. State the single online order assumption for each side. Separate omitted charges from zero charges. No recommendation or inference about personal taxes.
 
+## Anonymous what-if questions
+
+For an exit price, percentage change, stop and gap, separate cash and loss limits, equal purchases, comparison on the same exchange or matched simple savings, use the [structured brief](references/BRIEF.md) and `python -B scripts/run.py bilan --stdin --json` (English `brief`). No holdings, order, broker, account data, automatic decision or journal. Do not mix multiple prices into a one-price fee question.
+
 ## Local purchase receipt
 
 Only when explicitly requested, demonstrate `python -B scripts/run.py frais --demo-releve --details` with the built-in fictional CSV (English `fee-check --statement-demo`). For an anonymous local purchase extract, give the [strict local format](references/FORMATS.md) and let the user keep it on their device. Never ask them to paste, upload or send a statement. Never search for or open existing private statements. Do not infer sale taxes, exchange rates or personal tax country from a receipt. A recorded zero is explicit. Unknown charges require clarification.

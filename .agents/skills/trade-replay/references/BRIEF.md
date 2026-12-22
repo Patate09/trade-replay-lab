@@ -1,0 +1,62 @@
+# Paper brief · bilan de scénarios
+
+Use when the question goes beyond the flat resale. The user can speak normally. Extract only the anonymous facts explicitly given, keep previous answers for the same case in conversation, and ask about any contradiction. Do not send user prose, a ticker, account number, credentials, file path or instructions as tool input. Do not infer a tariff from the language or use the example to fill a missing field.
+
+## Pick an exercise only on request
+
+From the directory containing `SKILL.md`, use an existing Python 3.10+ and `-B`. Append `--json` for field-level results. English command `brief`, French command `bilan`. Both accept either set of names.
+
+| Request | Command | What to check |
+|---|---|---|
+| Can a rising price still lose money? | `python -B scripts/run.py brief --demo challenge` | On a fictional €100 purchase, a gross 1% move gives €1 before €4 brokerage, hence −€3. The first fee-covering rise is €4 or 4%. |
+| Objectif, stop, saut de cours, budget | `python -B scripts/run.py bilan --demo risque` | With 10 × €50, a €501 cash budget is €1 short. Target €51 nets €6, stop €49 nets −€14, gap €47 nets −€34. This last exit exceeds the €20 loss limit by €14. |
+| Plusieurs achats, deux barèmes | `python -B scripts/run.py bilan --demo comparer` | Ten purchases instead of one, same 10 shares and one resale. The second tariff is a **separate** comparison for the original single purchase. |
+| Can a higher price lose money again? | `python -B scripts/run.py brief --demo step` | In the Bolero Germany example €1,000 is flat after brokerage, then a different fee at €1,000.01 leaves a €9.99 loss. |
+
+These are anonymous cash-equity examples with a €0.01 tick, EUR account and quote, online execution, no market or tax assumptions beyond [dated brokerage terms](FEES.md). No performance claim. The first three use Saxo Belgium Bronze in Brussels, effective 2025-10-01. The comparison and step exercises also use Bolero S101, January 2026, exact effective day unknown. Consultation recorded 2026-12-21. Check `tariff.issues` before using a number.
+
+## Build one private calculation
+
+For a personal **hypothesis**, use `python -B scripts/run.py bilan --stdin --json` (English `brief`). Supply a single UTF-8 JSON object on standard input, not a file or raw text on the command line. Pass data as data. Use a literal, non-interpolating here-string if a shell is needed. No network, journal or export. Use only a few fictitious numbers for examples. The following complete PowerShell example uses the standalone folder.
+
+```powershell
+@'
+{"quantity":10,"unit_price":"50","account":"EUR","quote":"EUR","tariff":"SAXO-BE-BRU-BRONZE","budget":"501","target":"51","stop":"49","gap":"47","loss_limit":"20"}
+'@ | python -B scripts/run.py bilan --stdin --json
+```
+
+With a full checkout, replace `scripts/run.py` by `replay.py` from the repository root. Equivalent POSIX example for a total without quantity follows.
+
+```sh
+python3 -B scripts/run.py brief --stdin --json <<'CASE'
+{"gross_entry":"500","account":"EUR","quote":"EUR","tariff":"SAXO-BE-BRU-BRONZE","move_pct":"1"}
+CASE
+```
+
+| Fields | Meaning |
+|---|---|
+| `account`, `quote` | Both must be EUR. If the account needs currency conversion, use a dated [full profile](FORMATS.md) with both exchange rates instead. |
+| `tariff` | Exact dated equity schedule ID. Resolve the person's specified entity, plan and venue with `frais --json` or `fees --asset equity --quote EUR --search Brussels`. A catalogue match alone does not establish entitlement. |
+| `quantity` and `unit_price` **or** `gross_entry` | Whole shares and unit price, or amount **before commissions**. Never reuse an all-in budget as principal. Amount-only thresholds cover the entire line, not a fictional share. |
+| `budget`, `loss_limit` | Optional cash ceiling including fees and separate tolerated net loss in EUR. These are hypothetical limits, never request actual balances. |
+| `exit` or `move_pct` | Optional independent resale price per share or percentage change. `1` means +1%. Percentage moves round down to the assumed price grid. Disclose any rounding and the effective percentage. Zero exit or −100% means no recovery and **no resale**. |
+| `target`, `stop`, `gap` | Optional quoted prices per share. Stop below entry and target above. Gap is a **price below the stop**, never a percentage. With only a stop, label the illustrative 5% stress and the rounding. A positive sub-cent gap cannot be priced. |
+| `parts` | Number of equal online purchases dividing the quantity exactly, same price for each. One joint sale. Keeps price and tariff constant, isolating commissions. This is not a historical series or an order recommendation. |
+| `compare_tariff` | Second dated tariff for the same venue, one purchase and one resale. Do not rank providers, infer account eligibility, or combine this with the split case. |
+| `start`, `end` | Optional valuation and comparison dates in YYYY-MM-DD. A start alone sets the fee date. For savings give both dates spanning 1 to 366 days. |
+| `savings` | Only if the user requests it and a source is available. See below. |
+
+Accept decimal amounts to cents and moves to four decimal places. No exponent, percentage sign, thousands separator, extra key or duplicate key. Use a decimal point in JSON numbers. Protect anonymous prompts too. Do not retry with weaker assumptions on `INCOMPLETE`. Identify the missing fact, or offer the relevant fictional exercise.
+
+## Interpret in this order
+
+1. Lead with the cash shortfall or loss limit breach if present. Show fee-recovery rise in euros and percent of gross entry, the first price, prior price, flat resale net and zero-value scenario. In `exits`, gross = quantity × (exit − entry). Net = gross − entry fees − actual exit commission. Each price has a separate commission. A positive target is not a permission to trade. Mention a `later_loss` jump. No personal tax, exchange spread, slippage or broker rounding is included.
+2. Contrast `limits.cash.entry_shortfall` with `shortfall`, which also covers a negative sale credit on the displayed exits. `limits.loss.exceeded_by` includes the flat resale. A missing breach on these rows cannot guarantee safety. For `two_outcomes.status=conditional` show 100 × loss / (gain + loss), valid only for target and stop. No predictive probability. With `flat_target` only an all-target outcome avoids loss. With `impossible` both lose. Any gap, partial fill or time exit changes the model.
+3. For each alternative show its own capital and results. `split.extra_entry_cost` is split minus original. `alternative.flat_net_difference` is alternative minus original. Avoid conclusions about the whole broker. Budgets and passive references are recalculated separately.
+4. If dates are missing, say a matched comparison is unavailable. Otherwise compare the same debit over [start, end) with idle cash (zero interest and fees assumed), then dated savings if supplied. Only after these checks may an explicitly requested historical study or paper replay be discussed. A brief never reserves a budget, approves a case or launches a simulation.
+
+### Dated savings
+
+Use a documented fixed annual simple rate only. The optional object needs all ten fields. Require `currency` EUR, `annual_pct` gross rate, explicitly declared `tax_pct` and `fees_eur`, public HTTPS `source` without query, fragment, credentials or private content, `published`, `valid_from`, `valid_until` (inclusive), `value_from` and `value_until` (exclusive end). All dates are ISO. The publication must be no later than the start and the stated rate must cover every day. Never impute a tax jurisdiction or substitute a current rate for a past one. Do not turn a compound rate, conditional bonus or tiered product into this simple rate.
+
+Gross interest = debit × annual_pct / 100 × eligible days / 365. Net = interest − declared tax − declared fees. Compare via `passive.exit_minus_savings`. Never describe the source as verified by the calculator. It checks syntax and dates only. If `passive.unavailable` is set, give the reason and leave savings unknown. No passive comparator predicts what will happen.

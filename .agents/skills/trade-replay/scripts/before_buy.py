@@ -88,19 +88,25 @@ def commission(costs, total, quantity, buy):
     return fee
 
 
+def quote_outcome(purchase, costs, entry_charges, price):
+    """One resale at this price. Zero means no recovery and no resale, never a free sell order."""
+    q = purchase.quantity or 1
+    value = q * price
+    gross = value - purchase.amount
+    sell = commission(costs, value, q, False) if price else Decimal(0)
+    charges = entry_charges + sell
+    return dict(unit_price=float(price) if purchase.quantity else None, value=float(value),
+                gross=float(gross), exit_commission=float(sell), costs=float(charges),
+                net=float(gross - charges))
+
+
 def threshold(purchase, costs, entry_charges):
     """Recover the entry debit, recomputing each exit. Never double the entry fee."""
     q = purchase.quantity or 1
     entry = purchase.amount
 
     def outcome(price):
-        value = q * price
-        gross = value - entry
-        sell = commission(costs, value, q, False)
-        charges = entry_charges + sell
-        return dict(unit_price=float(price) if purchase.quantity else None, value=float(value),
-                    gross=float(gross), exit_commission=float(sell), costs=float(charges),
-                    net=float(gross - charges))
+        return quote_outcome(purchase, costs, entry_charges, price)
 
     # The common engine searches each band separately. Check its proposed crossing
     # in decimal money as an extra guard against rounding at an exact grid point.
