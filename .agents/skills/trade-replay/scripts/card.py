@@ -11,12 +11,11 @@ from engine import Profile, REASONS, parse_case, verify_report
 from history_check import method_evidence
 from market import Market
 from funding import envelope, funding
-from reconcile import line
-from report import basis_panel, fmt, headline, recovery_notice, signed
+from report import (PAPER_STYLE, SCENARIOS as NAMES, basis_panel, fmt, headline, quote_price, recovery_notice,
+                    scenario_lines, scenario_table, signed, source_label, subcent)
 
 LEVELS = ("entry", "stop", "target")
 OPTIONS = ("symbol", *LEVELS, "qty", "date", "at", "until")
-NAMES = {"target": "Cible limite", "stop": "Stop", "gap": "Gap de 5 %", "time": "Échéance au palier"}
 LABELS = {"commission": "Courtage", "tax": "Taxes", "fx": "Change",
           "spread": "Écart achat-vente", "slippage": "Glissement"}
 
@@ -131,12 +130,7 @@ def assemble(data, journal=None):
         if data["blocks"]:
             data["state"] = "BLOCK"
     verdict = headline(data["state"], plan, data["blocks"], costs.base, projection if journal else None)
-    lines = {k: line(costs, levels["entry"], x, caps["quantity"], k)
-             for k, x in (("target", levels["target"]), ("stop", levels["stop"]), ("gap", levels["stop"] * .95))}
-    if plan["guard_exit"] == "time":
-        # Like the other rows this uses the declared conversion. The reserve
-        # can use a different FX assumption and is explained separately.
-        lines["time"] = line(costs, levels["entry"], plan["guard_price"], caps["quantity"], "time")
+    lines = scenario_lines(costs, levels, caps["quantity"], plan)
     card = {
         "verdict": verdict, "state": data["state"], "paper_only": True, "schema": "trade-card/1",
         "version": RELEASE, **data, "lines": lines, "projection": projection,
@@ -149,18 +143,8 @@ def price(x):
     return fmt(x, 10).rstrip("0").rstrip(",") if x is not None else "indisponible"
 
 
-def quote_price(x):
-    if x is None:
-        return "—"
-    return fmt(x) if round(x, 2) == round(x, 10) else price(x)
-
-
 def threshold(rate):
     return fmt(100 * rate) + " %" if rate is not None else "non défini"
-
-
-def subcent(value):
-    return signed(value).lstrip("+") if value is not None and 0 < value < .01 else fmt(value)
 
 
 def precise(value):
@@ -269,7 +253,7 @@ def cash_notice(card):
     return text
 
 
-def reference(plan):
+def reference(plan, *, readable_source=False):
     ref = plan["passive"]
     rate = ref["savings"]
     unit = ref["currency"]
@@ -281,34 +265,29 @@ def reference(plan):
               else "net " + fmt(rate["net_interest"], 8) + " " + unit)
     accrual = ("débit × taux annuel × minutes ÷ 525 600" if rate["accrual"] == "linear_minutes"
                else "valeur le lendemain, aucun intérêt intrajournalier")
-    return (start + f"Épargne à {price(rate['annual_pct'])} % par an, {rate['source']} du {rate['as_of']}. "
+    source = "hypothèse fictive" if readable_source and rate["source"] == "SYNTHETIC" else rate["source"]
+    return (start + f"Épargne à {price(rate['annual_pct'])} % par an, {source} du {rate['as_of']}. "
             f"Brut {fmt(rate['interest'], 8)} {unit}, {result} ({accrual}, puis taxes et frais).")
 
 
 def detail_rows(lines):
     headings = [("nominal", "Nominal"), *LABELS.items(), ("total", "Débit ou crédit")]
-    head = "".join(f"<th>{label}</th>" for _, label in headings)
+    head = "".join(f'<th scope="col">{label}</th>' for _, label in headings)
     parts = []
     for key, leg in (("target", "entry"), *((k, "exit") for k in lines)):
         title = "Entrée" if leg == "entry" else NAMES[key]
         cells = "".join(f'<td data-label="{label}">{fmt(lines[key][leg][k], 6)}</td>' for k, label in headings)
-        parts.append(f"<tr><th>{title}</th>{cells}</tr>")
-    return f'<div class="scroll"><table class="legs"><tr><th>Sens</th>{head}</tr>{"".join(parts)}</table></div>'
+        parts.append(f'<tr><th scope="row">{title}</th>{cells}</tr>')
+    return (f'<div class="scroll"><table class="legs"><thead><tr><th scope="col">Sens</th>{head}</tr></thead>'
+            f'<tbody>{"".join(parts)}</tbody></table></div>')
 
 
 def card_html(card):
     p, lines, c, f = card["sizing"], card["lines"], card["costs"], card["funding"]
     currency, quote = esc(c["base"]), esc(c["quote"])
     projected = card["projection"]
-    rows = []
-    for name, row in lines.items():
-        limit = name == "target"
-        be = p["break_even_limit" if limit else "break_even_market"]
-        rows.append(f"""<tr><th>{NAMES[name]}</th><td>{quote_price(row["price"])}</td>
-<td>{signed(row["gross"])}</td><td>{fmt(row["cost"])}</td><td><b>{signed(row["net"])}</b></td>
-<td>{quote_price(be)}</td></tr>""")
     caveats = "".join(f"<li>{esc(m)}</li>" for m in card["messages"])
-    mode = "FICTIF" if card["synthetic"] else "HYPOTHÈSES LOCALES"
+    mode = "Exercice fictif" if card["synthetic"] else "Hypothèses locales"
     label = "Journal inclus" if card["includes_journal"] else "Hors journal"
     stress = p["target_combined_stress_net"] if c["quote"] != c["base"] else p["target_slip_stress_net"]
     fx = " et change de sortie × 1,0025" if c["quote"] != c["base"] else ""
@@ -316,68 +295,62 @@ def card_html(card):
     ratio = (f"{fmt(f['risk_pct'])} % du capital fictif" if f['risk_pct'] is not None
              else "part du capital inconnue")
     overshoot = stress_excess(p)
-    warning = f" dont {subcent(overshoot)} au-delà du budget" if overshoot and f["held_loss"] is not None else ""
+    stressed_loss = f"{subcent(f['held_loss'])} {currency}" if f["held_loss"] is not None else "perte inconnue"
+    warning = f" dont {subcent(overshoot)} {currency} au-delà du budget" if overshoot and f["held_loss"] is not None else ""
     return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
 <title>Fiche papier · {esc(card['symbol'])}</title><style>{STYLE}</style></head>
-<body><main><header>TRADE REPLAY LAB &nbsp; / &nbsp; {mode} &nbsp; / &nbsp; PAPIER</header>
-<h1 class="{card['state']}">{esc(card["verdict"])}</h1>
+<body><main><header>
+<p class="context">Fiche papier · {mode}</p>
+<h1 class="{esc(card['state'])}">{esc(card["verdict"])}</h1>
+<p>Perte retenue <b>{subcent(p['guard_loss'])} {currency}</b> pour un budget de {subcent(f['risk_budget'])} {currency}.
+Avec chocs <b>{stressed_loss}</b>{warning} · {ratio}.</p>
 <p><b>{esc(card['symbol'])} × {f["quantity"]} à {quote_price(card["levels"]["entry"])} {quote}</b>
-· {esc(card['date'])} · {esc(card["at"])} → {esc(card["until"])} · {esc(card["timezone"])}.
-Entrée supposée à la clôture de coupe. Exécution intégrale hypothétique.</p>
-<small>Frais et taxes {esc(p["basis"]["date"])} · {esc(p["basis"]["fees"]["source"] or "source manquante")}
+· {esc(card['date'])} · {esc(card["at"])} → {esc(card["until"])} · {esc(card["timezone"])}</p>
+<small>Entrée supposée à la clôture de coupe. Exécution intégrale hypothétique.
+Frais et taxes {esc(p["basis"]["date"])} · {source_label(p["basis"]["fees"]["source"])}
 · {esc(tax["jurisdiction"] or "pays inconnu")} · Fiscalité personnelle exclue.
 {('Hypothèses à vérifier.' if p['basis']['status'] != 'documented' else 'Sources déclarées.')}
 Change entrée / sortie · {price(c['per_base'])} / {price(c['exit_per_base'] or c['per_base'])} {quote} pour 1 {currency}.</small>
-<div class="scroll"><table class="results"><thead><tr><th>Scénario</th><th>Sortie {quote}</th><th>Brut {currency}</th>
-<th>Coûts {currency}</th><th>Net {currency}</th><th>Point mort {quote}</th></tr></thead>
-<tbody>{''.join(rows)}</tbody></table></div>
+</header>
+{scenario_table(lines, p, c)}
 <small>Net = brut − coûts avant arrondi. Le point mort dépend du type de sortie.</small>
 <p>Seuil binaire cible / stop <b>{threshold(p['break_even_win_rate'])}</b> · cible / gap
 <b>{threshold(p['gap_break_even_win_rate'])}</b>. Perte ÷ (gain + perte), sans probabilité prédite.
 Le stop peut être franchi de plus de 5 %.</p>
-<div class="pair"><section><h2>Budget de perte</h2>
-<p>Risque de référence <b>{fmt(p['guard_loss'])}</b> pour {fmt(f['risk_budget'])} {currency} autorisés.
-Avec chocs <b>{fmt(f['held_loss'])} {currency}</b>{warning} · {ratio}. {esc(time_notice(card))}</p>
-<p>Glissement d’entrée +25 pb{fx} · net cible <b>{signed(stress) if stress is not None else 'inconnu'} {currency}</b>.</p></section>
-<section><h2>{label} · projection seule</h2><p>{esc(cash_notice(card))}
-Après réserve initiale {fmt(f['cash_after_reserve'])}. Plafond du jour {fmt(f["daily_remaining"])}, déjà imputé hors journal {fmt(f["committed_risk"])}.</p>
-<p>Resteraient <b>{fmt(projected['available_cash'])} {currency}</b> de liquidités et <b>{fmt(projected['available_loss'])} {currency}</b> de risque.</p></section></div>
-<h2>Comparaison passive</h2><p>{esc(reference(p))}</p>
-<h2>Portée du test</h2><p>{esc(card["method_evidence"]["notice"])}</p>
+<section><h2>Budget de perte et trésorerie</h2>
+<p>Glissement d’entrée +25 pb{fx} · net cible <b>{signed(stress) if stress is not None else 'inconnu'} {currency}</b>.
+{esc(time_notice(card))}</p>
+<p><b>{label} · projection seule.</b> {esc(cash_notice(card))}
+Après réserve initiale {fmt(f['cash_after_reserve'])} {currency}. Plafond du jour {fmt(f["daily_remaining"])} {currency},
+déjà imputé hors journal {fmt(f["committed_risk"])} {currency}.</p>
+<p>Resteraient <b>{fmt(projected['available_cash'])} {currency}</b> de liquidités et <b>{fmt(projected['available_loss'])} {currency}</b> de risque.</p></section>
+<section><h2>Comparaison passive</h2><p>{esc(reference(p, readable_source=True))}</p></section>
+<section><h2>Portée du test</h2><p>{esc(card["method_evidence"]["notice"])}</p>
 <details><summary>Débit, crédits et calculs en {currency}</summary>{detail_rows(lines)}
 <p>Brut = quantité × (sortie ÷ change de sortie − entrée ÷ change d’entrée).
 Net = crédit − débit = brut − coûts des deux sens. Aucun glissement sur la cible limite.
 Premier pas couvrant les frais, avant changement éventuel de palier. Arrondi à l’affichage.</p></details>
 <details><summary>Profil, sources et réserves ({len(card['messages'])})</summary>
-{basis_panel(p)}<ul>{caveats}</ul></details>
-<footer>Aucune inscription par cette fiche · {esc(card.get("id","calcul de coûts seul"))}</footer></main></body></html>"""
+{basis_panel(p)}<ul>{caveats}</ul></details></section>
+<footer>Trade Replay Lab · Aucune inscription par cette fiche · {esc(card.get("id","calcul de coûts seul"))}</footer></main></body></html>"""
 
 
-STYLE = """
-*{box-sizing:border-box}body{margin:0;background:#f2f5f6;color:#152f3b;font:15px/1.36 system-ui,sans-serif}
-main{max-width:980px;margin:12px auto;background:#fff;padding:20px 30px;border-top:4px solid #264a59}
-header,footer{letter-spacing:.08em;font-size:12px;color:#425b67;font-weight:650}
-h1{font-size:clamp(20px,3vw,26px);margin:10px 0;background:#fff6d8;color:#6b4904;padding:9px 14px}
-h1.BLOCK{color:#8f2a1c;background:#feece5;border-left:5px solid #ba492a}h1.PAPER{color:#17394a;background:#edf4f7}
-h2{font-size:16px;margin:10px 0 0;color:#215660}p{margin:5px 0}
-small,footer{display:block;color:#465c63;overflow-wrap:anywhere}footer{margin-top:14px;letter-spacing:0}
-.scroll{overflow:auto;margin:10px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{text-align:right;padding:6px;border-bottom:1px solid #d5e0e5;white-space:nowrap}th:first-child{text-align:left}
-thead{background:#1e4453;color:white}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0}
-section{padding:0 12px 6px;background:#edf5f5}details{margin-top:9px}summary{cursor:pointer;color:#185560;font-weight:600}
-@media(max-width:680px){
-main{margin:0;padding:12px}body{font-size:14px}.pair{grid-template-columns:1fr;gap:6px}
-header{font-size:11px;letter-spacing:.04em}
-.results{font-size:clamp(11px,3.35vw,14px);table-layout:fixed}
-.results th,.results td{white-space:normal;overflow-wrap:anywhere;padding:6px 2px}
-.results th:first-child{width:19%}.results th:last-child{width:18%}
+STYLE = PAPER_STYLE + """
+.legs{font-size:14px;white-space:nowrap}
+@media(max-width:860px){.legs{white-space:normal}}
+@media screen and (max-width:860px){
+ .legs,.legs tbody,.legs tr,.legs tbody th{display:block}
+ .legs thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .legs tbody th{border-top:1px solid var(--rule);border-bottom:0;padding:10px 0 4px}
+ .legs td{display:grid;grid-template-columns:45% minmax(0,1fr);gap:8px;border:none;padding:3px 0}
+ .legs td::before{content:attr(data-label);color:var(--muted);text-align:left}
+ .legs tr{padding-bottom:8px}
 }
-@media(max-width:860px){
-.legs,.legs tbody,.legs th{display:block}.legs tr{display:grid;grid-template-columns:1fr 1fr}
-.legs tr:first-child{display:none}.legs th{grid-column:1/-1;background:#edf5f5}
-.legs td{text-align:left}.legs td:before{display:block;content:attr(data-label);font-size:12px;color:#425b67}
+@media print{
+ main{max-width:none}header{margin-bottom:8px}section,footer{margin-top:8px;padding-top:7px}
+ .legs,.legs thead th{font-size:8pt;white-space:normal}
+ .legs td,.legs th{padding:3px 2px}
 }
-@media print{body{background:white}main{margin:0;padding:0}.scroll{overflow:visible}table{font-size:10px}section{break-inside:avoid}}
 """

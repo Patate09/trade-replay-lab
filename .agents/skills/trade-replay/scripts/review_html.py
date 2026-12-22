@@ -5,7 +5,7 @@ from html import escape
 from card import LABELS, fill_notice, precise, price, quote_price, refusal_notice, subcent, threshold
 from engine import REASONS
 from history_check import evidence_notice
-from report import fmt, signed
+from report import PAPER_STYLE, fmt, signed, source_label
 
 NAMES = {
     "gap": "Gap sous le stop", "stop": "Stop", "time": "Échéance", "target": "Cible limite",
@@ -33,7 +33,7 @@ def label(value):
 
 
 def source(value):
-    return '<span class="source">' + text(value) + '</span>'
+    return '<span class="source">' + source_label(value) + '</span>'
 
 
 def net(value):
@@ -116,6 +116,14 @@ def daily_limits(t, base):
             "<details><summary>Trésorerie par séance de clôture</summary>" + cash + "</details>")
 
 
+def balance(base, t):
+    unit = text(base)
+    count = t["count"]
+    noun = "clôture" if count == 1 else "clôtures"
+    return (f'<p class="balance">{count} {noun} · {signed(t["gross"])} {unit} brut, '
+            f'{subcent(t["cost"])} {unit} de coûts, {net(t["net"])} {unit} net.</p>')
+
+
 def performance(base, t):
     passive = t["passive"]
     summary = table("Sorties|Brut|Coûts|Net|Positives|Négatives|Neutres",
@@ -125,7 +133,7 @@ def performance(base, t):
     daily, flows = [], []
     for day in passive["days"]:
         r = day["rate"] or {}
-        ref = (f'{price(r.get("annual_pct"))} %<small>{text(r.get("source"))} · {text(r.get("as_of"))}</small>'
+        ref = (f'{price(r.get("annual_pct"))} %<small>{source_label(r.get("source"))} · {text(r.get("as_of"))}</small>'
                if r else "taux incompatible ou absent")
         value = ("Aucun intérêt intrajournalier · valeur le " + text(day["value_from"])
                  if r.get("accrual") == "next_day" else
@@ -147,10 +155,10 @@ def performance(base, t):
         shown = "Comparaison nette indisponible sur la période. Voir les réserves par séance."
     elif len(rates_used) == 1:
         pct, stamp, source = rates_used[0]
-        shown = f'Hypothèse annuelle de {price(pct)} % · {text(source)} · {text(stamp)}.'
+        shown = f'Hypothèse annuelle de {price(pct)} % · {source_label(source)} · {text(stamp)}.'
     else:
         shown = "Les hypothèses datées de chaque séance figurent dans les flux ci-dessous."
-    return f"""<section><h2>Résultats retenus · {text(base)}</h2>{summary}
+    return f"""<section><h2>Résultats retenus · {text(base)}</h2>
 <p><b>{fmt(100*t["win_rate"])} %</b> de sorties nettes positives ({t['wins']} sur {t['count']}).
 Gain moyen {net(t['average_win'])}, perte moyenne {net(t['average_loss'])}.
 Dépassements du plafond de perte par ligne · {t['overrun_count']} pour {subcent(t['overrun_amount'])} {text(base)}.</p>
@@ -164,7 +172,7 @@ Liquidités sans rémunération {net(passive['cash_net'])}. Épargne nette {net(
 <small>{shown} {text(passive["formula"])} Les flux des refus et des dossiers ouverts sont exclus.</small>
 <details><summary>Taux, dates et flux locaux</summary>{rates}{ledger}</details></div>
 <details><summary>Rapprochement par règle et date de clôture</summary>
-{breakdown(t, 'rules', 'Version de règle')}{breakdown(t, 'dates', 'Date')}</details></section>"""
+{summary}{breakdown(t, 'rules', 'Version de règle')}{breakdown(t, 'dates', 'Date')}</details></section>"""
 
 
 def closed_lines(rows):
@@ -233,6 +241,9 @@ def variants(rows):
 
 
 def coverage(doc):
+    counts = doc["counts"]
+    totals = table("Soldés et chiffrés|Ouverts|Refus|Indéterminés|Non chiffrables|Annulés|Remplacés",
+                   [[counts[k] for k in ("closed", "open", "rejected", "unresolved", "unpriced", "cancelled", "revised")]])
     rows = []
     for base, group in doc["coverage"].items():
         for version, v in group["rules"].items():
@@ -240,12 +251,10 @@ def coverage(doc):
             rows.append([text(base), text(version), c["closed"], c["open"], c["unresolved"], c["unpriced"], c["rejected"],
                          f'{kinds["rule"]} / {kinds["voluntary"]} / {kinds["review"]} / {kinds.get("unknown", 0)}',
                          c["cancelled"], c["revised"]])
-    if not rows:
-        return ""
     data = table("Devise|Version de règle|Soldés chiffrés|Ouverts|Indéterminés|Non chiffrables|Refus|"
-                 "Règle / choix / réserve / inconnu|Annulés|Remplacés", rows)
-    return ("<details><summary>Périmètre par devise et version</summary>"
-            "<p>Ces catégories détaillent la colonne Refus. Une devise sans clôture chiffrée "
+                 "Règle / choix / réserve / inconnu|Annulés|Remplacés", rows) if rows else ""
+    return ("<details><summary>Périmètre par devise et version</summary>" + totals +
+            "<p>Les motifs détaillent la colonne Refus. Une devise sans clôture chiffrée "
             "ne donne aucun solde.</p>" + data + "</details>")
 
 
@@ -295,20 +304,22 @@ Dossiers concernés · {links(keys)}. Données manquantes · {links(x['missing_i
 def render(doc):
     p, c = doc["period"], doc["counts"]
     title = "Bilan hebdomadaire" if p["kind"] == "weekly" else "Synthèse annuelle"
-    context = "EXERCICE T13 EN MÉMOIRE" if doc["demo"] else "JOURNAL LOCAL"
+    context = "Exemple fictif, sans journal" if doc["demo"] else "Journal local"
+    balances = "".join(balance(k, v) for k, v in doc["currencies"].items())
+    if not balances:
+        balances = '<p class="balance"><strong>Aucun résultat net calculable</strong>. Réussite nette inconnue.</p>'
+    pending = [f"{name} · {c[k]}" for k, name in (("unresolved", "Indéterminés"), ("unpriced", "Non chiffrables")) if c[k]]
+    warning = f'<p class="loss">Dossiers hors solde. {" · ".join(pending)}</p>' if pending else ""
     performance_html = "".join(performance(k, v) for k, v in doc["currencies"].items())
-    if not performance_html:
-        performance_html = '<section><h2>Aucun résultat net calculable</h2><p>Réussite nette inconnue.</p></section>'
     return f"""<!doctype html><html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none';style-src 'unsafe-inline';base-uri 'none';form-action 'none'">
 <title>{title} · {text(p['key'])} · Simulation privée</title><style>{STYLE}</style></head>
-<body><main><header><div>TRADE REPLAY LAB &nbsp; / &nbsp; {context}</div>
+<body><main><header><p class="context">Trade Replay Lab · {context}</p>
 <h1>{title} · {text(p['key'])}</h1>
-<p>Du {text(p['start'])} au {text(p['end'])} · {text(p['basis'])}</p></header>
+{balances}{warning}
+<small>Du {text(p['start'])} au {text(p['end'])} · {text(p['basis'])}</small></header>
 <aside><b>Bilan fictif.</b> {text(doc["notice"])}</aside>
-<p class="totals">Soldés et chiffrés · {c['closed']} &nbsp; Ouverts · {c['open']} &nbsp; Refus · {c['rejected']} &nbsp;
-Indéterminés · {c['unresolved']} &nbsp; Non chiffrables · {c['unpriced']} &nbsp; Annulés · {c['cancelled']} &nbsp; Remplacés · {c['revised']}</p>
 {performance_html}{closed_lines(doc['closed'])}{rejections(doc["rejected"])}{variants(doc["variants"])}{retained(doc)}{exclusions(doc)}{findings(doc)}
 <footer><b>Recherche fictive · aucune déclaration fiscale</b>
 <p>Les taxes indiquées font partie des coûts modélisés. Les gains imposables, déductions, retenues personnelles
@@ -317,32 +328,27 @@ Aucun taux actualisé en ligne.</p>
 <small>{text(doc["version"])} · {text(doc["head"] or "Exemple sans journal")}</small></footer></main></body></html>"""
 
 
-STYLE = """
-*{box-sizing:border-box}body{margin:0;color:#173440;background:#eff4f5;font:15px/1.45 system-ui,sans-serif}
-main{max-width:1080px;margin:16px auto;padding:0 28px 20px;background:#fff}
-header{margin:0 -28px;background:#133e50;color:#fff;padding:22px 28px}
-header div{font-weight:650;font-size:12px;letter-spacing:.1em;color:#a6e2d9}
-h1{font-size:clamp(23px,3vw,31px);margin:7px 0}h2{font-size:20px;margin:0 0 8px}h3{margin:0;font-size:16px}
-aside{background:#fff3d4;color:#62431e;padding:11px 16px;margin:14px 0}p{margin:6px 0}
-section,footer{padding:18px 0;border-top:1px solid #d3dee0}footer{margin-top:5px;font-size:13px}
-.totals{font-weight:600;margin:12px 0 16px}.passive,article{background:#edf6f5;padding:12px;margin:14px 0 0}
-article{border-left:3px solid #27726b}a,summary{color:#155a69}summary{cursor:pointer;font-weight:650}
-details{margin-top:12px}small{display:block;color:#445e6a;font-size:12px;overflow-wrap:anywhere}
-section,footer{overflow-wrap:anywhere}a{display:inline-block}summary:focus-visible,a:focus-visible{outline:2px solid #155a69}
-.scroll{overflow:auto;margin:10px 0}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-th,td{text-align:right;border-bottom:1px solid #d9e3e7;padding:8px;vertical-align:top;overflow-wrap:normal}
-.source,td b{overflow-wrap:anywhere}time{white-space:nowrap}
-td:first-child,th:first-child{text-align:left}th{background:#e5eff1}td small{max-width:230px}
-td:has(strong){white-space:nowrap}strong.loss{color:#9e342b}strong.gain{color:#155d56}
+STYLE = PAPER_STYLE + """
+main{max-width:72rem}
+.balance{font-size:clamp(18px,2.4vw,23px)}
+.balance strong{font-weight:700}
+.passive,article{margin-top:18px;padding-top:14px;border-top:1px solid var(--rule)}
+.passive h3{margin-top:0}
+a{display:inline-block}time{white-space:nowrap}
+th,td{vertical-align:top;overflow-wrap:normal}
+.source,td b{overflow-wrap:anywhere}
+td small{max-width:230px;margin-top:3px}
+td strong{white-space:nowrap}
 @media screen and (max-width:900px){
- main{margin:0;padding:0 14px}header{margin:0 -14px;padding:14px}body{font-size:14px}
- table,tbody,tr{display:block}thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- tr{margin-bottom:14px}td{display:grid;grid-template-columns:42% 1fr;gap:6px;padding:5px;text-align:right}
- td:first-child{text-align:right;background:#e5eff1}td:before{content:attr(data-label);font-weight:600;text-align:left}
- td small{grid-column:1/-1;max-width:none}td{overflow-wrap:anywhere}td:has(strong){white-space:normal}
- td:has(.source){display:block}td:has(.source):before{display:block}
+ table,tbody,tr{display:block}
+ thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ tr{margin-bottom:14px;border-top:1px solid var(--rule);padding-top:6px}
+ td,td:first-child{display:block;overflow-wrap:anywhere;text-align:right;padding:4px 0;border:0}
+ td::before{content:attr(data-label);float:left;width:42%;text-align:left;color:var(--muted)}
+ td::after{content:"";display:block;clear:both}
+ td small{max-width:none;clear:both}td strong{white-space:normal}
+ td:has(.source){text-align:left}td:has(.source)::before{display:block;float:none;width:auto}
 }
-@media print{body{background:white;font-size:10pt}main{margin:0;padding:0}header{margin:0;padding:5px;color:#143845}
-header div{color:#143845}details::details-content{content-visibility:visible}.scroll{overflow:visible}
-article,tr,aside{break-inside:avoid}table{font-size:8pt}h2,h3{break-after:avoid}}
+@media print{main{max-width:none}table,thead th{font-size:8pt}th,td{padding:3px;overflow-wrap:anywhere}
+.balance{font-size:13pt}td strong{white-space:normal}}
 """
