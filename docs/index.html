@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8+5U/QuCSdS8JSFIm52z2FCdMe35zofiFzXuRoMvBuI='; style-src 'sha256-+Pnf2dqRhezu6VipvmJGiOvug+ylLLwQVlo1JTq775s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Lyj1Fz6/p4vEruK0SuCL4ueXsjnTcL9Y7IpLp7waYC0='; style-src 'sha256-+Pnf2dqRhezu6VipvmJGiOvug+ylLLwQVlo1JTq775s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -734,7 +734,12 @@ function paperRecovery(get, ids) {
         button.hidden = false;
     }
     window.addEventListener("pagehide", discard);
-    return {discard, offer};
+    // Two resets or two unit switches without intervening edits must
+    // preserve the original values, not the defaults or an empty row.
+    function has(id) {
+        return pending?.button === get(id);
+    }
+    return {discard, offer, has};
 }
 
 /* This file is embedded at build time. User edits stay in this document. */
@@ -1140,6 +1145,7 @@ function paperRecovery(get, ids) {
         explore();
     });
     get("reset").addEventListener("click", () => {
+        if (recovery.has("undo-reset")) return;
         const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
         const modeWasUnits = byUnits, variation = move;
         const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);

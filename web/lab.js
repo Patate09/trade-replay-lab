@@ -841,12 +841,12 @@
     fillCloses(book.audit);
     get("cut").value = "2";
     get("editor").addEventListener("input", event => {
-        recovery.discard();
+        if (event.target.id !== "audit-currency") recovery.discard();
         if (event.target.id === "schedule") selected[active] = event.target.value;
         if (event.target.id === "audit-currency") {
             // The input event already carries the new currency. The previous
             // series stays in its original unit, even on repeated switches.
-            recovery.offer("undo-unit", beforeReplacement("audit-currency"));
+            if (!recovery.has("undo-unit")) recovery.offer("undo-unit", beforeReplacement("audit-currency"));
             fillCloses([["", ""], ["", ""], ["", ""], ["", ""]]);
             get("extra").value = "";
             get("cut").value = "";
@@ -854,7 +854,7 @@
         render();
     });
     get("reset").addEventListener("click", () => {
-        recovery.offer("undo-reset", beforeReplacement("reset"));
+        if (!recovery.has("undo-reset")) recovery.offer("undo-reset", beforeReplacement("reset"));
         if (Object.hasOwn(selected, active)) selected[active] = book.example;
         resetInputs();
     });

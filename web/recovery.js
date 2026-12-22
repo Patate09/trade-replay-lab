@@ -23,5 +23,10 @@ function paperRecovery(get, ids) {
         button.hidden = false;
     }
     window.addEventListener("pagehide", discard);
-    return {discard, offer};
+    // Two resets or two unit switches without intervening edits must
+    // preserve the original values, not the defaults or an empty row.
+    function has(id) {
+        return pending?.button === get(id);
+    }
+    return {discard, offer, has};
 }

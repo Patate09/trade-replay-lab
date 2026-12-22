@@ -163,6 +163,7 @@ update();
 const before = result;
 get("reset").events.click();
 assert.ok(byUnits && result.quantity === 10 && !get("undo-reset").hidden);
+get("reset").events.click();
 get("undo-reset").events.click();
 assert.ok(get("undo-reset").hidden && !byUnits && move === null);
 assert.equal(get("scenario-price").value, "1000,01");

@@ -401,6 +401,7 @@
         explore();
     });
     get("reset").addEventListener("click", () => {
+        if (recovery.has("undo-reset")) return;
         const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
         const modeWasUnits = byUnits, variation = move;
         const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);

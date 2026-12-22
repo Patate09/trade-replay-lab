@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fbOeKLUHAVLWBhgpQ6Jhxl4GpjK/VkWchmUry9dj9HQ='; style-src 'sha256-xap2BC3e/iCa3pMpOXo4TdS/XSjKP+zt5tIMkJK1tYU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BaJu2ctYvV/fwv3WAtvoAP2f5QjkqVXCNjBiuNc6STs='; style-src 'sha256-xap2BC3e/iCa3pMpOXo4TdS/XSjKP+zt5tIMkJK1tYU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -1352,7 +1352,12 @@ function paperRecovery(get, ids) {
         button.hidden = false;
     }
     window.addEventListener("pagehide", discard);
-    return {discard, offer};
+    // Two resets or two unit switches without intervening edits must
+    // preserve the original values, not the defaults or an empty row.
+    function has(id) {
+        return pending?.button === get(id);
+    }
+    return {discard, offer, has};
 }
 
 /* Local-only controller. Navigation and share links contain known lesson names only. */
@@ -2198,12 +2203,12 @@ function paperRecovery(get, ids) {
     fillCloses(book.audit);
     get("cut").value = "2";
     get("editor").addEventListener("input", event => {
-        recovery.discard();
+        if (event.target.id !== "audit-currency") recovery.discard();
         if (event.target.id === "schedule") selected[active] = event.target.value;
         if (event.target.id === "audit-currency") {
             // The input event already carries the new currency. The previous
             // series stays in its original unit, even on repeated switches.
-            recovery.offer("undo-unit", beforeReplacement("audit-currency"));
+            if (!recovery.has("undo-unit")) recovery.offer("undo-unit", beforeReplacement("audit-currency"));
             fillCloses([["", ""], ["", ""], ["", ""], ["", ""]]);
             get("extra").value = "";
             get("cut").value = "";
@@ -2211,7 +2216,7 @@ function paperRecovery(get, ids) {
         render();
     });
     get("reset").addEventListener("click", () => {
-        recovery.offer("undo-reset", beforeReplacement("reset"));
+        if (!recovery.has("undo-reset")) recovery.offer("undo-reset", beforeReplacement("reset"));
         if (Object.hasOwn(selected, active)) selected[active] = book.example;
         resetInputs();
     });
