@@ -8,11 +8,11 @@ Ouvrir la [démo expérimentale](https://patate09.github.io/trade-replay-lab/) e
 
 Open [the standalone HTML](index.html) locally in a modern browser with JavaScript and BigInt. The page has no external assets, analytics or statement import. The local file stays on its original catalogue snapshot. Check the publication date and your own terms before relying on an example.
 
-### Les quatre ateliers · Four workshops
+### Les cinq ateliers · Five workshops
 
-Ouvrir [lab.html](lab.html) ou [lab-en.html](lab-en.html) depuis une copie du projet. Les quatre exercices fonctionnent dans chacun des deux fichiers. Sur le [site expérimental](https://patate09.github.io/trade-replay-lab/lab.html#flows), choisir « Hors ligne ». Les liens vers l’autre langue, la fiche à imprimer et les sources sont facultatifs. Pour les deux langues hors ligne, conserver les deux fichiers avec leurs noms d’origine dans le même dossier.
+Ouvrir [lab.html](lab.html) ou [lab-en.html](lab-en.html) depuis une copie du projet. Les cinq exercices fonctionnent dans chacun des deux fichiers. Sur le [site expérimental](https://patate09.github.io/trade-replay-lab/lab.html#flows), choisir « Hors ligne ». La fiche à imprimer fait partie de chaque fichier. Conserver `lab.html`, `lab-en.html` et `index.html` dans un même dossier pour utiliser les liens entre les deux langues et le calcul rapide. Les liens externes vers les sources et le corrigé restent facultatifs.
 
-For the [English workshop](https://patate09.github.io/trade-replay-lab/lab-en.html#flows), choose **Save offline**. The four calculators are in a single HTML file. The saved file and the public links always start from fictional defaults. Links to references, GitHub and the other language are optional. [Reproduce the four demos in Python](validation.md#skill-0100) with code 0.10.0. No fees or tax rates are updated over the network.
+For the [English workshop](https://patate09.github.io/trade-replay-lab/lab-en.html#flows), choose **Save offline**. The five calculators and a printable worksheet are in a single HTML file. Keep `index.html`, `lab.html` and `lab-en.html` together to use all links between the offline pages. The saved file and the public links always start from fictional defaults. Links to references, GitHub and the other language are optional. [Reproduce all five demos in Python](validation.md#skill-0110) with code 0.11.0. No fees or tax rates are updated over the network.
 
 ## Vérifier les frais sans installer de paquet
 
@@ -24,7 +24,7 @@ Avec une copie du laboratoire contenant `replay.py`, ouvrir un terminal dans ce 
 | macOS ou Linux avec Python 3 | `python3 -B replay.py frais --demo` |
 | Dossier du skill extrait, à côté de `SKILL.md` | `python -B scripts/run.py frais --demo` |
 
-Le [cas fictif du README](../README.fr.md) donne 4 € de perte à prix inchangé et un seuil de 50,40 € par action. Remplace `--demo` par une question entre guillemets, ou retire-le pour répondre dans le terminal. Ajoute `--details` pour voir comment le tarif est appliqué. Si la commande est inconnue, vérifie `--version` à la place de `frais --demo`. La question de courtage existe depuis le code 0.8.0. Les bilans, lots, séries et résumés courts demandent le code 0.9.0. Les quatre ateliers supplémentaires demandent le code 0.10.0. Une ancienne archive de publication peut ne pas l’inclure.
+Le [cas fictif du README](../README.fr.md) donne 4 € de perte à prix inchangé et un seuil de 50,40 € par action. Remplace `--demo` par une question entre guillemets, ou retire-le pour répondre dans le terminal. Ajoute `--details` pour voir comment le tarif est appliqué. Si la commande est inconnue, vérifie `--version` à la place de `frais --demo`. La question de courtage existe depuis le code 0.8.0. Les bilans, lots, séries et résumés courts demandent le code 0.9.0. Les quatre premiers ateliers demandent le code 0.10.0 et le choc de portefeuille le code 0.11.0. Une ancienne archive de publication peut ne pas l’inclure.
 
 ## Check brokerage without a package install
 
@@ -40,7 +40,17 @@ The [three teaching exercises](reuse.md) use the full lab. The standalone skill 
 
 Use the single-skill archive `trade-replay.zip`. It contains one directory, `trade-replay/`, with `SKILL.md` and the code, sample data, licenses and reference guides it needs. Do not upload a brokerage statement or the entire repository. Inspect the scripts and the included [fee book](../.agents/skills/trade-replay/assets/fee-book.json) before use. To package locally run `python tools/package.py --out dist/0.10.0` in a checkout with no folder at that destination.
 
+## Codex en français
+
+1. Vérifie que le dossier examiné contient `.agents/skills/trade-replay/SKILL.md`. Les cinq ateliers sont dans la [branche de travail](https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais). Une archive plus ancienne peut porter le même nom. Vérifie le champ `metadata.version` du skill. Le choc de portefeuille nécessite au moins le code `0.11.0`.
+2. Ouvre **ce dossier de projet** dans Codex, après avoir examiné le code. Un projet contenant déjà ce chemin n’exige aucune copie globale ni installation de paquet. Le calcul demande Python 3.10 ou plus récent. Si une copie isolée est nécessaire, place uniquement le dossier `trade-replay/` de l’archive vérifiée dans `.agents/skills/` du projet voulu. Garde une seule copie active. Rouvre la session si nécessaire.
+3. Pose la question **« $trade-replay Rejoue l’exemple fictif du choc de portefeuille et explique pourquoi la limite de 700 € dépend du point de départ. »** Le résultat doit mentionner 3 296 € après courtage, 699,60 € de perte depuis le net courant et 704 € depuis le brut affiché. N’envoie aucun relevé, identifiant ou montant personnel.
+
+Depuis le terminal du laboratoire, `python -B replay.py --version` puis `python -B replay.py choc --demo` testent le programme. Dans le seul dossier du skill, remplace `replay.py` par `scripts/run.py`. Une commande qui fonctionne ne prouve pas à elle seule que Codex a découvert le skill. [Comment Codex découvre les skills](https://developers.openai.com/codex/skills/).
+
 ## Codex
+
+The [working branch](https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais) contains all five workshops. Check `metadata.version` in `SKILL.md` first. The portfolio shock exercise requires code `0.11.0` or newer. A file named `trade-replay.zip` alone does not establish its version. After [building the archives](verification.md) from this revision, the skill is at `dist/0.11.0/trade-replay.zip` and the full project is at `dist/0.11.0/trade-replay-lab.zip`. Compare both SHA-256 digests with `SHA256SUMS.txt` from the same verified build.
 
 Open the **folder that contains** `.agents/skills/trade-replay/SKILL.md`. [Codex](https://developers.openai.com/codex/skills/) looks upward to the repository root. Opening a parent folder that contains several repositories can leave this skill undiscovered. With an existing checkout, no extra copy is necessary. For just one project with the standalone ZIP, place its single `trade-replay/` folder under that project's `.agents/skills/` after inspecting it. Keep only one active copy per project. Reopen the session if required.
 

@@ -653,6 +653,38 @@
     });
     resetHoldings();
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
+    // Fixed exercises only. Changing a price, currency or budget never changes
+    // this text. There is deliberately no link that sends a question to a service.
+    const prompts = {
+        flows: [t("apports", "flows"),
+            t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
+              "In the fictional deposit example, how can the balance rise while the portfolio loses money?"),
+            t("Solde +430 €, versement +500 €, résultat −70 €.", "Balance +€430, deposit +€500, result −€70.")],
+        trade: [t("tob", "belgian-tax"),
+            t("Rejoue uniquement l’exemple fictif de TOB belge. Compare le seuil, le stop et le prix après le gap.",
+              "Run only the fictional Belgian transaction tax example. Explain the threshold, stop and gap fill."),
+            t("Dans l’exemple initial, cochez la TOB belge. Seuil 50,76 €, perte après gap 57,33 €.",
+              "In the initial example, tick Belgian tax. Threshold €50.76, gap loss €57.33.")],
+        cadence: [t("rythme", "cadence"),
+            t("Rejoue l’exemple fictif des achats réguliers. Combien coûte chaque rythme et combien de temps faut-il attendre ?",
+              "In the fictional recurring purchase example, how much does each schedule cost and how long is the delay?"),
+            t("Courtage 26 € et 10 €. Attente de deux mois au plus.", "Fees €26 and €10. Up to two months of waiting.")],
+        audit: [t("robustesse", "robustness"),
+            t("Dans la série fictive de quatre opérations, combien reste-t-il après frais et sans la meilleure opération ?",
+              "Check the fictional four-trade example after costs and again without the best trade."),
+            t("Net −10 €. Sans la meilleure clôture, −16 €.", "Net −€10. Without the best close, −€16.")],
+        shock: [t("choc", "shock"),
+            t("Rejoue l’exemple fictif du choc de portefeuille. Pourquoi le point de départ change-t-il la réponse pour une limite de 700 € ?",
+              "In the fictional portfolio shock example, why does the €700 limit depend on the starting balance?"),
+            t("Perte de 699,60 € depuis le net courant et de 704 € depuis le brut affiché.",
+              "Loss of €699.60 from current net and €704 from displayed gross.")]
+    };
+    function examplePrompt(id) {
+        const [command, question, expected] = prompts[id];
+        set("skill-question", "$trade-replay " + question);
+        set("example-command", "python -B replay.py " + command + " --demo");
+        set("example-control", expected);
+    }
     function navigate() {
         const name = window.location.hash.slice(1);
         const sheet = name === "worksheet";
@@ -669,6 +701,7 @@
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
+        examplePrompt(active);
         set("question", title);
         set("subtitle", subtitle);
         get("language").href = "./" + other + "#" + active;

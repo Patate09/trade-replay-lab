@@ -1,5 +1,16 @@
 # Reproducing the checks
 
+## Skill 0.11.0
+
+**One shock, two loss bases.** Open [Portefeuille](https://patate09.github.io/trade-replay-lab/lab.html#shock) or [Portfolio stress](https://patate09.github.io/trade-replay-lab/lab-en.html#shock). Reproduce the [declared assumptions](../.agents/skills/trade-replay/references/SHOCK.md) with `python -B replay.py choc --demo` or `python -B replay.py shock --demo`. In the standalone skill use `scripts/run.py` instead of `replay.py`.
+
+1. Reconcile €500 cash + 30 × €100 + 10 × €50 = €4,000. Current sale commissions of €2.40 and €2 give €3,995.60 net. At €80 and €40 the net is €3,296. Switching the €700 limit between current net and displayed gross changes the result from €0.40 remaining to €4 over the limit. Sale costs are charged separately on each holding. A price of zero has no sale.
+2. Enter €0 cash, one share at €100 with a shocked price of €0.01 and keep the second holding at its original figures. Check the €1.99 debit needed before inflows even though final cash is positive. Try a shocked price higher than the current price. The earlier totals must disappear.
+3. Edit a number, jump to the answer, then reopen the address in another tab. The URL must still end with `#shock`. The question and command under the exercise reproduce **only** the original figures. Switch language. The exercise should stay the same and all values return to the fictional defaults.
+4. Open [the handout](https://patate09.github.io/trade-replay-lab/lab-en.html#worksheet) and print from that view. No prior inputs or answers belong on the sheet. Compare against the [teacher’s copy](classroom.md#english) separately.
+
+The [Python tests](../tests/test_paper_shock.py) and [cross-language comparisons](../tests/test_shock_web.py) cover fee steps, funding, maximum amounts and signed losses. The four previous exercises below still apply.
+
 ## Skill 0.10.0
 
 Start with the [French](https://patate09.github.io/trade-replay-lab/lab.html#flows) or [English](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) workshop. Run the same exercises with `python -B replay.py` from the lab or `python -B scripts/run.py` from the skill folder. All cases are fictional. Add `--json` to check every field. The first web tab and command compare the same €1,000 opening balance and transfer. On the trading tab, opt into TOB only for the precise fictional case described. The other exercises do not apply that tax.

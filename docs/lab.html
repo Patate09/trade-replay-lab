@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wisoxyzxo+AlR4c/A/P1PuGvO/2QMfexdQnK9YU3g0g='; style-src 'sha256-elvalBpRgQEdESF+q2f11Vg/K4uD8uEosT8nJQS0LB4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Oq3crSr/nGz5OgujWY0V0lTcHHplOMkhJuRwS4LuLVw='; style-src 'sha256-YphzHkifH1kXmjRakxf9dK+kbp0rD7jIWuKey0qiGF8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -166,6 +166,11 @@ th, td { padding: .67rem .6rem; border-bottom: 1px solid #e6ece6; white-space: n
 th { font-weight: 600 }
 thead { color: #45635a; font-size: .82rem; background: #f0f5ee }
 th:first-child { text-align: left; white-space: normal }
+.skill-bridge { background: white; border: 1px solid var(--line); padding: .8rem 1.3rem; border-radius: 1rem; margin-top: 1.1rem }
+.skill-bridge summary { padding: .42rem 0 }
+.skill-bridge p, .skill-bridge > a { display: block; margin: .7rem 0; font-size: .93rem; overflow-wrap: anywhere }
+.skill-bridge blockquote { margin: .9rem 0; padding: 1rem; border-left: 4px solid var(--green); background: #f2f7ef; color: var(--green); font-weight: 580 }
+.skill-bridge code { white-space: normal; user-select: all; overflow-wrap: anywhere }
 .share { padding: 1.8rem .35rem; gap: 1.25rem }
 .share h2 { font-size: 1.08rem }
 .share p, footer .wrap { font-size: .88rem; color: var(--soft); margin-top: .25rem }
@@ -280,7 +285,7 @@ footer p { margin-right: auto }
 }
 @media print {
     :root { background: white; font-size: 11pt }
-    nav, .save, #language, .quiet, .jump, .share, .skip { display: none }
+    nav, .save, #language, .quiet, .jump, .share, .skip, .skill-bridge { display: none }
     .workspace { display: block }
     .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem; box-shadow: none }
     #conclusion, #out-title, .bar, .bar strong, a { color: black }
@@ -494,6 +499,14 @@ footer p { margin-right: auto }
         </section>
       </div>
       <section id="detail" class="pane explanation" aria-label="Vérification"></section>
+      <details class="skill-bridge" id="reproduce">
+        <summary>Refaire cet exemple avec le skill dans Codex</summary>
+        <p>Ouvrez le dossier du projet dans Codex et essayez cette question. Elle reprend uniquement les données fictives de départ.</p>
+        <blockquote id="skill-question"></blockquote>
+        <p id="example-control"></p>
+        <p>Dans le terminal du laboratoire · <code id="example-command"></code></p>
+        <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex-en-français" rel="noopener noreferrer" target="_blank">Activer le skill et vérifier sa version ↗</a>
+      </details>
       <div class="share">
         <div>
           <h2>Faire essayer cet exemple</h2>
@@ -1881,6 +1894,38 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     });
     resetHoldings();
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
+    // Fixed exercises only. Changing a price, currency or budget never changes
+    // this text. There is deliberately no link that sends a question to a service.
+    const prompts = {
+        flows: [t("apports", "flows"),
+            t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
+              "In the fictional deposit example, how can the balance rise while the portfolio loses money?"),
+            t("Solde +430 €, versement +500 €, résultat −70 €.", "Balance +€430, deposit +€500, result −€70.")],
+        trade: [t("tob", "belgian-tax"),
+            t("Rejoue uniquement l’exemple fictif de TOB belge. Compare le seuil, le stop et le prix après le gap.",
+              "Run only the fictional Belgian transaction tax example. Explain the threshold, stop and gap fill."),
+            t("Dans l’exemple initial, cochez la TOB belge. Seuil 50,76 €, perte après gap 57,33 €.",
+              "In the initial example, tick Belgian tax. Threshold €50.76, gap loss €57.33.")],
+        cadence: [t("rythme", "cadence"),
+            t("Rejoue l’exemple fictif des achats réguliers. Combien coûte chaque rythme et combien de temps faut-il attendre ?",
+              "In the fictional recurring purchase example, how much does each schedule cost and how long is the delay?"),
+            t("Courtage 26 € et 10 €. Attente de deux mois au plus.", "Fees €26 and €10. Up to two months of waiting.")],
+        audit: [t("robustesse", "robustness"),
+            t("Dans la série fictive de quatre opérations, combien reste-t-il après frais et sans la meilleure opération ?",
+              "Check the fictional four-trade example after costs and again without the best trade."),
+            t("Net −10 €. Sans la meilleure clôture, −16 €.", "Net −€10. Without the best close, −€16.")],
+        shock: [t("choc", "shock"),
+            t("Rejoue l’exemple fictif du choc de portefeuille. Pourquoi le point de départ change-t-il la réponse pour une limite de 700 € ?",
+              "In the fictional portfolio shock example, why does the €700 limit depend on the starting balance?"),
+            t("Perte de 699,60 € depuis le net courant et de 704 € depuis le brut affiché.",
+              "Loss of €699.60 from current net and €704 from displayed gross.")]
+    };
+    function examplePrompt(id) {
+        const [command, question, expected] = prompts[id];
+        set("skill-question", "$trade-replay " + question);
+        set("example-command", "python -B replay.py " + command + " --demo");
+        set("example-control", expected);
+    }
     function navigate() {
         const name = window.location.hash.slice(1);
         const sheet = name === "worksheet";
@@ -1897,6 +1942,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
+        examplePrompt(active);
         set("question", title);
         set("subtitle", subtitle);
         get("language").href = "./" + other + "#" + active;

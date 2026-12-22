@@ -191,3 +191,20 @@ for (const name of """ + json.dumps(cases) + """) {
                 self.assertIn('get("print-sheet").addEventListener("click", () => window.print())', body)
                 self.assertIn(".lesson-mode header, .lesson-mode footer, .worksheet-tools { display: none }", body)
                 self.assertIn("0,08 %" if lang == "fr" else "0.08%", sheet)
+
+    def test_examples_are_reproducible_without_copying_any_form_input(self):
+        for lang, (body, parser) in self.pages.items():
+            self.assertIn("skill-question", parser.identifiers)
+            anchor = "#codex-en-français" if lang == "fr" else "#codex"
+            self.assertIn("verificateur-frais/docs/install.md" + anchor, body)
+            block = body[body.index("const prompts = {"):body.index("function navigate()")]
+            for term in ("value(", ".value", "location.", "window.", "readInput", "href", "clipboard"):
+                self.assertNotIn(term, block)
+            self.assertIn('"$trade-replay " + question', block)
+            self.assertIn('"python -B replay.py " + command + " --demo"', block)
+            self.assertIn("examplePrompt(active)", body)
+            for pair in (("apports", "flows"), ("tob", "belgian-tax"), ("rythme", "cadence"),
+                         ("robustesse", "robustness"), ("choc", "shock")):
+                self.assertIn('t("%s", "%s")' % pair, block)
+            self.assertIn("699,60 €", block)
+            self.assertIn("€699.60", block)

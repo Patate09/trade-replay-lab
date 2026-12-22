@@ -130,6 +130,11 @@ th, td { padding: .67rem .6rem; border-bottom: 1px solid #e6ece6; white-space: n
 th { font-weight: 600 }
 thead { color: #45635a; font-size: .82rem; background: #f0f5ee }
 th:first-child { text-align: left; white-space: normal }
+.skill-bridge { background: white; border: 1px solid var(--line); padding: .8rem 1.3rem; border-radius: 1rem; margin-top: 1.1rem }
+.skill-bridge summary { padding: .42rem 0 }
+.skill-bridge p, .skill-bridge > a { display: block; margin: .7rem 0; font-size: .93rem; overflow-wrap: anywhere }
+.skill-bridge blockquote { margin: .9rem 0; padding: 1rem; border-left: 4px solid var(--green); background: #f2f7ef; color: var(--green); font-weight: 580 }
+.skill-bridge code { white-space: normal; user-select: all; overflow-wrap: anywhere }
 .share { padding: 1.8rem .35rem; gap: 1.25rem }
 .share h2 { font-size: 1.08rem }
 .share p, footer .wrap { font-size: .88rem; color: var(--soft); margin-top: .25rem }
@@ -244,7 +249,7 @@ footer p { margin-right: auto }
 }
 @media print {
     :root { background: white; font-size: 11pt }
-    nav, .save, #language, .quiet, .jump, .share, .skip { display: none }
+    nav, .save, #language, .quiet, .jump, .share, .skip, .skill-bridge { display: none }
     .workspace { display: block }
     .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem; box-shadow: none }
     #conclusion, #out-title, .bar, .bar strong, a { color: black }

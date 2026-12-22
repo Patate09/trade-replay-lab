@@ -14,15 +14,16 @@ class Classroom(unittest.TestCase):
         implementations = []
         cli = parser()
         for filename, page, names in (
-            ("README.fr.md", "lab.html", ("apports", "tob", "rythme", "robustesse")),
-            ("README.md", "lab-en.html", ("flows", "belgian-tax", "cadence", "robustness")),
+            ("README.fr.md", "lab.html", ("apports", "tob", "rythme", "robustesse", "choc")),
+            ("README.md", "lab-en.html", ("flows", "belgian-tax", "cadence", "robustness", "shock")),
         ):
             intro = (ROOT / filename).read_text(encoding="utf-8").split("\n## ", 1)[0]
             self.assertIn("docs/classroom.md", intro)
-            self.assertIn("docs/install.md#codex", intro)
+            self.assertIn("docs/install.md#codex-en-français)" if ".fr." in filename else "docs/install.md#codex)", intro)
+            self.assertIn(f"https://patate09.github.io/trade-replay-lab/{page}#worksheet", intro)
             self.assertIn("$trade-replay", intro)
             demos = []
-            for name, anchor in zip(names, ("flows", "trade", "cadence", "audit")):
+            for name, anchor in zip(names, ("flows", "trade", "cadence", "audit", "shock")):
                 self.assertIn(f"https://patate09.github.io/trade-replay-lab/{page}#{anchor}", intro)
                 self.assertIn(f"`python -B replay.py {name} --demo`", intro)
                 result = execute(cli.parse_args([name, "--demo", "--json"]))
@@ -30,10 +31,11 @@ class Classroom(unittest.TestCase):
                 self.assertEqual(result["state"], "ESTIMATE")
                 demos.append(result)
             implementations.append(demos)
-            flows, tax, cadence, audit = demos
+            flows, tax, cadence, audit, shock = demos
             amounts = [(flows["change"], 0), (flows["net"], 0), (tax["exits"]["stop"]["net"], 2),
                        (tax["exits"]["gap"]["net"], 2), (cadence["monthly"]["costs"], 0),
-                       (cadence["grouped"]["costs"], 0), (audit["net"], 0), (audit["net_without_best"], 0)]
+                       (cadence["grouped"]["costs"], 0), (audit["net"], 0), (audit["net_without_best"], 0),
+                       (shock["liquidation_loss"], 2), (shock["displayed_loss"], 0)]
             for value, places in amounts:
                 formatted = f"{abs(value):.{places}f}"
                 expected = formatted.replace(".", ",") + " €" if ".fr." in filename else "€" + formatted

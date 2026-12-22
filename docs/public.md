@@ -8,8 +8,9 @@ Les exercices s’adressent à toute personne qui veut distinguer le mouvement d
 | Versements sur un portefeuille | [Dépôt ou résultat ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Retrouver la perte de 70 € et expliquer pourquoi l’indice et le compte peuvent évoluer différemment. |
 | Achats réguliers | [Facturer chaque mois ou grouper](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Refaire le calcul du courtage et identifier les mois sans exposition. |
 | Analyse du risque | [Stop, gap et fiscalité](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Séparer le déclenchement du stop du prix exécuté et vérifier le besoin de trésorerie. |
+| Portefeuille déjà constitué | [Choc sur plusieurs lignes](https://patate09.github.io/trade-replay-lab/lab.html#shock) | Distinguer une perte depuis le net actuel d’une baisse depuis le solde avant frais et contrôler les débits de revente. |
 | Évaluation d’une méthode | [Clôtures et série de pertes](https://patate09.github.io/trade-replay-lab/lab.html#audit) | Expliquer la différence entre une fréquence brute, un résultat net et un test choisi après coup. |
-| Enseignement et développement | [Fiche de groupe](classroom.md) et [réutilisation du calcul](reuse.md) | Reproduire un résultat avec les hypothèses, sa source et une limite, sans données personnelles. |
+| Enseignement et développement | [Fiche d’une page](https://patate09.github.io/trade-replay-lab/lab.html#worksheet), [corrigé](classroom.md) et [réutilisation du calcul](reuse.md) | Reproduire un résultat avec les hypothèses, sa source et une limite, sans données personnelles. |
 
 Le [parcours en anglais](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) utilise les mêmes exercices. Le nombre de devises disponibles ne mesure pas la couverture fiscale. Le calcul du portefeuille accepte 17 devises une à la fois. Les coûts déclarés d’une série en acceptent cinq. Le catalogue du vérificateur de courtage reste limité à 49 barèmes EUR datés, dont quatre à Bruxelles pour l’exercice de TOB. Les autres pays n’ont pas de profil fiscal automatique.
 

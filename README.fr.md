@@ -1,6 +1,6 @@
 # Trade Replay Lab
 
-[**Ouvrir l’atelier**](https://patate09.github.io/trade-replay-lab/lab.html#flows) · [English](README.md) · [Utiliser dans Codex](docs/install.md#codex) · [Imprimer la leçon](docs/classroom.md#français) · [Vérifier le calcul](docs/verification.md)
+[**Ouvrir l’atelier**](https://patate09.github.io/trade-replay-lab/lab.html#flows) · [English](README.md) · [Utiliser dans Codex](docs/install.md#codex-en-français) · [Imprimer la leçon](docs/classroom.md#français) · [Vérifier le calcul](docs/verification.md)
 
 **Le solde peut augmenter de 430 € alors que le portefeuille perd 70 €.** Au départ, 1 000 €. Un versement de 500 €. À la fin, 1 430 €. Le résultat vaut `1 430 − 1 000 − 500 = −70 €`. [Modifie le versement](https://patate09.github.io/trade-replay-lab/lab.html#flows) pour voir ce qui change.
 
@@ -12,10 +12,13 @@ Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hor
 | [Que se passe-t-il si le prix saute sous le stop ?](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Dans le cas belge éligible, coche la taxe. La perte passe de 27,43 € au stop de 48 € à 57,33 € si le prix d’exécution tombe à 45 €. | `python -B replay.py tob --demo` |
 | [Combien coûte la fréquence des achats ?](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Douze achats et une revente coûtent 26 €. Quatre achats groupés et la même revente coûtent 10 €. Certains achats sont retardés de deux mois. | `python -B replay.py rythme --demo` |
 | [Trois hausses sur quatre couvrent-elles les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#audit) | 6 € bruts − 16 € de frais = **−10 € nets**. Sans la meilleure clôture, il reste −16 €. | `python -B replay.py robustesse --demo` |
+| [Et si plusieurs lignes baissent ensemble ?](https://patate09.github.io/trade-replay-lab/lab.html#shock) | Si deux lignes baissent de 20 %, il reste 3 296 € après courtage. Perte de **699,60 €** depuis le net courant ou **704 €** depuis le solde brut affiché. | `python -B replay.py choc --demo` |
 
-Dans Codex, essaie **« $trade-replay Explique-moi l’exemple du versement. Pourquoi la perte en euros et le recul de l’indice diffèrent-ils ? »** Le skill peut aussi relire un journal fictif, comparer des comptes d’entreprise datés et rejouer un historique local. [Exemples et limites](docs/validation.md#skill-0100).
+**En groupe** · [Imprimer les trois exercices sur une page](https://patate09.github.io/trade-replay-lab/lab.html#worksheet) · [Ouvrir le corrigé séparé](docs/classroom.md#français). La fiche reprend uniquement des chiffres fictifs. Chaque atelier propose aussi une question à poser à Codex et le résultat à vérifier.
 
-L’exercice des versements accepte 17 devises, une à la fois. L’analyse d’une série accepte des coûts déclarés dans cinq devises. Les exercices sur les prix et les achats réguliers utilisent les [barèmes EUR datés](.agents/skills/trade-replay/references/FEES.md) pour des actions entières au comptant en ligne. Le [cas fiscal belge](.agents/skills/trade-replay/references/TOB.md) a des conditions précises. Les versements de 102 € par mois pendant 12 mois financent deux actions à 50 € par mois et le courtage, à cours fixe. Reporter un achat modifie aussi l’exposition au marché. Ces exemples ne prédisent ni économies ni rendement.
+Dans Codex, essaie **« $trade-replay Explique-moi l’exemple du versement. Pourquoi la perte en euros et le recul de l’indice diffèrent-ils ? »** Le skill peut aussi relire un journal fictif, comparer des comptes d’entreprise datés et rejouer un historique local. [Exemples et limites](docs/validation.md#skill-0110).
+
+L’exercice des versements accepte 17 devises, une à la fois. L’analyse d’une série accepte des coûts déclarés dans cinq devises. Les exercices sur les prix, les achats réguliers et le choc de portefeuille utilisent les [barèmes EUR datés](.agents/skills/trade-replay/references/FEES.md) pour des actions entières au comptant en ligne. Le [cas fiscal belge](.agents/skills/trade-replay/references/TOB.md) a des conditions précises. Les versements de 102 € par mois pendant 12 mois financent deux actions à 50 € par mois et le courtage, à cours fixe. Reporter un achat modifie aussi l’exposition au marché. Ces exemples ne prédisent ni économies ni rendement.
 
 ## Si je revends au même prix, combien est-ce que je perds ?
 
@@ -39,7 +42,7 @@ Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pou
 
 ### Que puis-je demander au skill ?
 
-Dans [Codex avec le projet ouvert](docs/install.md#codex), essaie cette phrase. L’assistant lance le calcul. Tu peux aussi garder la page seule et déplier **Et si le cours bouge ?** pour tester un prix fictif.
+Dans [Codex avec le projet ouvert](docs/install.md#codex-en-français), essaie cette phrase. L’assistant lance le calcul. Tu peux aussi garder la page seule et déplier **Et si le cours bouge ?** pour tester un prix fictif.
 
 > $trade-replay J’achète sur papier dix actions ordinaires à 50 € en ligne chez Saxo Belgique Bronze à Bruxelles, au comptant, compte et cours en euros. Que reste-t-il si je revends cinq actions à 51 € et cinq à 50 €, en deux opérations facturées séparément ?
 
