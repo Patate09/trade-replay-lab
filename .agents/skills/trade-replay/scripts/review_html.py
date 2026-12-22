@@ -163,6 +163,11 @@ def closed_lines(rows):
     refs = []
     for r in rows:
         fees, tax = r["fees"], r["transaction_tax"]
+        reminder = "À revoir le " + text(fees.get("next_review"))
+        if fees.get("due"):
+            from basis import review_reason
+            reminder = ("À revoir le " + text(fees["due"]) + " · " + text(review_reason(fees))
+                        + " · Catalogue " + text(fees.get("next_review")))
         country = tax.get("jurisdiction")
         country = "Pays non modélisé" if country in ("XX", "ZZ", None) else text(country)
         fx = [f'{price(x["per_base"])} {text(r["quote"])}/{text(r["base"])} · '
@@ -170,7 +175,7 @@ def closed_lines(rows):
               for x in (r["fx_entry"], r["fx_exit"])]
         refs.append([links([r["id"]]), text(r["rule_version"]) + "<small>" + text(r["timezone"]) + "</small>",
                      source(fees.get("source")) + " · " + text(fees.get("consulted_on"))
-                     + "<small>À revoir le " + text(fees.get("next_review")) + "</small>",
+                     + "<small>" + reminder + "</small>",
                      country + " · " + source(tax.get("source")) + " · " + text(tax.get("consulted_on"))
                      + "<small>Entrée / sortie · " + subcent(r["entry_charges"]["tax"]) + " / "
                      + subcent(r["exit_charges"]["tax"]) + " " + text(r["base"]) + "</small>", *fx])

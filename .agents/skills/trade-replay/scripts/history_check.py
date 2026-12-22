@@ -2,8 +2,9 @@
 
 from collections import Counter
 
-from common import Problem, iso, minutes
-from financing import budget, cost_fields, snapshot_issues, summarize_cases
+from common import Problem, digest, iso, minutes
+from economics import NET_EPSILON
+from financing import budget, cost_fields, execution_diagnostic, snapshot_issues, summarize_cases
 from reconcile import line
 from simulation import LABELS, from_stop, history_totals, observed_value
 from validation import POLICY, check_summary
@@ -24,22 +25,34 @@ def method_evidence(history, origins, *, pretrade=False):
               if origins["prices"] == "unknown" else "Cours historiques déclarés")
     proof = dict(mode="pretrade" if pretrade else "manual", synthetic=synthetic, status="not_evaluated",
                  signals=None, theoretical_priced=None, fundable=None, fundable_priced=None,
-                 missing_profiles=None, validation_n=None, favorable=False)
+                 fundable_assumed=None, fundable_unconfirmed=None, fundable_missed_target=None,
+                 unsupported_price_losses=None, missing_profiles=None, validation_n=None, favorable=False)
     if history is None:
         kind = "Calcul préalable" if pretrade else "Niveaux manuels"
         detail = f"{kind}, aucun historique de règle évalué."
     else:
         assessment = history["validation"]["assessment"]
-        eligible = history["fundable"]
+        eligible, execution = history["fundable"], history["fundable_execution"]
         n = len(history["signals"])
         proof.update(mode="expanding", signals=n, theoretical_priced=len(history["trades"]),
                      fundable=eligible["n"], fundable_priced=eligible["priced"],
+                     fundable_assumed=execution["assumed"], fundable_unconfirmed=execution["unconfirmed"],
+                     fundable_missed_target=execution["missed_target"],
+                     unsupported_price_losses=execution["unsupported_price_results"]["negative_net"],
                      missing_profiles=eligible["reasons"].get("no_snapshot", 0),
                      validation_n=assessment["n"], status=assessment["status"])
         detail = (f"{n} signaux théoriques, dont {proof['theoretical_priced']} chiffrés aux frais du scénario. "
                   f"Cas finançables selon les profils disponibles · {proof['fundable']} sur {n}, "
                   f"dont {proof['fundable_priced']} chiffrés. "
                   if n else "Aucun signal théorique à examiner. ")
+        if proof["fundable"]:
+            detail += (f"Sorties chiffrées compatibles avec les volumes d’entrée et de sortie · "
+                       f"{execution['assumed']} sur {execution['considered']}. "
+                       f"{execution['unconfirmed']} incertaines, dont {execution['missed_target']} cibles "
+                       "sans volume suffisant établi. Aucune exécution prouvée. ")
+        if proof["unsupported_price_losses"]:
+            detail += (f"Pertes théoriques parmi les cas sans volume suffisant établi · "
+                       f"{proof['unsupported_price_losses']}. Elles restent dans le bilan initial. ")
         if proof["missing_profiles"]:
             detail += (f"Profil daté absent pour {proof['missing_profiles']} signaux. "
                        "Leur financement reste inconnu. ")
@@ -100,6 +113,7 @@ def check_priced(row, trade, assumptions, model):
     else:
         matches(row, {k: trade[k] for k in ("exit", "outcome")})
         matches(row, {k: cash[k] for k in ("charges", "cost", "gross", "net")})
+        matches(row, {"entry_debit": cash["entry"]["total"]})
         if "unpriced" in row:
             raise Problem("Sortie chiffrée et inconnue à la fois")
 
@@ -113,7 +127,8 @@ def check_history(doc, costs):
     data, model, proof = doc["data"], doc["model"], h["assumptions"]
     test, trades, filtered = h["validation"], h["trades"], h["fundable"]
     rows = filtered["cases"]
-    counts = (h["n"], filtered["n"], filtered["priced"], filtered["considered"], test["n"],
+    signs = tuple(section[k] for section in (h, filtered) for k in ("positive_net", "negative_net", "zero_net"))
+    counts = (*signs, h["n"], filtered["n"], filtered["priced"], filtered["considered"], test["n"],
               test["assessment"]["n"], filtered["reasons"].get("no_snapshot", 0))
     if (any(type(n) is not int or n < 0 for n in counts)
             or test["assessment"]["favorable"] is not False):
@@ -131,6 +146,9 @@ def check_history(doc, costs):
     matches(filtered, dict(**base, basis="dated_at_signal", price_model_only=True, signal_check="close",
                            base=costs.base, quote=costs.quote,
                            synthetic=proof["price_origin"] == "synthetic" or any(r.get("synthetic") for r in rows)))
+    if any(type(r["net"]) not in (int, float) for r in trades) or any(
+            r["net"] is not None and type(r["net"]) not in (int, float) for r in rows):
+        raise Problem("Résultat net historique non numérique")
     matches(h, history_totals(trades))
     matches(filtered, summarize_cases(rows))
     signals = h["signals"]
@@ -169,8 +187,8 @@ def check_history(doc, costs):
         else:
             if d in unpriced:
                 raise Problem("Exclusion tarifaire historique injustifiée")
-            matches(by_date[d], {**t, "gross": round(costs.gross_profit(levels[0], price, q), 6),
-                                 "net": observed_value(net)})
+            matches(by_date[d], {**t, "gross": costs.gross_profit(levels[0], price, q),
+                                 "net": observed_value(net, costs.amount(levels[0], q, True))})
         matches(r, dict(date=d, at=t["at"]))
         if (type(r["included"]) is not bool or not isinstance(r["reasons"], list)
                 or bool(r["reasons"]) == r["included"] or (not r["included"] and r["net"] is not None)):
@@ -178,6 +196,9 @@ def check_history(doc, costs):
         if r["included"]:
             check_priced(r, t, proof, model)
 
+    execution = h["fundable_execution"]
+    if digest(execution) != digest(execution_diagnostic(h, execution["cases"])):
+        raise Problem("Bilan d’exécution des plans finançables incohérent")
     index = {d: i for i, d in enumerate(timeline)}
     check_summary(test)
     expected_scores = []
@@ -186,7 +207,7 @@ def check_history(doc, costs):
         if (test["paths_per_case"] and i >= POLICY["min_training_signals"]
                 and index[d] >= POLICY["min_development"] and d not in omissions):
             expected_scores.append(dict(date=d, training_through=timeline[index[d]-1],
-                                        observed_net=t["net"], observed=int(t["net"] > 0)))
+                                        observed_net=t["net"], observed=int(t["net"] > NET_EPSILON)))
     if len(expected_scores) != test["n"]:
         raise Problem("Effectif des observations historiques incohérent")
     for result, expected in zip(test["observations"], expected_scores):

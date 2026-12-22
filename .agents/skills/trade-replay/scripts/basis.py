@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from urllib.parse import urlsplit
 
 from common import Problem, iso, verify_keys
@@ -65,12 +65,44 @@ def declarations(raw):
     return raw
 
 
-def terms(item, day, *, today=None):
+REVIEW_FIELDS = ("deadline_as_of", "cadence_days", "policy_due", "policy_origin", "due",
+                 "due_source", "due_sources", "days_left", "status")
+REVIEW_LABELS = {"cadence": "cadence interne", "next_review": "catalogue", "effective_until": "fin d’effet"}
+
+
+def review_dates(item, as_of, *, has_spot, override=None):
+    """First inclusive reminder, retaining the complete reason even for a tie."""
+    cadence = (30 if has_spot else 90) if override is None else override
+    if type(cadence) is not int or not 1 <= cadence <= 365:
+        raise Problem("Fréquence de revue de 1 à 365 jours attendue")
+    try:
+        planned = date.fromisoformat(item["consulted_on"]) + timedelta(days=cadence)
+    except OverflowError as err:
+        raise Problem("Date de revue hors limites") from err
+    candidates = {"cadence": planned.isoformat(), "next_review": item["next_review"]}
+    if item.get("effective_until"):
+        candidates["effective_until"] = item["effective_until"]
+    due = min(candidates.values())
+    sources = [k for k, value in candidates.items() if value == due]
+    remaining = (date.fromisoformat(due) - date.fromisoformat(iso(as_of))).days
+    return {
+        "deadline_as_of": as_of, "cadence_days": cadence, "policy_due": planned.isoformat(),
+        "policy_origin": "override" if override is not None else "spot" if has_spot else "equity",
+        "due": due, "due_source": sources[0], "due_sources": sources, "days_left": remaining,
+        "status": "due" if remaining <= 0 else "soon" if remaining <= 7 else "pending",
+    }
+
+
+def review_reason(item):
+    return " + ".join(REVIEW_LABELS[k] for k in item["due_sources"])
+
+
+def terms(item, day, *, today=None, deadlines=None):
     """Consultation, applicability and local maintenance have distinct clocks."""
     checked = item.get("consulted_on")
     today = today or date.today().isoformat()
     first, last = item.get("effective_from"), item.get("effective_until")
-    review = item.get("next_review")
+    review = deadlines["due"] if deadlines else item.get("next_review")
     issues = []
     if not day:
         issues.append("scenario_undated")
@@ -99,6 +131,7 @@ def terms(item, day, *, today=None):
         issues.append("incomplete_coverage")
     return {
         "source": source, "checked": checked, "review_as_of": today if checked or review else None,
+        **(deadlines or {}),
         **{k: item.get(k) for k in (*DATES, "version", "scope", "excluded")},
         "issues": issues,
     }

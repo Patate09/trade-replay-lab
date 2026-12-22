@@ -8,6 +8,8 @@ from dataclasses import dataclass, fields, MISSING, replace
 from common import Problem, code, integer, number, verify_keys
 from pricing import find
 
+NET_EPSILON = 1e-10  # Absolute sign tolerance in the account currency, before display rounding.
+
 
 def numeric_fields(data, *, skip=(), nullable=()):
     """Profiles are JSON. Do not silently coerce strings, booleans or missing numbers."""
@@ -199,10 +201,10 @@ class Costs:
                 high = math.floor((through + 1e-9) / adjusted)
                 if high < low:
                     continue
-                if self.amount(round(high * tick, 8), qty, False, limit) >= cost - 1e-10:
+                if self.amount(round(high * tick, 8), qty, False, limit) >= cost - NET_EPSILON:
                     while low < high:
                         mid = (low + high) // 2
-                        if self.amount(round(mid * tick, 8), qty, False, limit) >= cost - 1e-10:
+                        if self.amount(round(mid * tick, 8), qty, False, limit) >= cost - NET_EPSILON:
                             high = mid
                         else:
                             low = mid + 1
@@ -231,9 +233,9 @@ class Costs:
 
 def win_rate(gain, loss):
     """Two-point expectation only. A negative target cannot be treated as a win."""
-    if gain < -1e-10:
+    if gain < -NET_EPSILON:
         return None
-    if loss <= 1e-10:
+    if loss <= NET_EPSILON:
         return 0.0
     return round(loss / (loss + max(gain, 0)), 9)
 
@@ -522,7 +524,7 @@ class Limits:
         reasons = base.pop("blocks")
         if self.max_fill_quantity is not None and q > self.max_fill_quantity:
             reasons.insert(sum(k in reasons for k in ("cash", "exposure")), "liquidity")
-        if gain <= 1e-10:
+        if gain <= NET_EPSILON:
             reasons.append("costs_exceed_target")
         combined = list(reasons)
         cap = self.capacity(prices, costs, tick)

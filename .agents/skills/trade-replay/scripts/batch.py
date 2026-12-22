@@ -47,6 +47,9 @@ COLUMNS = [
     "fee_effective_from",
     "fee_consulted_on",
     "fee_next_review",
+    "fee_policy_due",
+    "fee_due",
+    "fee_due_sources",
     "tax_jurisdiction",
     "fx_entry_date",
     "fx_exit_date",
@@ -109,6 +112,12 @@ COLUMNS = [
     "fundable_win_rate",
     "fundable_mean_net",
     "fundable_exclusions",
+    "fundable_assumed",
+    "fundable_unconfirmed",
+    "fundable_missed_target",
+    "fundable_execution_positive",
+    "fundable_execution_mean_net",
+    "fundable_unsupported_price_losses",
     "test_cases",
     "brier",
     "baseline",
@@ -152,6 +161,7 @@ def compact(doc, profile):
     basis = plan["basis"]
     test = hist.get("validation", {})
     eligible = hist.get("fundable", {})
+    execution = hist.get("fundable_execution", {})
     return {
         "symbol": doc["symbol"],
         "state": doc["state"],
@@ -161,6 +171,9 @@ def compact(doc, profile):
         "fee_effective_from": basis["fees"]["effective_from"],
         "fee_consulted_on": basis["fees"]["consulted_on"],
         "fee_next_review": basis["fees"]["next_review"],
+        "fee_policy_due": basis["fees"].get("policy_due"),
+        "fee_due": basis["fees"].get("due"),
+        "fee_due_sources": "|".join(basis["fees"].get("due_sources", [])),
         "tax_jurisdiction": basis["tax"]["jurisdiction"],
         "fx_entry_date": basis["fx_entry"].get("as_of"),
         "fx_exit_date": basis["fx_exit"].get("as_of"),
@@ -218,6 +231,12 @@ def compact(doc, profile):
         "fundable_win_rate": eligible.get("win_rate"),
         "fundable_mean_net": eligible.get("mean_net"),
         "fundable_exclusions": "|".join(f"{k}={v}" for k, v in sorted(eligible.get("primary", {}).items())),
+        "fundable_assumed": execution.get("assumed"),
+        "fundable_unconfirmed": execution.get("unconfirmed"),
+        "fundable_missed_target": execution.get("missed_target"),
+        "fundable_execution_positive": execution.get("positive_net"),
+        "fundable_execution_mean_net": execution.get("mean_net"),
+        "fundable_unsupported_price_losses": execution.get("unsupported_price_results", {}).get("negative_net"),
         "test_cases": test.get("n"),
         "brier": test.get("brier_predicted"),
         "baseline": test.get("brier_baseline"),

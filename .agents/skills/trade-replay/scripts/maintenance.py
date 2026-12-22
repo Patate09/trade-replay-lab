@@ -2,12 +2,11 @@
 
 from collections import Counter
 from copy import deepcopy
-from datetime import date, timedelta
 from decimal import Decimal as D
 from pathlib import Path
 import re
 
-from basis import public_source, terms, validate_dates
+from basis import REVIEW_FIELDS, public_source, review_dates, review_reason, terms, validate_dates
 from common import RELEASE, Problem, code, digest, iso, number, strictly_json, verify_keys
 from fee_trials import equity_costs, replays, text
 from local_html import clean, fr, output, page, panel, table
@@ -28,19 +27,19 @@ def register(sub):
     for option in ("policy", "cases", "previous", "out"):
         p.add_argument("--"+option, type=Path)
 
-
 def label(x, limit=500):
+
     if not isinstance(x, str) or not x.strip() or len(x) > limit or any(ord(c) < 32 for c in x):
         raise Problem("Libellé de barème incorrect")
 
-
 def key(x):
+
     if not isinstance(x, str) or code(x) != x or x == "CUSTOM":
         raise Problem("Identifiant de barème invalide")
     return x
 
-
 def index(book, as_of):
+
     fields = ("schema", "checked", "sources", "equity", "spot")
     verify_keys(book, fields, fields)
     if (book["schema"] != "trade-fees/2" or iso(book["checked"]) > as_of
@@ -91,8 +90,8 @@ def index(book, as_of):
             result[identifier] = (lane, row)
     return result
 
-
 def spot_rates(book, old, new):
+
     """Compare exact values. Equivalent decimal spellings reuse the original representation."""
     rates = []
     for row in book["spot"]:
@@ -109,8 +108,8 @@ def spot_rates(book, old, new):
         new[key] = ("spot", copy)
     return {**book, "spot": rates}
 
-
 def changes(group, identifier, a, b, prefix=""):
+
     if a == b:
         return
     if isinstance(a, dict) and isinstance(b, dict):
@@ -119,28 +118,21 @@ def changes(group, identifier, a, b, prefix=""):
     else:
         yield dict(group=group, id=identifier, field=prefix or "record", before=a, after=b)
 
-
 def deadlines(book, rows, day, policy):
+
     if not isinstance(policy, dict) or set(policy).difference(book["sources"]):
         raise Problem("Fréquence attendue pour chaque identifiant de source connu")
     counts = Counter(row["source"] for _, row in rows.values())
     spot = {r["source"] for k, r in rows.values() if k == "spot"}
     result = {}
     for k, ref in sorted(book["sources"].items()):
-        cadence = policy.get(k, 30 if k in spot else 90)
-        if type(cadence) is not int or not 1 <= cadence <= 365:
+        if k in policy and policy[k] is None:
             raise Problem("Fréquence de revue de 1 à 365 jours attendue")
-        planned = date.fromisoformat(ref["consulted_on"]) + timedelta(days=cadence)
-        deadline = min(planned, date.fromisoformat(ref["next_review"]))
-        if ref["effective_until"]:
-            deadline = min(deadline, date.fromisoformat(ref["effective_until"]))
-        remaining = (deadline-date.fromisoformat(day)).days
-        state = "due" if remaining <= 0 else "soon" if remaining <= 7 else "pending"
-        result[k] = dict(tariffs=counts[k], cadence_days=cadence, due=deadline.isoformat(), days_left=remaining,
-                         status=state, consulted_on=ref["consulted_on"], next_review=ref["next_review"],
+        dates = review_dates(ref, day, has_spot=k in spot, override=policy.get(k))
+        result[k] = dict(tariffs=counts[k], **dates, consulted_on=ref["consulted_on"], next_review=ref["next_review"],
                          effective_from=ref["effective_from"], effective_until=ref["effective_until"],
                          version=ref["snapshot_version"], source=ref["url"],
-                         issues=terms(ref, day, today=day)["issues"])
+                         issues=terms(ref, day, today=day, deadlines=dates)["issues"])
     return result
 
 
@@ -196,8 +188,14 @@ def review(day, candidate=None, *, demo=False, policy=None, cases=None, previous
         if left != right or any(x and x[1]["source"] in changed for x in (left, right)):
             affected.add(k)
             diffs.extend(changes((left or right)[0], k, left[1] if left else None, right[1] if right else None))
+    tentative = deadlines(proposed, new, today, {k: v for k, v in policy.items() if k in proposed["sources"]})
+
+    def trial_sources(book, schedule):
+        return {k: {**v, "deadlines": {name: schedule[k][name] for name in REVIEW_FIELDS}}
+                for k, v in book["sources"].items()}
+
     results, skipped = replays(old, new, affected, cases if cases is not None else [],
-                               sources=(active["sources"], proposed["sources"]), day=today)
+                               sources=(trial_sources(active, due), trial_sources(proposed, tentative)), day=today)
     checks = [
         "Relire la source, la date d’effet et les conditions du barème sur une copie autorisée.",
         "Vérifier la place, les unités, les paliers, le change, les taxes et les coûts exclus.",
@@ -207,8 +205,7 @@ def review(day, candidate=None, *, demo=False, policy=None, cases=None, previous
                synthetic=demo or any(s["url"] == "SYNTHETIC" for s in proposed["sources"].values()),
                activated=False, automated=False, requires_review=True, as_of=today,
                active_digest=digest(active), candidate_digest=digest(proposed), sources=due,
-               candidate_sources=deadlines(proposed, new, today, {k: v for k, v in policy.items()
-                                                                if k in proposed["sources"]}),
+               candidate_sources=tentative,
                active_checked=active["checked"], candidate_checked=proposed["checked"],
                affected=sorted(affected), changes=diffs, replays=results, checklist=checks,
                history=history(previous, today),
@@ -224,10 +221,12 @@ def review(day, candidate=None, *, demo=False, policy=None, cases=None, previous
 
 def schedule_rows(sources):
     order = sorted(sources.items(), key=lambda t: (t[1]["due"], t[0]))
-    rows = [(k, v["tariffs"], v["consulted_on"], v["cadence_days"], v["due"], STATUS[v["status"]])
+    rows = [(k, v["tariffs"], v["consulted_on"], v["cadence_days"], v["policy_due"], v["next_review"],
+             v["due"], review_reason(v), STATUS[v["status"]])
             for k, v in order]
     details = [(k, v["version"], v["effective_from"], v["effective_until"], v["source"]) for k, v in order]
-    return (table(("Source", "Tarifs", "Consultation", "Jours", "À relire le", "État"), rows)
+    return (table(("Source", "Tarifs", "Consultation", "Jours", "Échéance interne", "Catalogue",
+                   "À relire le", "Origine", "État"), rows)
             + "<details><summary>Références locales et dates d’effet connues</summary>"
             + table(("Source", "Version locale", "Début", "Fin", "Adresse déclarée"), details)+"</details>")
 

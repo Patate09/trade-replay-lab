@@ -2,6 +2,19 @@
 
 Use a fresh output directory for each run. Figures refer to the specific inputs below.
 
+## Release 0.7.5 · Volume, exercise timing, review dates and net signs
+
+The [lot 5 tests](../tests/test_lot5.py) use fictional inputs only. Run `python -B -m unittest discover -s tests -p test_lot5.py -v` and `node --test --test-name-pattern R23 tests/portable.test.mjs` for the focused checks.
+
+| Check | Expected result |
+|---|---|
+| R20 · Historical volume | With dated profiles and zero volume after every signal, keep 49 funded and priced entries including 27 losses. Supporting volume is absent for all 49. The separate mean and positive fraction are null. Retain 22 unsupported target contacts. |
+| R21 · Exercise timing | Times A–F are 1 to 6 seconds in both modes. Repeating F six times without the card and A six times with it gives pooled medians of 6 and 1 seconds. Medians of the six case medians both equal 3.5 seconds. The difference is zero. No human observation. |
+| R22 · Fee dates | On 19, 20 and 21 January 2027 the dated spot calculation and maintenance list show +1, 0 and −1 day on 185 schedules. The catalogue reminder stays 21 March. The [fee book](../.agents/skills/trade-replay/references/FEES.md) retains all 394 schedules, with no external recheck. |
+| R23 · Net signs | A fictional 1.50 move at 10,000,000 quote units per account unit yields 0.00000015 per case. Count 15 positives in both engines, with a six-decimal mean of zero. Repeating with total fees of 1.50 or 3.00 quote units yields 15 ties or 15 losses. A 142-case sweep compares both engines against decimal arithmetic at and around the two tie boundaries. |
+
+The full offline suite covers **436 Python tests and 38 Node tests**, including 26 new Python tests and three cross-language tests. Run discovery without filters, the Node suite and the six checks from `tools/check_p0.py` through `tools/check_p5.py` with `--stress` on P5 only. The P4 controls compare 1,225 volume cases against independently identified contact bars. P5 checks 394 schedules across six dates around both review deadlines. The reserved study remains inconclusive. The [release rehearsal](install.md) uses 48 generated cases with 71 events across eight earlier local archives from 0.4.0 through 0.7.4. It preserves the six original method summaries from 0.7.4 without backfilling later volume evidence. Regenerate reports for schema 11 from the original inputs.
+
 ## Release 0.7.4 · Costs, evidence and local distribution
 
 The [lot 4 regression cases](../tests/test_lot4.py) use fictional inputs in temporary folders. Run `python -B -m unittest discover -s tests -p test_lot4.py -v` and `node --test --test-name-pattern R15 tests/portable.test.mjs` for the focused checks. No broker, participant or network data is required.

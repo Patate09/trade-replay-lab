@@ -134,9 +134,14 @@ export interface Sizing extends Partial<BudgetCheck> {
   risk_budget?: number
   daily_available?: number
 }
-export interface History {
-  n: number
+/** Account-currency net before display rounding. Tie tolerance = 1e-10 + 8 × Number.EPSILON × entry debit. */
+export interface NetSigns {
   positive_net: number
+  negative_net: number
+  zero_net: number
+}
+export interface History extends NetSigns {
+  n: number
   mean_net: number | null
   counts: {target:number,stop:number,time:number}
 }
@@ -149,13 +154,12 @@ export interface Metrics extends History {
   p95: number
   gaps: number
 }
-export interface ExecutionSummary {
+export interface ExecutionSummary extends NetSigns {
   sessions: number
   assumed: number
   counts: History['counts']
   unconfirmed: number
   unpriced: number
-  positive_net: number
   mean_net: number | null
 }
 export interface Execution extends ExecutionSummary {

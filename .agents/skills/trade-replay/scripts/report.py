@@ -268,10 +268,15 @@ def basis_panel(plan):
         return ", ".join(show(x) for x in values) or "aucune déclarée"
 
     def details(item):
+        from basis import review_reason
+        review = (f"Première revue le {show(item['due'])} ({esc(review_reason(item))}). "
+                  f"Cadence de {show(str(item['cadence_days']))} jours, échéance interne {show(item['policy_due'])}, "
+                  f"catalogue {show(item['next_review'])}. Ces rappels ne valident pas le tarif. "
+                  if item.get("due") else f"Revue prévue {show(item['next_review'])}. ")
         return (
             f"{show(item['source'])} · version {show(item['version'])} · périmètre {show(item['scope'])}. "
             f"Début d’effet {show(item['effective_from'])}, fin {show(item['effective_until'])}. "
-            f"Consultation {show(item['consulted_on'])}, revue prévue {show(item['next_review'])}. "
+            f"Consultation {show(item['consulted_on'])}. {review}"
             f"Exclusions de la source · {labels(item['excluded'])}. "
             f"Réserves · {labels(item['issues'])}."
         )
@@ -338,6 +343,41 @@ def dated_checks(view, labels):
             f"<details><summary>{title}</summary><ul>{''.join(items)}</ul></details>")
 
 
+def history_execution(x, unit):
+    if not x["considered"]:
+        return "<p>Aucun plan finançable pour étudier les volumes après le signal.</p>"
+
+    def states(name):
+        counts = x[name]
+        return "".join(f"<td>{counts[k]}</td>" for k in ("missing", "zero", "insufficient", "sufficient"))
+
+    result = ("Moyenne et fréquence positive indisponibles." if not x["assumed"] else
+              f"{x['positive_net']} nets positifs, {x['negative_net']} négatifs et {x['zero_net']} nuls. "
+              f"Net moyen conditionnel {signed(x['mean_net'])} {unit}.")
+    other = x["unsupported_price_results"]
+    warning = (f"<p>Sur les {other['priced']} cas chiffrés sans volume suffisant établi, le modèle de prix "
+               f"compte {other['negative_net']} pertes, {other['positive_net']} gains et "
+               f"{other['zero_net']} résultats nuls. Somme théorique des nets "
+               f"{signed(other['total_net'])} {unit}, incluse dans le bilan initial.</p>"
+               if other["priced"] else "")
+    targets = (f"Cibles touchées sans volume suffisant établi pour l’aller-retour · "
+               f"{x['missed_target']} sur {x['target_touches']} cibles."
+               if x["target_touches"] else "Aucune cible touchée.")
+    return f"""<h4>Volumes après le signal</h4>
+<p><b>{x['assumed']} sorties chiffrées compatibles sur {x['considered']} plans finançables.</b>
+{x['unconfirmed']} incertaines, dont {x['without_liquidity']} sans volume suffisant établi
+et {x['unpriced']} avec volumes compatibles mais tarif inconnu. {result}</p>{warning}
+<table><thead><tr><th>Bougie</th><th>Volume absent</th><th>Nul</th><th>Insuffisant</th>
+<th>Suffisant pour un sens</th></tr></thead><tbody>
+<tr><th>Entrée suivante</th>{states('entry_volume')}</tr>
+<tr><th>Première sortie théorique</th>{states('exit_volume')}</tr></tbody></table>
+<p>{targets}
+Volume partagé insuffisant dans {x['shared_volume_shortfall']} cas.</p>
+<small>Au moins la quantité à chaque sens, ou deux fois la quantité sur une bougie commune.
+Aucun report vers une bougie plus favorable. Un volume agrégé ne prouve aucune exécution.
+Cette sélection après coup ne remplace ni les pertes ni la moyenne du groupe initial.</small>"""
+
+
 def history_funding(history, unit):
     from engine import REASONS
 
@@ -357,7 +397,8 @@ def history_funding(history, unit):
             if history["assumptions"]["scenario_zero_cash"] else "")
     result = ("Aucun taux de réussite ni net moyen calculable." if not f["priced"] else
               f"{f['positive_net']} nets positifs sur {f['priced']} chiffrés "
-              f"({fmt(100*f['win_rate'])} %). Moyenne {signed(f['mean_net'])} {unit}.")
+              f"({fmt(100*f['win_rate'])} %), {f['negative_net']} négatifs et {f['zero_net']} nuls. "
+              f"Moyenne {signed(f['mean_net'])} {unit}.")
     return f"""<h3>Historique finançable au signal et à l’ouverture suivante</h3>
 <p><b>{f['n']} sur {f['considered']} signaux examinés avec les profils datés</b> · {f['excluded']} exclus ·
 {f['unpriced']} signaux retenus sans prix de sortie exploitable. {result}{zero}</p>
@@ -365,6 +406,7 @@ def history_funding(history, unit):
 <small>Quantité fixe. Frais, change, calendrier et enveloppe déclarés avant chaque signal.
 Risque en gap et chocs contrôlés à la coupe puis à l’ouverture. Aucun report du budget courant sur le passé.
 Le volume de la bougie du signal ne prouve aucune exécution. Le détail daté figure dans le JSON privé.</small>
+{history_execution(history["fundable_execution"], unit)}
 {dated_checks(f, reasons)}"""
 
 
@@ -459,8 +501,10 @@ def html_report(doc, original=None):
             f"Avec le barème du scénario, {h['n']} entrées sont chiffrées et "
             f"{h['omitted'].get('unpriced', 0)} sont hors barème. "
             "Chaque essai commence à l’ouverture de la bougie suivante. "
-            f"{h['positive_net']} essais sont positifs après frais. "
-            f"Chaque jour a ses propres seuils.</p>"
+            f"Après frais, {h['positive_net']} résultats positifs, {h['negative_net']} négatifs "
+            f"et {h['zero_net']} nuls. Les signes sont comptés avant arrondi, avec une tolérance "
+            f"de 10⁻¹⁰ {unit} plus une marge numérique de 8 × 2⁻⁵² × le débit d’entrée. "
+            "Chaque jour a ses propres seuils.</p>"
         )
         if h["n"]:
             history += (

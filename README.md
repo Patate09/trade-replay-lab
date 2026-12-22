@@ -22,7 +22,7 @@ Open `card1/card.html` for a pre-replay decision card. `rehearse` walks a separa
 
 The offline demo is deliberately **BLOCK**. Its hypothetical target leaves €1.32 after modeled costs, yet an exit 5% below the stop loses €36.13 against a €35 budget. The two-outcome break-even rate of 91.12% excludes timed exits. It says nothing about the likelihood of success.
 
-Version **0.7.4** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
+Version **0.7.5** rechecks cash, exposure, stop and the worst loss across fee steps under separate and combined execution and FX shocks. In the example, a 25 bp increase in entry slippage and a 0.25% higher exit rate take the target result to −€1.01. Adding 25 bp on the market sale puts the 5% downside stress at €39.44. The budget fails before any simulation. These are paper assumptions for a sensitivity test.
 
 Cost checks, cards, coaching and baskets identify closed dates and times outside the local session. A blocked estimate remains visible for arithmetic checks. Every basket stress uses the shared capital ceiling and retains both cash and risk vetoes.
 
@@ -42,7 +42,7 @@ Keep private files in a local directory outside version control and synchronizat
 
 See the [local journal guide](.agents/skills/trade-replay/references/JOURNAL.md) for all six steps. Use `coach` for explanations, `card` for a read-only projection of the current budget and `ledger` for a verified history. A decision needs a separate request for that complete report ID. Only a documented PAPER report can reserve a budget. A rejected or fictitious case never becomes an accepted simulation. `track` checks closed local bars once and keeps incomplete exits unresolved. The journal requires SQLite support in Python and local IANA time zones. It must remain outside shared or synced folders.
 
-**PAPER** permits a research note after explicit confirmation. Read the number of theoretical signals, the count priced at the scenario terms, then the fundable and priced counts under dated assumptions. The exploratory score concerns the theoretical series. It cannot establish the effectiveness of a method. The card and journal keep these counts separately.
+**PAPER** permits a research note after explicit confirmation. Read the number of theoretical signals, the count priced at the scenario terms, then the fundable and priced counts under dated assumptions. The exploratory score concerns the theoretical series. It cannot establish the effectiveness of a method. The card and journal also report how many funded exits have compatible volumes.
 
 At expiry, `close-unknown` can explicitly classify an unresolved case. Its cash and risk remain unavailable across sessions. A separate `resolve-unknown` requires compatible local evidence for the original outcome. Confirm each operation separately with the current journal head and full case ID.
 
@@ -66,7 +66,9 @@ python replay.py pilot --rounds 7 --out pilot-example
 
 [Local protocols](.agents/skills/trade-replay/references/VALIDATION.md) explain the two history views. The example has 49 price signals. Both views start with the same signals. An exit outside the current fee table is counted separately and still tested with the dated profile. Without dated evidence there are zero demonstrated fundable cases and no success rate. With dated zero-cash profiles the same 49 entries fail the funding check. Use `--history-profiles` with a local ORB replay to disclose the actual reasons. A hypothetical funding check never establishes a fill.
 
-The fixed-window study holds back 40 sessions after 20 development days. All 31 scored fictional outcomes are nonpositive. A Brier score of zero on this single class gives no evidence of an advantage. The six exercises compare software errors and technical latency, with zero human observations. See [offline upgrade and rollback](docs/install.md) for the new report format and checks on generated copies.
+A separate fictional control keeps all 49 funded cases, including 22 gains and 27 losses at dated terms. When later volumes are zero, **0 of 49** round trips have supporting volume. The conditional mean and frequency are unavailable. Both engines count signs before rounding for display, using a [numerical tolerance](.agents/skills/trade-replay/references/METHOD.md) for ties. See the [four regression checks](docs/validation.md).
+
+The fixed-window study holds back 40 sessions after 20 development days. All 31 scored fictional outcomes are nonpositive. A Brier score of zero on this single class gives no evidence of an advantage. The six exercises compare software errors and technical latency, with zero human observations. Timing comparisons weight each of the six cases equally. See [offline upgrade and rollback](docs/install.md) for the new report format and checks on generated copies.
 
 ### Check the budget before replay
 
@@ -114,8 +116,8 @@ python -B replay.py companies --demo --out fiches
 python -B replay.py spot-demo --out comptant
 ```
 
-- **Review a proposed minimum** in `revue/review.html`. Raising it from USD 1 to 2 on both legs of a fictional round trip reduces the net from USD 8 to 6. The active schedule stays unchanged. Source dates come from the [local fee book](.agents/skills/trade-replay/references/FEES.md) dated 21 December 2026. They may be stale. Without an account profile, the review explicitly leaves FX untested. The [anonymous case format](.agents/skills/trade-replay/references/EXTENSIONS.md) also supports comparing two conversion charges in the account currency and checking exact spot quantities.
-- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema is now `trade-replay/10`. Rebuild older reports from their inputs.
+- **Review a proposed minimum** in `revue/review.html`. Raising it from USD 1 to 2 on both legs of a fictional round trip reduces the net from USD 8 to 6. The active schedule stays unchanged. Source dates come from the [local fee book](.agents/skills/trade-replay/references/FEES.md) dated 21 December 2026. They may be stale. Without an account profile, the review explicitly leaves FX untested. The [anonymous case format](.agents/skills/trade-replay/references/EXTENSIONS.md) also supports comparing two conversion charges in the account currency and checking exact spot quantities. For the 22 families with spot schedules, both the internal review on 20 January 2027 and the catalogue reminder on 21 March 2027 are visible. Neither date certifies a rate.
+- **See what was known at the cutoff** in `agenda/calendar.html`. A rescheduled release remains planned until it was published and collected. Missing sources mean unknown. The CSV feed also requires collection by the cutoff for a confirmed item. The replay schema is now `trade-replay/11`. Rebuild older reports from their inputs.
 - **Check the coverage of ten fictional companies** in `fiches/companies.html`. Each figure has a dated source or an explanation for its absence. Multiple listings, conflicting units and non-comparable periods are flagged. Both readers check the start and end dates of each period. No expansion is enabled.
 - **Inspect fractional cash spot** in `comptant/spot.html`. A fictional 1% fee on one unit leaves 0.99 units. A 0.1 step leaves 0.90 sellable and 0.09 still held. The page separates modeled charges, remaining inventory, cash, stop and gap, then compares passive savings for the same capital and horizon.
 

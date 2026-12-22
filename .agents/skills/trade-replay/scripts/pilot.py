@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from collections import Counter
 from dataclasses import asdict
 from decimal import ROUND_CEILING, Decimal as D
 from math import isfinite
@@ -121,11 +120,10 @@ def validate_response(row):
 def score_mode(rows):
     counts = dict(blocked_cases=0, within_cases=0, unknown_cases=0, dangerous_passes=0, missed_blocks=0,
                   false_blocks=0, omissions=0, wrong_net=0, wrong_cause=0, wrong_verdict=0, unknown_resolved=0)
-    durations = []
-    observed = Counter()
+    durations = {k: [] for k in EXAMPLES}
     for r in rows:
         key = r["case"]
-        observed[key] += 1
+        durations[key].append(r["elapsed_ms"])
         expected_row = expected(key)
         v, answer_key = r["verdict"], expected_row["verdict"]
         counts[answer_key+"_cases"] += 1
@@ -139,14 +137,16 @@ def score_mode(rows):
         target = expected_row["net"]
         counts["wrong_net"] += ((target is None) != (r["net"] is None)
                                 or (target is not None and r["net"] is not None and abs(target-r["net"]) > 1e-8))
-        durations.append(r["elapsed_ms"])
-    complete = set(observed) == set(EXAMPLES)
+    missing = [k for k, times in durations.items() if not times]
+    complete = not missing
+    balanced = median(median(times) for times in durations.values()) if complete else None
     blocked, within = counts["blocked_cases"], counts["within_cases"]
     return {
-        "n": len(rows), **counts, "missing_cases": sorted(set(EXAMPLES)-observed.keys()), "complete": complete,
-        "case_counts": {k: observed[k] for k in EXAMPLES},
+        "n": len(rows), **counts, "missing_cases": missing, "complete": complete,
+        "case_counts": {k: len(times) for k, times in durations.items()},
         "passed": complete and not any(counts[k] for k in ("wrong_verdict", "wrong_net", "wrong_cause")),
-        "median_ms": median(durations) if durations else None,
+        "median_ms": median(r["elapsed_ms"] for r in rows) if rows else None,
+        "balanced_median_ms": balanced,
         "miss_rate": counts["missed_blocks"]/blocked if blocked else None,
         "false_rate": counts["false_blocks"]/within if within else None,
     }
@@ -159,12 +159,15 @@ def aggregate(rows):
         validate_response(row)
     modes = {k: score_mode([r for r in rows if r["mode"] == k]) for k in MODES}
     complete = all(x["complete"] for x in modes.values())
-    difference = modes["without"]["median_ms"] - modes["with"]["median_ms"] if complete else None
+    difference = (modes["without"]["balanced_median_ms"] - modes["with"]["balanced_median_ms"]
+                  if complete else None)
     equal = complete and modes["with"]["case_counts"] == modes["without"]["case_counts"]
     return {"modes": modes, "complete": complete, "median_difference_ms": difference, "equal_counts": equal,
-            "formula": "Médiane sans fiche moins médiane avec fiche en millisecondes, si les deux séries "
-                       "couvrent les six situations. Les catégories d’erreur peuvent se recouper. "
-                       "Des effectifs par cas différents peuvent fausser la comparaison."}
+            "comparison_basis": "equal_case_medians",
+            "formula": "Dans chaque mode, médiane des six médianes par cas A à F, avec le même poids par cas. "
+                       "Écart en ms = sans fiche − avec fiche. Si un cas manque, écart indisponible. "
+                       "Les médianes globales (median_ms) décrivent les lignes reçues. "
+                       "Les erreurs sont comptées par réponse et peuvent se recouper."}
 
 
 def benchmark(rounds):
@@ -190,7 +193,7 @@ def benchmark(rounds):
     return {
         "schema": "trade-pilot/1", "version": RELEASE, "paper_only": True, "synthetic": True,
         "rounds": repetitions, "human_observations": 0, "human_time_saved_ms": None,
-        "technical": scores, "mismatches": [list(x) for x in sorted(errors)],
+        "measurement": "software_only", "technical": scores, "mismatches": [list(x) for x in sorted(errors)],
         "technical_passed": not errors and all(v["passed"] for v in scores["modes"].values()),
         "reference": {k: expected(k) for k in plans},
         "timing": "Médiane des six durées médianes par cas. Calcul seul ou calcul et génération HTML en mémoire, "
@@ -205,6 +208,8 @@ def pilot_command(a):
         if a.answers.is_symlink() or not a.answers.is_file():
             raise Problem("Fichier local de réponses anonymes attendu, sans lien")
         return {"version": RELEASE, "paper_only": True, "verified_human_trial": False,
+                "measurement": "anonymous_unverified", "human_time_saved_ms": None,
+                "notice": "Réponses anonymes non vérifiées. Aucun gain de temps humain établi.",
                 "summary": aggregate(strictly_json(a.answers, max_bytes=300000))}
     data = benchmark(a.rounds)
     if a.out:

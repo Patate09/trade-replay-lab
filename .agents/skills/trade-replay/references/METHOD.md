@@ -66,6 +66,8 @@ The first tradeable price in a bar is its open. A gap through the stop exits at 
 
 The proportion `positive_net / n` includes profitable time exits, fees, taxes and modeled conversion. Target touches, gross profits and net profits are **different** counts. Show the simulated mean together with the stop, the 5%-below-stop stress and the intact comparison. The gap example is not a worst case. On common shares the entire investment can be lost.
 
+Both engines use the unrounded difference between the exit credit and the entry debit. For statistics, use a sign tolerance of `10⁻¹⁰ + 8 × 2⁻⁵² × |entry debit|` in account currency. The second term accounts for the subtraction of nearly equal floating-point amounts. A net above this tolerance counts as positive, a net below its negative as a loss. The inclusive interval between them is a numerical tie. For example, two assumed 0.7505 commissions against a gross 1.50 move at 10,000,000 quote units per account unit give exactly −10⁻¹⁰ in decimal arithmetic. Binary subtraction can place this value just outside the absolute boundary. For priced histories and simulated paths, `positive_net + negative_net + zero_net = n`. In the volume diagnostics the corresponding denominator is `assumed`. Historical observations inside the tolerance are recorded as zero. Keep precision outside it and round the history mean once to six decimals. A printed zero can coexist with a strictly positive or negative count. The statistical tolerance leaves the cash flows, budget limits and tick grid unchanged.
+
 The `intact_no_fill` sensitivity reruns the same intact sessions without any fills at the limit target. Only the stop and time exit remain. The result can improve or deteriorate. It provides no estimate of queue position or fill probability. A price outside the last supported fee band makes this sensitivity unavailable.
 
 ## What volume can establish
@@ -77,6 +79,12 @@ The three price experiments assume complete fills and carry `price_model_only` o
 ## Which entries could have been funded?
 
 Build `history.signals` from prices and session times before applying either tariff. The fixed-scenario view uses one cost and FX assumption. It retains losses, includes no budget filter and reports omissions separately. A fee ceiling can remove an entry from `trades` while the signal remains eligible for independent dated pricing. In the [dated analysis](VALIDATION.md), use a complete declaration known at each signal, full-size capacity, the observed signal volume and the worst debits and risks under all modeled shocks. Recheck using the next opening price before admitting an entry. Never use later volumes, the exit or its net sign to select a case. A profitable target is a separate decision constraint. Reprice the same exit with dated charges and FX assumptions. Count unresolved exits separately. Report the mean and positive fraction only over priced entries. This isolated per-day check never compounds or proves execution.
+
+### What do subsequent volumes support?
+
+After freezing the funded list, `history.fundable_execution` reads the five-minute bar at the next open and the bar of the first modeled exit. The latter follows exactly the gap, ambiguity and expiry rules above. Each bar needs at least the quantity. On a shared bar require twice the quantity to cover both legs. The aggregate still says nothing about queue position, the price at which volume traded or actual fills. Do not retry at a later bar when the first contact lacks support.
+
+Keep missing volume separate from zero and insufficient volume. `missed_target` counts target contacts lacking volume support for the round trip, including an unsupported entry. The funded list retains the original date, P&L and exit even when volume evidence fails. The later subset can be biased. Show `unsupported_price_results` to keep the signs and total theoretical net of priced cases without enough volume evidence visible. Neither its mean nor its positive fraction can replace the original price-only figures or qualify a decision. For a dated exit that cannot be priced, keep the funding record. A compatible but unpriced exit is not counted in the conditional mean.
 
 ## Chronological diagnostic
 

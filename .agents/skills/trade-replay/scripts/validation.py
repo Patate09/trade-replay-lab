@@ -9,6 +9,7 @@ from math import ceil, fsum, isfinite
 from statistics import fmean
 
 from common import Problem, iso
+from economics import NET_EPSILON
 from simulation import wilson
 
 REFERENCES = ("baseline", "cost_rule", "intact")
@@ -89,7 +90,7 @@ def assess(rows, *, reserved=False, failures=()):
         y, net = r["observed"], r["observed_net"]
         if type(y) is not int or y not in (0, 1) or type(net) not in (float, int) or not isfinite(net):
             raise Problem("Issue de validation invalide")
-        if (net > 0) != bool(y):
+        if (net > NET_EPSILON) != bool(y):
             issues.append("label_mismatch")
         classes[y].add(d)
         for k in ("predicted", *REFERENCES):

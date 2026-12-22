@@ -63,9 +63,9 @@ def render(doc):
         m = doc["technical"]["modes"][mode]
         technical.append([name, f'{m["missed_blocks"]} / {m["blocked_cases"]}',
                           f'{m["false_blocks"]} / {m["within_cases"]}', m["unknown_cases"], m["omissions"],
-                          m["wrong_net"], m["wrong_cause"], fmt(m["median_ms"], 3)])
+                          m["wrong_net"], m["wrong_cause"], fmt(m["balanced_median_ms"], 3)])
     summary = table(("Mode", "Blocages manqués", "Fausses alertes", "Indécidables", "Oublis", "Net erroné",
-                     "Motif erroné", "Médiane (ms)"), technical)
+                     "Motif erroné", "Médiane par mode (ms)"), technical)
     data = []
     for key, x in doc["reference"].items():
         value = signed(x["net"]) if x["net"] is not None else "inconnu"
@@ -77,7 +77,7 @@ def render(doc):
     return page("Six cas pour vérifier la fiche", f"""<section><h2>{verdict}</h2>
 <p><b>Aucun essai humain réalisé.</b> Ces mesures ne permettent pas de conclure à un gain de temps
 pour une personne.</p>{summary}<p>{doc['rounds']} passage{'s' if doc['rounds'] > 1 else ''} par cas et par mode.
-{escape(doc['timing'])}</p></section>
+{escape(doc['timing'])}</p><small>{escape(doc['technical']['formula'])}</small></section>
 <section><h2>Corrigé réservé à la préparation · EUR</h2>{answers}
 <p>Les deux témoins dans les limites restent au stade de la vérification papier. Aucun cas fictif ne
 peut être accepté. Le corrigé est calculé séparément en arithmétique décimale.</p>

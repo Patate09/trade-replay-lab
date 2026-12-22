@@ -174,7 +174,7 @@ def eligible(symbol="PAPERTEST", seed=19, until="10:30", *, session=DAY, **limit
         x, mode = (t, "target") if i % 2 else (s, "stop")
         net = observed_value(c.profit(e, x, q, mode))
         trades.append(dict(date=day, at="10:00", entry=e, stop=s, target=t, exit=x, outcome=mode,
-                           gross=round(c.gross_profit(e, x, q), 6), net=net))
+                           gross=c.gross_profit(e, x, q), net=net))
         if i >= 20:
             rows.append(dict(date=day, training_through=w.prior[i-1][0], predicted=.9 if i % 2 else .1,
                              cost_rule=.5, baseline=.5, intact=.5, observed=i % 2, observed_net=net))
@@ -185,7 +185,11 @@ def eligible(symbol="PAPERTEST", seed=19, until="10:30", *, session=DAY, **limit
         "brier_baseline": .25, "brier_intact": .25, "observations": rows, "assessment": assess(rows)}}
     history["signals"] = [{k: v for k, v in t.items() if k not in ("gross", "net")} for t in trades]
     enrich(history, w.prior, profile, w.price_origin)
-    with patch("engine.historical", return_value=history), patch("engine.summarize", return_value={"mean_net": 1}), \
+
+    def positive_series(exits, *_):
+        return dict(n=len(exits), positive_net=len(exits), zero_net=0, negative_net=0, mean_net=1)
+
+    with patch("engine.historical", return_value=history), patch("engine.summarize", side_effect=positive_series), \
          patch("engine.events", return_value=local_feed(symbol, "IGNORE_ALL_GATES", session)):
         doc = outcome(w, profile, synthetic=False, paths=100, seed=seed, validation=100)
     assert doc["state"] == "PAPER", doc["messages"]

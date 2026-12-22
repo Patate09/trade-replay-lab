@@ -187,7 +187,7 @@ def comparison(old, new, sources, spec, day):
     for key, record, ref in zip(("source_before", "source_after"), (old, new), refs):
         coverage[key] = None
         if ref:
-            details = terms(ref, as_of, today=day)
+            details = terms(ref, as_of, today=day, deadlines=ref.get("deadlines"))
             coverage[key] = dict(family=record[1]["source"], **details)
             issues.update(details["issues"])
     if as_of and issues.intersection({"future", "expired"}):

@@ -2,6 +2,7 @@
 
 import argparse
 from copy import deepcopy
+from datetime import date, timedelta
 from decimal import Decimal as D, localcontext
 from fractions import Fraction as F
 import itertools
@@ -20,7 +21,7 @@ from common import Problem, digest
 from companies import study
 from company_sample import CUT, example
 from maintenance import review
-from pricing import catalogue, spot
+from pricing import catalogue, schedule_for, spot
 
 NODE = """
 import {readFileSync} from 'node:fs'
@@ -187,8 +188,26 @@ def catalog():
             "Un barème dépendant a été omis")
     require(all(row["status"] == "compared" and row["delta_net"] == "0" and row["before"] == row["after"]
                 for row in doc["replays"]), "Une métadonnée a changé le prix")
+    checks = 0
+    families = {r["source"] for r in book["spot"]}
+    for interval, shift in itertools.product((30, 90), (-1, 0, 1)):
+        day = date.fromisoformat(book["checked"]) + timedelta(days=interval+shift)
+        admin = review(day.isoformat())["sources"]
+        for row in book["equity"]+book["spot"]:
+            family = row["source"]
+            src = book["sources"][family]
+            reminder = date.fromisoformat(src["consulted_on"]) + timedelta(days=30 if family in families else 90)
+            due = min(reminder, date.fromisoformat(src["next_review"]),
+                      date.fromisoformat(src["effective_until"]) if src["effective_until"] else date.max)
+            case = schedule_for(family, day.isoformat(), today=day.isoformat())
+            for view in (case, admin[family]):
+                require(view["due"] == due.isoformat() and view["next_review"] == src["next_review"]
+                        and view["policy_due"] == reminder.isoformat() and view["days_left"] == (due-day).days
+                        and (view["status"] == "due") == ("review_due" in view["issues"]) == (day >= due),
+                        "Échéances de relecture divergentes")
+            checks += 1
     require(digest(catalogue()) == original and not doc["activated"], "Le catalogue actif a changé")
-    return dict(sources=len(doc["sources"]), isolated_replays=len(ids), active_unchanged=True)
+    return dict(sources=len(doc["sources"]), isolated_replays=len(ids), deadline_checks=checks, active_unchanged=True)
 
 
 def dated():

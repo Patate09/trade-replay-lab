@@ -594,3 +594,59 @@ test('fractional spot refuses unsupported precision, role, fee asset and unfilla
     {minNotional:99.01},{minNotional:101,exit:200},{minNotional:99,slipBps:1},{buyBps:-1},
     {buyFeeAsset:'token'},{sellRole:'unknown'},{leverage:2}])assert.throws(()=>spotPlan({...smallSpot,...update}))
 })
+
+const signCases = () => JSON.parse(execFileSync(python,['-B','-c',`
+import json, sys
+sys.path.insert(0,sys.argv[1])
+from test_lot5 import sign_cases
+print(json.dumps(list(sign_cases())))
+`,join(root,'tests')],{cwd:folder}))
+
+test('R23 count tiny wins, ties and losses before rounding across both engines',()=>{
+  const examples=signCases()
+  assert.equal(examples.length,8)
+  for(const {fee,tape,expected} of examples){
+    const result=replay(tape,{paths:100,quantity:1})
+    for(const [section,values] of Object.entries(expected)){
+      for(const [key,value] of Object.entries(values))
+        assert.deepEqual(result[section][key],value,section+'/'+key+' fee='+fee)
+    }
+    const h=result.history
+    assert.equal(h.n,15)
+    assert.equal(h.positive_net+h.negative_net+h.zero_net,15)
+    assert.equal(h.mean_net,fee===.005 ? .000001 : 0)
+    if(fee===0) assert.equal(h.positive_net,15)
+    if(fee===.75) assert.equal(h.zero_net,15)
+    if(fee===1.5) assert.equal(h.negative_net,15)
+  }
+})
+
+test('R23 volume and execution sign counts are separately reconciled',()=>{
+  for(const {tape} of signCases()){
+    const doc=replay(tape,{paths:100,limits:{...budgets,quantity:1,max_fill_quantity:5}})
+    for(const section of [doc.execution,doc.execution.volume_only]){
+      assert.equal(section.assumed,15)
+      assert.equal(section.positive_net+section.zero_net+section.negative_net,section.assumed)
+      for(const key of ['positive_net','negative_net','zero_net'])
+        assert.equal(section[key],doc.intact[key])
+    }
+  }
+})
+
+test('R23 decimal reference matches both engines around both edges of the tie interval',()=>{
+  const rows=JSON.parse(execFileSync(python,['-B','-c',`
+import json, sys
+sys.path.insert(0,sys.argv[1])
+from test_lot5 import sign_sweep
+print(json.dumps(list(sign_sweep())))
+`,join(root,'tests')],{cwd:folder}))
+  assert.equal(rows.length,142)
+  for(const {tape,expected,python_count} of rows){
+    const doc=replay(tape,{paths:100, quantity:1})
+    assert.equal(python_count,15)
+    assert.equal(doc.history[expected],15)
+    assert.equal(doc.sim[expected],100)
+    assert.equal(doc.intact[expected],15)
+    assert.equal(doc.execution.volume_only[expected],15)
+  }
+})

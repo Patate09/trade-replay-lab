@@ -52,10 +52,16 @@ def evaluate(items, reps, out):
                 "price_unit": quality["price_unit"], "adjustment": quality["adjustment"],
                 "assumption_origin": origins["assumptions"], "price_model_only": True}
         cases = {r["date"]: r for r in h["fundable"]["cases"]}
+        executions = {r["date"]: r for r in h["fundable_execution"]["cases"]}
         for r in check["observations"]:
+            x = executions.get(r["date"], {})
             item = cases[r["date"]]
             raw.append({"symbol": sym, "currency": p.costs.base, **tags, **r, "fundable": item["included"],
                         "fundable_synthetic": h["fundable"]["synthetic"],
+                        "entry_volume_state": x.get("entry_volume_state"),
+                        "exit_volume_state": x.get("exit_volume_state"),
+                        "fundable_assumed": x.get("assumed"), "fundable_missed_target": x.get("missed_target"),
+                        "fundable_execution_net": x.get("net"),
                         "fundable_net": item["net"], "funding_exclusions": "|".join(item["reasons"])})
         metrics.append(
             {
@@ -74,6 +80,7 @@ def evaluate(items, reps, out):
                 "assessment": check["assessment"],
                 "assumptions": h["assumptions"],
                 "fundable": h["fundable"],
+                "fundable_execution": h["fundable_execution"],
                 "net_positive": h["positive_net"],
                 "quantity": p.limits.quantity,
                 "net_mean": h["mean_net"],
@@ -124,6 +131,11 @@ def evaluate(items, reps, out):
             "fundable_synthetic",
             "fundable_net",
             "funding_exclusions",
+            "entry_volume_state",
+            "exit_volume_state",
+            "fundable_assumed",
+            "fundable_missed_target",
+            "fundable_execution_net",
             "currency",
             "predicted",
             "baseline",

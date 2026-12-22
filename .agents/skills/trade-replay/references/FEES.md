@@ -2,9 +2,9 @@
 
 **Does a profitable gross move survive the round trip?** Test with your tariff before running a simulation. All amounts are estimates. Check the original source for the account entity, plan, instrument, exchange, routing, eligibility, turnover, taxes and date. The fixed catalogue carries an inherited consultation date of 21 December 2026. A current web page can differ from this snapshot.
 
-### Dates and source limits in 0.7.4
+### Dates and source limits in 0.7.5
 
-The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2 and 0.7.3 on 21 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. Rereading a saved report does not extend its review window.
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3 and 0.7.4 on 21 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. Rereading a saved report does not extend its review window.
 
 Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
 
@@ -23,12 +23,17 @@ The [dated history](VALIDATION.md) accepts a complete CUSTOM cost declaration kn
 | `effective_from`, `effective_until` | Inclusive bounds only where documented. A null value means unknown. The Saxo Belgium note identifies 2025-10-01. The other 36 start dates and all end dates are unknown. |
 | `version`, `snapshot_version` | Source edition where identified. Bolero S101 is dated January 2026 without an exact day. The local snapshot identifier belongs to the project. |
 | `next_review` | Local review reminder of 2027-03-21, 90 calendar days after the catalogue date. This is a maintenance assumption. It certifies no expiry date and runs no scheduled action. |
+| `policy_due`, `cadence_days`, `policy_origin` | Internal reminder = consultation + calendar days. Default 30 days for a family containing spot tiers, 90 otherwise. Only a separate local review may override this interval. |
+| `due`, `due_source`, `due_sources` | First of the internal reminder, catalogue reminder and known end date. Read all origins in `due_sources` for ties. `due_source` is the first of those origins in that order. |
+| `deadline_as_of`, `days_left`, `status` | At the scenario date, or the local day if undated, compare the earliest reminder with that date. Zero or fewer days yields `due`, one to seven days `soon`, otherwise `pending`. `fee-review` uses its explicit review date. |
 
 The FICT card uses local illustrative inputs only. Its 8 basis points, USD 1 minimum per side and 25 basis points of FX conversion match the stored SAXO-BE-NASDAQ-BRONZE example. The printed start date of 1 October 2025 is **after** the fictitious 3 March 2025 session. This comparison cannot validate those inputs for that date. The tax of 35 basis points per side, EUR 1,600 cap, fixed conversion of 1.10 USD per EUR and execution drag are independent hypotheses. Personal tax is outside the model. The card must preserve this distinction.
 
-Read `schedule.issues` and `basis` before using a number. The engine checks effective dates against the paper session and review dates against the local day of evaluation. An unknown date, incomplete scope, expired or future terms, overdue review, synthetic example or unconfirmed tax jurisdiction precludes a documented assessment. Presets remain conditional even with an effective date. `compare --write-plan` removes earlier attestations. `spot --date YYYY-MM-DD` records the comparison date and always returns REVIEW. Without the date the scenario is undated. No external lookup occurs.
+Read `schedule.issues` and `basis` before using a number. The engine checks effective dates against the paper session and review dates against the local day of evaluation. An unknown date, incomplete scope, expired or future terms, overdue review, synthetic example or unconfirmed tax jurisdiction precludes a documented assessment. Presets remain conditional even with an effective date. `compare --write-plan` removes earlier attestations. `spot --date YYYY-MM-DD` records the comparison date and always returns REVIEW. Without the date the scenario is undated. No external lookup occurs. The calculation also retains its local `review_as_of` day. An overdue date on either clock raises `review_due`. A past countdown cannot clear that warning today. `CUSTOM` has no inferred catalogue deadline.
 
 For a private local diff use [fee-review](EXTENSIONS.md). The internal 30-day cadence for sources with spot tiers brings their first review to 2027-01-20. Other sources default to 90 days. The earlier of the cadence, an explicit review and a known end date wins. A review date is an internal reminder. The example doubles a minimum on a copy only. A change to fees, FX, scope, tiers or dates needs a human recheck of all affected plans.
+
+The default comparison on 2027-01-19, 2027-01-20 and 2027-01-21 gives respectively +1, 0 and −1 day for all 185 spot tiers. The original catalogue reminder stays 2027-03-21. The 15 equity families share an internal and catalogue reminder on that later date. A reminder alone cannot establish that a fee applied or expired.
 
 The [T13 review](REVIEW.md) uses a separate, deliberately invented flat EUR 0.50 per side, EUR/EUR, no transaction taxes and no other costs. No tariff or tax jurisdiction is assigned. Period statements preserve the sources frozen in each decision. Never apply the latest catalogue retrospectively. The yearly summary is a fictional simulation with no personal tax calculation.
 

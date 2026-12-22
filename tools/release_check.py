@@ -31,6 +31,7 @@ LEGACY = {
     "0.7.1": "7db0ceb62e8bb4dd9a34aa533c8e526f9ee7948027e23ffa68bedaf607c6b60b",
     "0.7.2": "3741da605d8b40ad9a42d2d4afde4c93dca81f3c2c60bd82661157514765a069",
     "0.7.3": "fa379895f8aa477b0b2f0753ad888d2b55bf03961a616844c76da313410bdc0c",
+    "0.7.4": "864046df09a461509a41729d30c8b5e399cfbc1bcaf2f9ab3307a051bab26e2d",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -193,7 +194,14 @@ def upgrade(current, legacy_dir, version, work, new_report):
     annual = cli(current, "annual", "--year", "2025", *opts)
     weekly = cli(current, "weekly", "--week", "2025-W10", *opts)
     settled = cli(old, "ledger", "--journal", original, "--id", before["closed"][0])["entry"]["result"]["net"]
-    unknown = 0 if version in ("0.7.2", "0.7.3") else len(read["rejected"])
+    unknown = 0 if version in ("0.7.2", "0.7.3", "0.7.4") else len(read["rejected"])
+    evidence = {}
+    if version == "0.7.4":
+        for group in GROUPS:
+            for key in before[group]:
+                plan = cli(old, "ledger", "--journal", original, "--id", key)["entry"]["plan"]
+                evidence[key] = plan["method_evidence"]
+                require("fundable_assumed" not in evidence[key], "Compteurs de volume inattendus dans la version de départ")
     for view in (annual, weekly):
         require(view["counts"]["total"] == n and all(view["counts"][k] == len(read[k]) for k in GROUPS)
                 and view["currencies"]["EUR"]["net"] == settled
@@ -202,8 +210,8 @@ def upgrade(current, legacy_dir, version, work, new_report):
         require(view["rejection_categories"].get("unknown", 0) == unknown
                 and view["counts"]["unresolved"] == view["variant_count"] == 0,
                 "Classement des anciens dossiers modifié")
-        require(all(row.get("method_evidence") is None for group in GROUPS for row in view[group]),
-                "Effectifs historiques inventés sur un ancien dossier")
+        require(all(row.get("method_evidence") == evidence.get(row["id"]) for group in GROUPS for row in view[group]),
+                "Effectifs historiques perdus ou inventés sur un ancien dossier")
         for row in view["rejected"]:
             context = row["decision_context"]
             if unknown:
@@ -246,7 +254,8 @@ def upgrade(current, legacy_dir, version, work, new_report):
             "Sauvegarde ou retour arrière différent")
     return dict(cases=n, events=before["events"], counts={k: len(read[k]) for k in GROUPS},
                 lost=0, duplicates=0, net_preserved=True, invalid_confirmations_blocked=4,
-                legacy_unknown_refusals=unknown, separate_new_decisions=1, restored=True)
+                legacy_unknown_refusals=unknown, evidence_preserved=len(evidence),
+                separate_new_decisions=1, restored=True)
 
 
 def check_extensions(current, single, work):
@@ -388,7 +397,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.3 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.4 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

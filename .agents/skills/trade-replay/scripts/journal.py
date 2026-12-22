@@ -281,7 +281,9 @@ def frozen_basis(basis):
     out = select(basis, "status date base quote price_unit conversion_bps")
     terms = ("source checked review_as_of effective_from effective_until consulted_on next_review "
              "version scope excluded issues")
-    out["fees"] = select(basis["fees"], terms + " family snapshot_version consultation_basis")
+    from basis import REVIEW_FIELDS
+    out["fees"] = select(basis["fees"], terms + " family snapshot_version consultation_basis "
+                         + " ".join(REVIEW_FIELDS))
     out["tax"] = select(basis["tax"], terms + " jurisdiction per_leg_bps cap_per_leg_base "
                         "buy_levy_bps sell_levy_bps personal_tax_modelled")
     for k in ("fx_entry", "fx_exit"):

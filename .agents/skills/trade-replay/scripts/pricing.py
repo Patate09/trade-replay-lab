@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+from datetime import date
 from functools import lru_cache
 from pathlib import Path
 
-from basis import terms, validate_dates
+from basis import review_dates, terms, validate_dates
 from common import Problem, code, iso, new_file, save, strictly_json
 from spot_cash import cash_flows, installed_number
 
@@ -40,6 +41,17 @@ def catalogue():
     return data
 
 
+def schedule_for(family, day, *, today=None):
+    """Default policy for one source family, including families shared by two asset classes."""
+    book = catalogue()
+    source = book["sources"][family]
+    today = iso(today) if today is not None else date.today().isoformat()
+    dates = review_dates(source, day or today, has_spot=any(x["source"] == family for x in book["spot"]))
+    return {**terms(source, day, today=today, deadlines=dates), "family": family,
+            "note": source["note"], "snapshot_version": source["snapshot_version"],
+            "consultation_basis": source["consultation_basis"]}
+
+
 def search(kind, keyword="", quote=None):
     book = catalogue()
     fields = ("equity", "spot") if kind == "all" else (kind,)
@@ -60,7 +72,7 @@ def search(kind, keyword="", quote=None):
         "checked": book["checked"],
         "notice": CAUTION,
         "count": len(selected),
-        "sources": {k: {**book["sources"][k], **terms(book["sources"][k], None)}
+        "sources": {k: {**book["sources"][k], **schedule_for(k, None)}
                     for k in sorted({r["source"] for r in selected})},
         "schedules": selected,
     }
@@ -210,7 +222,7 @@ def spot(
         "asset": "spot",
         "state": "REVIEW",
         "date": iso(day) if day is not None else None,
-        "schedule": terms(source or {}, day),
+        "schedule": schedule_for(row["source"], day) if source else terms({}, day),
         "basis_status": "conditional",
         "quote": quote,
         "tier": row["tier"],

@@ -9,6 +9,7 @@ import sys
 import tempfile
 from dataclasses import replace
 from decimal import Decimal as D, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
+from itertools import product
 from pathlib import Path
 from statistics import median
 from time import perf_counter
@@ -17,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/".agents/skills/trade-replay/scripts"))
 
 from engine import outcome, verify_report
-from pilot import benchmark, cases
+from pilot import aggregate, benchmark, cases, expected
 from sample import example_window, sample_plan
 from study import demo
 
@@ -47,7 +48,7 @@ def reference(sessions):
             continue
         target = (entry + (entry-stop)*D("1.5")).quantize(TICK, rounding=ROUND_CEILING)
         sale, why = data[-1][3], "time"
-        for o, hi, lo, _ in data[i+1:]:
+        for j, (o, hi, lo, _) in enumerate(data[i+1:], i+1):
             if o <= stop:
                 sale, why = o, "stop"
             elif o >= target:
@@ -63,7 +64,7 @@ def reference(sessions):
         debit = max(close, entry)*5*SHOCK/FX
         loss = debit - gap*5*D(".9975")/(FX*SHOCK)
         result[d] = dict(entry=entry, stop=stop, target=target, exit=sale, outcome=why, held=debit,
-                         loss=loss, net=(sale-entry)*5/FX)
+                         loss=loss, net=(sale-entry)*5/FX, first=i+1, last=j)
     return result
 
 
@@ -120,6 +121,59 @@ def controls(w, p, expected):
     return result
 
 
+def volume_controls(w, p, expected):
+    """Apply 25 volume pairs to the bars identified independently by reference()."""
+    profiles = {d: declaration(d, r, "above") for d, r in expected.items()}
+    funding = None
+    tested = supported = shared = 0
+    for a, b in product((None, 0, 4.99, 5, 10), repeat=2):
+        prior, keep = [], {}
+        for day, candles in w.prior:
+            bars = list(candles)
+            if day in expected:
+                r = expected[day]
+                i, j = r["first"], r["last"]
+                bars[i] = bars[i]._replace(v=a)
+                if i != j:
+                    bars[j] = bars[j]._replace(v=b)
+                else:
+                    shared += 1
+                keep[day] = (a or 0) >= 10 if i == j else min(a or 0, b or 0) >= 5
+            prior.append((day, bars))
+        report = outcome(replace(w, prior=prior), p, paths=100, validation=0, history_profiles=profiles)
+        history = verify_report(report)["history"]
+        if funding is None:
+            funding = history["fundable"]
+        require(funding == history["fundable"] and funding["n"] == len(expected), "Sélection rétrospective")
+        x = history["fundable_execution"]
+        require({r["date"]: r["assumed"] for r in x["cases"]} == keep, "Lecture des volumes")
+        values = [expected[d]["net"] for d, ok in keep.items() if ok]
+        missed = sum(not ok and expected[d]["outcome"] == "target" for d, ok in keep.items())
+        require(x["assumed"] == len(values) and x["missed_target"] == missed, "Contacts sans volume")
+        require(x["positive_net"] == sum(v > 0 for v in values), "Signe du net filtré")
+        if values:
+            require(abs(D(str(x["mean_net"])) - sum(values)/len(values)) < D("1e-10"), "Moyenne filtrée")
+        else:
+            require(x["mean_net"] is x["win_rate"] is None, "Moyenne inventée")
+        tested += len(keep)
+        supported += len(values)
+    return dict(checked=tested, shared=shared, supported=supported, uncertain=tested-supported)
+
+
+def exercise_control():
+    """Equal within-case times with very different case frequencies."""
+    rows = []
+    for mode, extra in (("without", "F"), ("with", "A")):
+        for key in "ABCDEF"+extra*6:
+            answer = expected(key)
+            rows.append(dict(mode=mode, case=key, elapsed_ms=(ord(key)-64)*1000,
+                             **{k: answer[k] for k in ("verdict", "cause", "net")}))
+    score = aggregate(rows)
+    require(not score["equal_counts"] and score["median_difference_ms"] == 0
+            and all(m["balanced_median_ms"] == 3500 for m in score["modes"].values()), "Effet de composition")
+    return dict(rows=len(rows), balanced_ms=3500, difference_ms=score["median_difference_ms"])
+
+
 def process_bench(rounds):
     """Measure separate interpreter, file input and JSON output, plus writing an HTML card."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -159,7 +213,9 @@ def main():
             and all(x["training_through"] == "2025-01-03" for x in study["observations"]), "Étude réservée")
     result = benchmark(n)
     require(result["technical_passed"], "Comparer les écarts du pilote")
-    print(json.dumps({"history": controls(w, p, reference(w.prior)), "study": a["status"],
+    truth = reference(w.prior)
+    print(json.dumps({"history": controls(w, p, truth), "study": a["status"],
+                      "volumes": volume_controls(w, p, truth), "case_balance": exercise_control(),
                       "pilot": result["technical"], "cli": process_bench(n), "human_observations": 0},
                      indent=2, ensure_ascii=False))
 

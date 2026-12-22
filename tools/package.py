@@ -13,7 +13,8 @@ SKILL = Path(".agents/skills/trade-replay")
 TOP = """.gitignore CONTRIBUTING.md LICENSE README.fr.md README.md SECURITY.md
 docs/install.md docs/validation.md pyproject.toml replay.py tests/base.py tests/portable.test.mjs
 tests/dialogues.json tests/test_flows.py tests/test_p0.py tests/test_p1.py tests/test_p2.py tests/test_p3.py tests/test_p4.py tests/test_p5.py tests/test_pricing.py tests/test_protections.py tests/test_replay.py tests/test_sources.py
-tests/test_lot1.py tests/test_lot2.py tests/test_lot3.py tests/test_lot4.py tools/check_p0.py tools/check_p1.py tools/check_p2.py tools/check_p3.py tools/check_p4.py tools/check_p5.py tools/evaluate.py
+tests/test_lot1.py tests/test_lot2.py tests/test_lot3.py tests/test_lot4.py tests/test_lot5.py
+tools/check_p0.py tools/check_p1.py tools/check_p2.py tools/check_p3.py tools/check_p4.py tools/check_p5.py tools/evaluate.py
 tools/load_test.py tools/package.py tools/release_check.py .github/ISSUE_TEMPLATE/fee-schedule.md
 .github/ISSUE_TEMPLATE/unexpected-result.md""".split()
 FILES = """LICENSE SKILL.md agents/openai.yaml assets/example.json assets/fee-book.json assets/price-check.json

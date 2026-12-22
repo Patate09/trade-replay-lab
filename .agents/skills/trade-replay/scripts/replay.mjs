@@ -28,7 +28,18 @@ function minute(s) {
   if (typeof s !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(s)) fail("Heure locale invalide.")
   return Number(s.slice(0, 2)) * 60 + Number(s.slice(3))
 }
-const money = x => Math.round(x * 1e6) / 1e6
+const NET_EPSILON = 1e-10
+const money = x => {
+  const rounded = Math.round(x * 1e6) / 1e6
+  return rounded === 0 ? 0 : rounded
+}
+const emptySigns = () => ({positive_net:0,negative_net:0,zero_net:0})
+const signTolerance = debit => NET_EPSILON + 8 * Number.EPSILON * Math.abs(debit)
+function countSign(stats, value, tolerance) {
+  if (value > tolerance) stats.positive_net++
+  else if (value < -tolerance) stats.negative_net++
+  else stats.zero_net++
+}
 const grid = x => Math.round(x * 1e8) / 1e8
 const nearest = (x, tick) => grid(Math.floor(x / tick + .50000001) * tick)
 function checkFees(c, quote) {
@@ -213,10 +224,10 @@ function breakEven(c,e,q,tick,buy,limit) {
       let hi=Math.floor((through+1e-9)/(q*tick*(limit ? 1 : 1-executionDrag(c))))
       if (hi<lo) continue
       if (!Number.isSafeInteger(hi)) fail("Trop de pas de cotation.")
-      if (amount(c,grid(hi*tick),q,-1,limit)>=buy-1e-10) {
+      if (amount(c,grid(hi*tick),q,-1,limit)>=buy-NET_EPSILON) {
         while(lo<hi){
           const mid=Math.floor((lo+hi)/2)
-          if(amount(c,grid(mid*tick),q,-1,limit)>=buy-1e-10) hi=mid
+          if(amount(c,grid(mid*tick),q,-1,limit)>=buy-NET_EPSILON) hi=mid
           else lo=mid+1
         }
         return grid(lo*tick)
@@ -237,8 +248,8 @@ function breakEven(c,e,q,tick,buy,limit) {
 }
 
 function winRate(gain, loss) {
-  if (gain < -1e-10) return null
-  if (loss <= 1e-10) return 0
+  if (gain < -NET_EPSILON) return null
+  if (loss <= NET_EPSILON) return 0
   return Math.round(1e9 * loss / (loss + Math.max(0,gain))) / 1e9
 }
 
@@ -383,7 +394,7 @@ function budgetCheck(c, [e,s,t], q, gain, limits, tickGap, tick) {
     if (row.daily_stop_overshoot) row.blocks.push('daily_budget')
     if (row.gap_overshoot) row.blocks.push('gap_budget')
     if (row.daily_gap_overshoot) row.blocks.push('daily_gap_budget')
-    if (base && gain<=1e-10) row.blocks.push('costs_exceed_target')
+    if (base && gain<=NET_EPSILON) row.blocks.push('costs_exceed_target')
     return row
   }
   const base=evaluate(c,c,true), slip={...c,slippage_bps:c.slippage_bps+25}
@@ -453,9 +464,11 @@ function pathStats(pool, x, prices, k, end, paths, seed, intact, c, q) {
   const size = intact ? n : paths
   const counts = [0,0,0]
   const buy = amount(c,e,q,1)
+  const tolerance = signTolerance(buy)
   const pl = new Float64Array(size)
   let state = seed % 2147483646 + 1
-  let wins = 0, pos = 0, gaps = 0, sum = 0, gross = 0
+  const signs = emptySigns()
+  let pos = 0, gaps = 0, sum = 0, gross = 0
   for (let a = 0; a < size; ++a) {
     let p = e, out = 2, anchor = e, scale = 1
     outer: for (let z = k + 1; z <= end; z += x.block) {
@@ -480,17 +493,17 @@ function pathStats(pool, x, prices, k, end, paths, seed, intact, c, q) {
     if (t===Infinity && c.brackets?.length && p*q*(1-executionDrag(c))>c.brackets.at(-1)[0]+1e-9)
       return null
     const profit = amount(c,p,q,-1,out===0) - buy
-    if (profit > 1e-10) wins++
+    countSign(signs, profit, tolerance)
     if (out === 1 && p < s) gaps++
     const diff = grossProfit(c,e,p,q)
-    if (diff > 1e-10) pos++
+    if (diff > NET_EPSILON) pos++
     gross += diff
     sum += profit
     counts[out]++
     pl[a] = profit
   }
   pl.sort()
-  return {n:size, positive_net:wins, positive_gross:pos, mean_net:money(sum/size), mean_gross:money(gross/size),
+  return {n:size, ...signs, positive_gross:pos, mean_net:money(sum/size), mean_gross:money(gross/size),
     p05:money(pl[Math.ceil(.05*size)-1]), p50:money(pl[Math.ceil(.50*size)-1]),
     p95:money(pl[Math.ceil(.95*size)-1]), gaps, counts:{target:counts[0], stop:counts[1], time:counts[2]}}
 }
@@ -508,8 +521,9 @@ function executionSample(x,[e,s,t],k,end,c,q,cap) {
   const eligible=entry==='sufficient'
   const edges=contactEdges(s,t,x.tick), stopEdges=contactEdges(s,Infinity,x.tick)
   const debit=amount(c,e,q,1), sessions=x.prior.length
+  const tolerance=signTolerance(debit)
   const stats=basis=>({basis,sessions,assumed:0,counts:{target:0,stop:0,time:0},unconfirmed:sessions,
-                       unpriced:0,positive_net:0,mean_net:null})
+                       unpriced:0,...emptySigns(),mean_net:null})
   const volume=stats('volume_only'), supported=stats('paper_supported')
   const labels=['target','stop','time']
   let missed=0, volumeSum=0, paperSum=0
@@ -517,7 +531,7 @@ function executionSample(x,[e,s,t],k,end,c,q,cap) {
     row.assumed++
     row.unconfirmed--
     row.counts[labels[mode]]++
-    if (pnl>1e-10) row.positive_net++
+    countSign(row, pnl, tolerance)
   }
   for (let d=0;eligible && d<x.prior.length;d++){
     const b=x.prior[d][1], volumes=x.prior_volume[d], scale=e/b[4*k+3]
@@ -553,7 +567,8 @@ function executionSample(x,[e,s,t],k,end,c,q,cap) {
 }
 
 function history(x, end, c, q, r) {
-  let n = 0, good = 0, sum = 0
+  const signs = emptySigns()
+  let n = 0, sum = 0
   const counts = [0,0,0]
   for (const [,b] of x.prior) {
     const sig = breakout(b, x.opening_bars, end)
@@ -571,13 +586,14 @@ function history(x, end, c, q, r) {
         break
       }
     }
-    const pnl = money(amount(c,price,q,-1,out===0)-amount(c,e,q,1))
-    sum += pnl
-    if (pnl > 0) good++
+    const debit = amount(c,e,q,1), tolerance = signTolerance(debit)
+    const pnl = amount(c,price,q,-1,out===0)-debit
+    countSign(signs, pnl, tolerance)
+    if (Math.abs(pnl) > tolerance) sum += pnl
     counts[out]++
     n++
   }
-  return {n, positive_net:good, mean_net:n ? money(sum/n) : null,
+  return {n, ...signs, mean_net:n ? money(sum/n) : null,
     counts:{target:counts[0],stop:counts[1],time:counts[2]}}
 }
 
@@ -606,7 +622,7 @@ export function replay(tape, settings = {}) {
   const execution=executionSample(x,plan,k,end,c,q,settings.limits?.max_fill_quantity)
   const sim=pathStats(x.prior,x,plan,k,end,paths,seed,false,c,q)
   const local=new Set(sizing.blocks ?? [])
-  if (amount(c,plan[2],q,-1,true)-amount(c,plan[0],q,1)<=1e-10) local.add('costs_exceed_target')
+  if (amount(c,plan[2],q,-1,true)-amount(c,plan[0],q,1)<=NET_EPSILON) local.add('costs_exceed_target')
   if (['zero','insufficient'].includes(execution.entry_volume_state)) local.add('entry_volume')
   if (sim.mean_net<=0) local.add('negative_net')
   // Quantities, budgets and source evidence are private. Equality to the source

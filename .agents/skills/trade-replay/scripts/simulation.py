@@ -7,7 +7,7 @@ from collections import Counter
 from statistics import fmean
 
 from common import Problem, clock
-from economics import down, nearest, up, validate_levels
+from economics import NET_EPSILON, down, nearest, up, validate_levels
 from market import volume_state
 
 LABELS = ("target", "stop", "time")
@@ -60,13 +60,18 @@ def resolve(open_, high, low, stop, target, edges=None):
     return None
 
 
-def walk(bars, s, t, tick=math.inf):
+def walk_with_index(bars, s, t, tick=math.inf):
+    """Keep the original contact and its bar, irrespective of later volume."""
     edges = contact_edges(s, t, tick)
-    for b in bars:
+    for offset, b in enumerate(bars):
         hit = resolve(b.o, b.h, b.low, s, t, edges)
         if hit:
-            return hit
-    return 2, bars[-1].c
+            return hit[0], hit[1], offset
+    return 2, bars[-1].c, len(bars) - 1
+
+
+def walk(bars, s, t, tick=math.inf):
+    return walk_with_index(bars, s, t, tick)[:2]
 
 
 def make_blocks(past, k, last, block):
@@ -137,6 +142,11 @@ def quantile(ordered, fraction):
     return ordered[min(len(ordered) - 1, max(0, math.ceil(len(ordered) * fraction) - 1))]
 
 
+def displayed_mean(values):
+    """Match the portable six-decimal presentation, including signed zero."""
+    return round(fmean(values), 6) or 0.0
+
+
 def execution_sample(w, levels, last, costs, q, capacity):
     """Conditional execution on intact days only. Never transfer volume between shuffled blocks."""
     e, s, t = levels
@@ -147,6 +157,7 @@ def execution_sample(w, levels, last, costs, q, capacity):
     edges = contact_edges(s, t, w.market.tick)
     stop_edges = contact_edges(s, math.inf, w.market.tick)
     volumes, supported = [], []
+    debit = costs.amount(e, q, True)
     missed = unpriced = unsupported_price = 0
     for _, bars in w.prior:
         if not eligible:
@@ -185,8 +196,8 @@ def execution_sample(w, levels, last, costs, q, capacity):
             "basis": basis, "sessions": len(w.prior), "assumed": len(points),
             "counts": {label: counts[label] for label in LABELS},
             "unconfirmed": len(w.prior) - len(points), "unpriced": unknown_price,
-            "positive_net": sum(x > 1e-10 for _, x in points),
-            "mean_net": round(fmean(x for _, x in points), 6) if points else None,
+            **sign_counts([x for _, x in points], debit),
+            "mean_net": displayed_mean(x for _, x in points) if points else None,
         }
 
     return {
@@ -221,10 +232,10 @@ def summarize(exits, levels, costs, q):
         "n": n,
         "counts": dict(zip(LABELS, counts)),
         "gaps": gaps,
-        "positive_gross": sum(x > 1e-10 for x in gross),
-        "positive_net": sum(x > 1e-10 for x in pnls),
-        "mean_gross": round(fmean(gross), 6),
-        "mean_net": round(fmean(pnls), 6),
+        "positive_gross": sum(x > NET_EPSILON for x in gross),
+        **sign_counts(pnls, debit),
+        "mean_gross": displayed_mean(gross),
+        "mean_net": displayed_mean(pnls),
         "p05": round(quantile(ordered, 0.05), 6),
         "p50": round(quantile(ordered, 0.5), 6),
         "p95": round(quantile(ordered, 0.95), 6),
@@ -270,20 +281,31 @@ def wilson(good, total):
     ]
 
 
-def observed_value(value):
-    """Keep the same positivity threshold as summarize, including sub-micro amounts."""
-    if abs(value) <= 1e-10:
-        return 0.0
-    return round(value, 6) if abs(value) >= 1e-6 else value
+def sign_tolerance(debit):
+    """Allow for subtraction noise at the scale of the debit, as in the cash controls."""
+    return NET_EPSILON + 8 * math.ulp(1.0) * abs(debit)
+
+
+def observed_value(value, debit=0):
+    """Suppress numerical ties only. Never round a trade before counting or averaging it."""
+    return 0.0 if abs(value) <= sign_tolerance(debit) else value
+
+
+def sign_counts(values, debit=0):
+    tolerance = sign_tolerance(debit)
+    positive = sum(x > tolerance for x in values)
+    negative = sum(x < -tolerance for x in values)
+    return {"positive_net": positive, "negative_net": negative, "zero_net": len(values) - positive - negative}
 
 
 def history_totals(trades):
     count = len(trades)
-    good = sum(x["net"] > 0 for x in trades)
+    values = [x["net"] for x in trades]
+    signs = sign_counts(values)
     return {
-        "n": count, "positive_net": good, "positive_interval": wilson(good, count),
-        "mean_net": round(fmean(x["net"] for x in trades), 6) if count else None,
-        "mean_gross": round(fmean(x["gross"] for x in trades), 6) if count else None,
+        "n": count, **signs, "positive_interval": wilson(signs["positive_net"], count),
+        "mean_net": displayed_mean(values) if count else None,
+        "mean_gross": displayed_mean(x["gross"] for x in trades) if count else None,
         "counts": {name: sum(x["outcome"] == name for x in trades) for name in LABELS},
     }
 
@@ -300,6 +322,7 @@ def historical(past, market, last, n, reward, costs, q, seed, block, validation=
     if training_count is not None and not 0 < training_count < len(past):
         raise Problem("Périodes de mise au point et de validation distinctes requises")
     signals, trades, scored, omissions = [], [], [], []
+    exit_indices = {}
     skips = Counter()
     feasible = wins = train_n = train_good = 0
     for j, (date, bars) in enumerate(past):
@@ -321,14 +344,16 @@ def historical(past, market, last, n, reward, costs, q, seed, block, validation=
             omit("invalid_gap")
             continue
         e, s, t = prices
-        which, price = walk(bars[i + 1 : last + 1], s, t, market.tick)
+        which, price, offset = walk_with_index(bars[i + 1 : last + 1], s, t, market.tick)
+        exit_indices[date] = i + 1 + offset
         # Record the price-only opportunity before either tariff can exclude it.
         signal = dict(date=date, at=clock(market.ends[i]), entry=e, stop=s, target=t,
                       exit=price, outcome=LABELS[which])
         signals.append(signal)
         try:
-            pnl = costs.profit(e, price, q, LABELS[which])
-            target_positive = costs.profit(e, t, q, "target") > 1e-10
+            debit = costs.amount(e, q, True)
+            pnl = observed_value(costs.amount(price, q, False, which == 0) - debit, debit)
+            target_positive = costs.amount(t, q, False, True) - debit > sign_tolerance(debit)
         except Problem:
             omit("unpriced")
             continue
@@ -346,7 +371,8 @@ def historical(past, market, last, n, reward, costs, q, seed, block, validation=
                 try:
                     exits = simulate(make_blocks(training, i, last, block), at_close, validation, seed + j, market.tick)
                     forecast = summarize(exits, at_close, costs, q)["positive_net"] / validation
-                    possible_now = costs.profit(at_close[0], at_close[2], q, "target") > 1e-10
+                    entry_cost = costs.amount(at_close[0], q, True)
+                    possible_now = costs.amount(at_close[2], q, False, True) - entry_cost > sign_tolerance(entry_cost)
                     intact = summarize(tails(training, at_close, i, last, market.tick), at_close, costs, q)
                 except Problem:
                     omit("forecast_unavailable")
@@ -357,20 +383,20 @@ def historical(past, market, last, n, reward, costs, q, seed, block, validation=
                         "baseline": round((train_good + 1) / (train_n + 2), 6),
                         "cost_rule": round((wins + 1) / (feasible + 2), 6) if possible_now else 0.0,
                         "intact": round(intact["positive_net"] / cutoff, 6),
-                        "possible_at_close": possible_now, "observed": int(pnl > 1e-10),
-                        "observed_net": observed_value(pnl),
+                        "possible_at_close": possible_now, "observed": int(pnl > NET_EPSILON),
+                        "observed_net": pnl,
                     })
         if training_count is None or j < training_count:
             train_n += 1
-            train_good += int(pnl > 1e-10)
+            train_good += int(pnl > NET_EPSILON)
             if target_positive:
                 feasible += 1
-                wins += int(pnl > 1e-10)
-        trades.append({**signal, "gross": round(gross, 6), "net": observed_value(pnl)})
+                wins += int(pnl > NET_EPSILON)
+        trades.append({**signal, "gross": gross, "net": pnl})
     test = {"n": len(scored), "paths_per_case": validation, "observations": scored,
             "assessment": assess(scored)}
     if scored:
-        test["mean_net"] = round(fmean(r["observed_net"] for r in scored), 6)
+        test["mean_net"] = displayed_mean(r["observed_net"] for r in scored)
         for key in ("predicted", "baseline", "cost_rule", "intact"):
             test["brier_" + key] = round(fmean((r[key] - r["observed"]) ** 2 for r in scored), 7)
     result = {
@@ -384,5 +410,5 @@ def historical(past, market, last, n, reward, costs, q, seed, block, validation=
     }
     if profile is not None:
         from financing import enrich
-        enrich(result, past, profile, price_origin or "unknown", history_profiles)
+        enrich(result, past, profile, price_origin or "unknown", history_profiles, exit_indices=exit_indices)
     return result

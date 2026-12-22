@@ -6,18 +6,19 @@ from dataclasses import asdict, dataclass, replace
 from datetime import date, timedelta
 from math import isfinite
 
-from basis import assess_basis, declarations, public_source, terms
+from basis import REVIEW_FIELDS, assess_basis, declarations, public_source
 from common import RELEASE, Problem, code, clock, digest, integer, iso, minutes, number, verify_keys
 from economics import Costs, Limits, validate_levels
 from evidence import events
 from funding import funding, verify_funding
 from history_check import check_history, method_evidence, replay_origins
 from market import SESSION_MESSAGES, Market, csv_window, yahoo_window
-from pricing import find
+from pricing import find, schedule_for
 from sessions import window_coverage
-from simulation import execution_sample, fan, historical, make_blocks, opening_signal, orb_levels, simulate, summarize, tails
+from simulation import (execution_sample, fan, historical, make_blocks, opening_signal, orb_levels,
+                        sign_tolerance, simulate, summarize, tails)
 
-SCHEMA = "trade-replay/10"
+SCHEMA = "trade-replay/11"
 REASONS = {
     **SESSION_MESSAGES,
     "capital": "Le débit dépasse le capital fictif confirmé",
@@ -254,12 +255,10 @@ class Profile:
             cautions.append("calendar_unknown")
         schedule = None
         if costs.tariff != "CUSTOM":
-            row, source = find("equity", costs.tariff)
+            row, _ = find("equity", costs.tariff)
             if row["quote"] != costs.quote:
                 raise Problem("Devise du barème différente de celle du titre")
-            schedule = {**terms(source, day), "note": source["note"], "family": row["source"],
-                        "snapshot_version": source["snapshot_version"],
-                        "consultation_basis": source["consultation_basis"]}
+            schedule = schedule_for(row["source"], day)
             cautions.append("preset")
             if schedule["checked"] != day:
                 cautions.append("schedule_date")
@@ -528,36 +527,50 @@ def outcome(
     return out
 
 
-def verify_execution(fills, sessions, wallet):
+NET_COUNTS = ("positive_net", "negative_net", "zero_net")
+
+
+def verify_signs(row, total, debit):
+    """Only assert the mean's direction beyond sign tolerance and half a display unit."""
+    mean = row["mean_net"]
+    margin = sign_tolerance(debit) + .5e-6
+    if (type(total) is not int or total < 0
+            or any(type(row[k]) is not int or not 0 <= row[k] <= total for k in NET_COUNTS)
+            or sum(row[k] for k in NET_COUNTS) != total or (mean is None) != (total == 0)
+            or mean is not None and (type(mean) not in (int, float) or not isfinite(mean)
+                                     or mean > margin and not row["positive_net"]
+                                     or mean < -margin and not row["negative_net"])):
+        raise Problem("Répartition des signes du résultat net incohérente")
+
+
+def verify_execution(fills, sessions, wallet, debit):
     """Do not promote price or volume assumptions to paper observations on reload."""
     cap, q = wallet["max_fill_quantity"], wallet["quantity"]
     expected = "unknown" if cap is None else "insufficient" if q > cap else "sufficient"
     volume, missed = fills["volume_only"], fills["missed_target"]
     if (fills["capacity"] != expected or type(missed) is not int or not 0 <= missed <= sessions):
         raise Problem("Capacité ou contacts manqués incohérents")
-    fields = ("sessions", "assumed", "unconfirmed", "unpriced", "positive_net")
+    fields = ("sessions", "assumed", "unconfirmed", "unpriced")
     for row, name in ((fills, "paper_supported"), (volume, "volume_only")):
         counts = row["counts"]
+        verify_signs(row, row["assumed"], debit)
         if (row["basis"] != name or row["sessions"] != sessions
                 or any(type(row[k]) is not int or not 0 <= row[k] <= sessions for k in fields)
                 or set(counts) != {"target", "stop", "time"}
                 or any(type(n) is not int or n < 0 for n in counts.values())
                 or sum(counts.values()) != row["assumed"]
                 or row["assumed"] + row["unconfirmed"] != sessions
-                or row["unpriced"] > row["unconfirmed"] or row["positive_net"] > row["assumed"]
-                or (row["assumed"] == 0) != (row["mean_net"] is None)
-                or (row["mean_net"] is not None and (type(row["mean_net"]) not in (int, float)
-                                                     or not isfinite(row["mean_net"])))):
+                or row["unpriced"] > row["unconfirmed"]):
             raise Problem("Synthèse d’exécution incohérente")
     if (fills["entry_volume_state"] != "sufficient" and (volume["assumed"] or missed or volume["unpriced"])
             or expected != "sufficient" and (fills["assumed"] or fills["unpriced"])
             or fills["assumed"] + fills["unpriced"] + missed > sessions
             or any(fills["counts"][k] > n for k, n in volume["counts"].items())
-            or fills["positive_net"] > volume["positive_net"] or fills["unpriced"] > volume["unpriced"]
+            or any(fills[k] > volume[k] for k in (*NET_COUNTS, "unpriced"))
             or (expected == "sufficient" and volume["assumed"] - fills["assumed"]
                 + volume["unpriced"] - fills["unpriced"] > missed)
             or (fills["assumed"] == volume["assumed"]
-                and any(fills[k] != volume[k] for k in ("mean_net", "positive_net", "counts")))):
+                and any(fills[k] != volume[k] for k in ("mean_net", *NET_COUNTS, "counts")))):
         raise Problem("Exécution papier incompatible avec le volume ou la capacité")
 
 
@@ -598,7 +611,16 @@ def verify_report(doc):
         raise Problem("Horaire ou hypothèses d’exécution incohérents. Refaire le calcul.")
     costs = Costs.from_dict(doc["costs"], doc["costs"].get("quote"))
     try:
-        verify_execution(fills, data["sessions"], doc["funding"])
+        debit = costs.amount(doc["levels"]["entry"], doc["sizing"]["quantity"], True)
+        for key in ("sim", "intact", "intact_no_fill"):
+            row = doc[key]
+            if key == "intact_no_fill" and row is None:
+                continue
+            total = doc["model"]["paths"] if key == "sim" else data["sessions"]
+            if type(row["n"]) is not int or row["n"] != total or total <= 0:
+                raise Problem("Effectif des résultats nets incohérent")
+            verify_signs(row, total, debit)
+        verify_execution(fills, data["sessions"], doc["funding"], debit)
         verify_funding(doc, costs)
         verify_references(doc, costs)
         check_history(doc, costs)
@@ -642,8 +664,13 @@ def verify_references(doc, costs):
     sources = [public_source(coverage.get("calendar_source")), public_source(tax["source"])]
     if costs.tariff == "CUSTOM":
         sources.append(public_source(basis["fees"]["source"]))
-    elif basis["fees"]["source"] != find("equity", costs.tariff)[1]["url"]:
-        raise Problem("Source différente du barème local")
+        if plan["schedule"] is not None or any(k in basis["fees"] for k in REVIEW_FIELDS):
+            raise Problem("Échéance du catalogue attribuée à un tarif libre")
+    else:
+        row, _ = find("equity", costs.tariff)
+        original = schedule_for(row["source"], date_, today=iso(basis["fees"]["review_as_of"]))
+        if any(digest(saved) != digest(original) for saved in (basis["fees"], plan["schedule"])):
+            raise Problem("Source ou dates de revue différentes du barème local")
     for leg in ("fx_entry", "fx_exit"):
         source = basis[leg].get("source")
         if source != "IDENTITY" or costs.quote != costs.base:
