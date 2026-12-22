@@ -7,13 +7,13 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
-from pathlib import Path
 from xml.etree import ElementTree
 from zoneinfo import ZoneInfo
 
-from common import Problem, code, csv_out, save, write_file
+from basis import public_source
+from common import VERSION, Problem, code, csv_out, fresh_folder, new_file, save, write_file
 from reference import FIXTURE, URL
 
 RANKINGS = {
@@ -33,7 +33,7 @@ def read_url(url, cap):
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Trade Replay Lab, noncommercial research / 0.1",
+            "User-Agent": "Trade Replay Lab, noncommercial research / " + VERSION,
             "Accept-Encoding": "identity",
         },
     )
@@ -54,6 +54,7 @@ def read_url(url, cap):
 
 
 def get_reference(path):
+    new_file(path)
     body = read_url(URL, 200_000)
     if hashlib.sha256(body).hexdigest() != FIXTURE:
         raise Problem("Empreinte de référence incorrecte")
@@ -61,7 +62,7 @@ def get_reference(path):
 
 
 def get_snapshots(folder):
-    folder = Path(folder)
+    folder = fresh_folder(folder)
     infos = []
     for name, url in RANKINGS.items():
         data = read_url(url, 20_000_000)
@@ -81,6 +82,7 @@ def get_snapshots(folder):
 
 
 def get_chart(symbol, path):
+    new_file(path)
     key = code(symbol)
     url = (
         "https://query1.finance.yahoo.com/v8/finance/chart/"
@@ -107,12 +109,18 @@ def get_chart(symbol, path):
 
 
 def get_news(symbol, zone, path):
+    new_file(path)
     key = code(symbol)
     tz = ZoneInfo(zone)
     url = "https://feeds.finance.yahoo.com/rss/2.0/headline?" + urllib.parse.urlencode(
         {"s": key, "region": "US", "lang": "en-US"}
     )
     data = read_url(url, 2_000_000)
+    received = datetime.now(timezone.utc)
+    rounded = received.replace(second=0, microsecond=0)
+    if rounded < received:
+        rounded += timedelta(minutes=1)
+    collected = rounded.astimezone(tz).isoformat(timespec="minutes")
     if b"\x00" in data or b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
         raise Problem("XML non pris en charge")
     parsed = []
@@ -121,17 +129,18 @@ def get_news(symbol, zone, path):
             text, source, pub = (i.findtext(k) or "" for k in ("title", "link", "pubDate"))
             if not (text and source.startswith("https://") and pub):
                 continue
+            public_source(source)
             d = parsedate_to_datetime(pub)
             if d.tzinfo is None:
                 continue
             # Conservatively round publication UP to the next minute, avoiding look-ahead.
-            from datetime import timedelta
-
             t = (d.astimezone(timezone.utc) + timedelta(seconds=59)).astimezone(tz)
             parsed.append(
                 {
                     "symbol": key,
-                    "published": t.strftime("%Y-%m-%d %H:%M"),
+                    "published": t.isoformat(timespec="minutes"),
+                    "collected_at": collected,
+                    "timezone": zone,
                     "source": source,
                     "kind": "news",
                     "title": " ".join(text.split())[:320],
@@ -141,7 +150,7 @@ def get_news(symbol, zone, path):
         raise Problem("Flux d’actualité invalide") from err
     if not parsed:
         raise Problem("Aucun titre exploitable dans ce flux")
-    csv_out(path, ["symbol", "published", "kind", "title", "source"], parsed)
+    csv_out(path, ["symbol", "published", "collected_at", "timezone", "kind", "title", "source"], parsed)
     return {
         "items": len(parsed),
         "timezone": zone,

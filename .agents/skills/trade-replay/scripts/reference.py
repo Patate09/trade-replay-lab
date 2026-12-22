@@ -3,9 +3,10 @@ See references/ORIGIN.md. For comparison only. Never used as the current trading
 """
 
 import random
+from pathlib import Path
 from statistics import fmean
 
-from common import Problem, file_digest
+from common import Problem, file_digest, strictly_json
 from market import Market, yahoo_window
 from simulation import opening_signal
 
@@ -18,11 +19,16 @@ URL = (
 )
 
 
+def reference_plan():
+    return strictly_json(Path(__file__).resolve().parents[1] / "assets" / "price-check.json")
+
+
 def source_window(path):
     if file_digest(path) != FIXTURE:
         raise Problem("Empreinte du fichier de référence différente")
-    m = Market("USD", "America/New_York", ((570, 960),), 0.01)
-    return yahoo_window(path, "TSLA", m, "2026-10-19", "10:15")
+    plan = reference_plan()
+    m = Market.from_dict(plan["profile"]["market"])
+    return yahoo_window(path, plan["symbol"], m, plan["date"], plan["at"])
 
 
 def reference(window, last=77):

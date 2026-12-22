@@ -10,17 +10,20 @@ import json
 import math
 import os
 import re
-import tempfile
 from datetime import date
 from pathlib import Path
 
 
-VERSION = "0.1.0"
+VERSION = "0.7.7"
 RELEASE = "trade-replay/" + VERSION
 
 
 class Problem(ValueError):
     """Invalid or insufficient input. Never silently fill holes."""
+
+
+class PrivateDestination(Problem):
+    """The requested destination cannot be used for a private calculation."""
 
 
 def code(value):
@@ -68,7 +71,7 @@ def clock(m):
     return f"{m // 60:02d}:{m % 60:02d}"
 
 
-def strictly_json(p, max_bytes=8_000_000):
+def strictly_json(p, max_bytes=8_000_000, *, parse_float=None):
     def pairs(items):
         data = dict(items)
         if len(data) != len(items):
@@ -81,7 +84,8 @@ def strictly_json(p, max_bytes=8_000_000):
     p = Path(p)
     if p.stat().st_size > max_bytes:
         raise Problem("Fichier JSON trop volumineux")
-    return json.loads(p.read_text(encoding="utf-8-sig"), object_pairs_hook=pairs, parse_constant=reject)
+    return json.loads(p.read_text(encoding="utf-8-sig"), object_pairs_hook=pairs, parse_constant=reject,
+                      parse_float=parse_float)
 
 
 def packed(obj):
@@ -100,19 +104,61 @@ def file_digest(path):
     return h.hexdigest()
 
 
-def write_file(path, data):
-    """Replace only the explicitly selected destination. Interrupted writes leave it intact."""
+SYNC_PREFIXES = ("onedrive", "dropbox", "iclouddrive", "googledrive",
+                 "mobiledocuments", "cloudstorage", "com~apple~clouddocs")
+
+
+def private_destination(path):
+    """Reject recognizable shares and sync roots before writing. Unknown sync tools are undetectable."""
+    message = ("Destination privée refusée. Choisir un dossier local non synchronisé "
+               "ou renoncer à l’export.")
+
+    def check(value):
+        if str(value).replace("\\", "/").startswith("//"):
+            raise PrivateDestination(message)
+        for part in Path(value).parts:
+            if re.sub(r"[\s_-]", "", part.casefold()).startswith(SYNC_PREFIXES):
+                raise PrivateDestination(message)
+
+    check(path)
     p = Path(path)
-    p.parent.mkdir(parents=True, exist_ok=True)
-    tmp = None
+    check(p.absolute())
+    resolved = p.resolve()
+    check(resolved)
+    if p.is_symlink() or getattr(p, "is_junction", lambda: False)():
+        raise PrivateDestination(message)
+    return resolved
+
+
+def fresh_folder(path):
+    """Reserve a distinct directory before any part of a multi-file job, including a fetch."""
+    private_destination(path)
+    p = Path(path)
     try:
-        with tempfile.NamedTemporaryFile(dir=p.parent, delete=False, mode="wb") as f:
-            tmp = Path(f.name)
-            f.write(data.encode("utf-8") if isinstance(data, str) else data)
-        os.replace(tmp, p)
-    finally:
-        if tmp is not None:
-            tmp.unlink(missing_ok=True)
+        p.mkdir(mode=0o700, parents=True, exist_ok=False)
+    except FileExistsError as err:
+        raise Problem("Sortie existante. Choisir un nouveau dossier pour chaque calcul.") from err
+    return p
+
+
+def new_file(path):
+    private_destination(path)
+    p = Path(path)
+    if p.exists() or p.is_symlink() or ":" in p.name:
+        raise Problem("Fichier de sortie existant ou réservé. Choisir un nouveau fichier.")
+    return p
+
+
+def write_file(path, data):
+    """Never replace a file, even if a concurrent process wins the race after preflight."""
+    p = new_file(path)
+    p.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    content = data.encode("utf-8") if isinstance(data, str) else data
+    try:
+        with open(p, mode="xb", opener=lambda name, flags: os.open(name, flags, 0o600)) as f:
+            f.write(content)
+    except FileExistsError as err:
+        raise Problem("Destination déjà utilisée. Choisir un nouveau fichier.") from err
 
 
 def save(path, obj):
@@ -134,16 +180,22 @@ def csv_out(path, fields, rows):
     write_file(path, "\ufeff" + stream.getvalue())
 
 
-def rows(path, fields):
+class CSVFormatError(Problem):
+    """The record boundaries or column contract are invalid for the entire input."""
+
+
+def rows(path, fields, *, optional=None):
     opener = gzip.open if str(path).lower().endswith(".gz") else open
     with opener(path, "rt", encoding="utf-8-sig", newline="") as f:
         data = csv.DictReader(f)
         header = data.fieldnames or []
         if not set(fields).issubset(header) or len(set(header)) != len(header):
-            raise Problem("Colonnes attendues " + ", ".join(fields) + " (sans doublons)")
+            raise CSVFormatError("Colonnes attendues " + ", ".join(fields) + " (sans doublons)")
+        if optional is not None and set(header) - set(fields) - set(optional):
+            raise CSVFormatError("Colonne CSV non prise en charge. Vérifier les champs et les horodatages.")
         for i, row in enumerate(data, 2):
             if None in row or None in row.values():
-                raise Problem(f"Nombre de champs incorrect, ligne {i}")
+                raise CSVFormatError(f"Nombre de champs incorrect, ligne {i}")
             yield row
 
 

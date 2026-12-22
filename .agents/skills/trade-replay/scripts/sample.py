@@ -7,7 +7,7 @@ import random
 from datetime import date, timedelta
 from pathlib import Path
 
-from common import clock, save, strictly_json
+from common import clock, fresh_folder, save, strictly_json
 from engine import Profile
 from market import BAR_COLS, prepare
 
@@ -52,23 +52,24 @@ def sample_bars(series=0, size=60):
 def example_window(index=0, days=60):
     plan = sample_plan()
     p = Profile.parse(plan["profile"])
-    return prepare(plan["symbol"], p.market, plan["date"], plan["at"], sample_bars(index, days)), p
+    window = prepare(plan["symbol"], p.market, plan["date"], plan["at"], sample_bars(index, days))
+    window.price_origin = "synthetic"
+    return window, p
 
 
 def files(out, count=1, days=60):
-    out = Path(out)
-    out.mkdir(parents=True, exist_ok=True)
+    out = fresh_folder(out)
     spec = sample_plan()
     save(out / "profiles.json", {"test": spec["profile"]})
     save(out / "plan.json", spec)
     with (
-        (out / "bars.csv").open("w", newline="", encoding="utf-8") as f,
-        (out / "manifest.csv").open("w", newline="", encoding="utf-8") as m,
+        (out / "bars.csv").open("x", newline="", encoding="utf-8") as f,
+        (out / "manifest.csv").open("x", newline="", encoding="utf-8") as m,
     ):
         writer, manifest = csv.writer(f), csv.writer(m)
-        writer.writerow(BAR_COLS + ["volume"])
+        writer.writerow(BAR_COLS + ["volume", "synthetic"])
         manifest.writerow(["symbol", "profile", "date", "at"])
         for i in range(count):
             symbol = "FICT" if i == 0 else f"FICT{i:06d}"
             manifest.writerow([symbol, "test", spec["date"], spec["at"]])
-            writer.writerows((symbol, *b) for b in sample_bars(i, days))
+            writer.writerows((symbol, *b, "true") for b in sample_bars(i, days))

@@ -39,10 +39,25 @@ class Interface(Local):
         self.assertIn("Données fictives", (self.d / "here/report.html").read_text(encoding="utf-8"))
         self.assertTrue(strictly_json(self.d / "here/bars.json")["synthetic"])
 
+    def test_basket_shared_budget_cli(self):
+        paths = []
+        for name in ("ONE", "TWO"):
+            plan = sample_plan()
+            plan["symbol"] = name
+            plan["levels"] = {"entry": 101.5, "stop": 100.2, "target": 103.45}
+            paths.append(self.d / (name + ".json"))
+            save(paths[-1], plan)
+        result = json.loads(self.invoke("basket", "--plans", *paths).stdout)
+        self.assertTrue(result["paper_only"])
+        self.assertEqual(result["state"], "BLOCK")
+        self.assertIn("basket_daily_budget", result["blocks"])
+        self.assertAlmostEqual(result["daily_overshoot"], 12.265076, places=5)
+        self.invoke("basket", "--plans", paths[0], paths[0], fail=True)
+
     def test_demo_equivalent_to_csv(self):
-        self.invoke("sample", "--out", ".")
+        self.invoke("sample", "--out", "input")
         self.invoke("demo", "--paths", "260", "--out", "a")
-        self.invoke("test", "--plan", "plan.json", "--bars", "bars.csv", "--paths", "260", "--out", "b")
+        self.invoke("test", "--plan", "input/plan.json", "--bars", "input/bars.csv", "--paths", "260", "--out", "b")
         a, b = [strictly_json(self.d / dir / "report.json") for dir in ("a", "b")]
         for k in ("window_hash", "levels", "curve", "sim", "history"):
             self.assertEqual(a[k], b[k])
@@ -52,8 +67,9 @@ class Interface(Local):
         s = sample_plan()
         s["account_token"] = "not-a-real-token"
         save(self.d / "plan.json", s)
-        self.invoke("test", "--plan", "plan.json", "--bars", "none.csv", "--out", "a", fail=True)
+        self.invoke("test", "--plan", "plan.json", "--bars", "none.csv", "--out", "b", fail=True)
         self.assertFalse((self.d / "a/report.json").exists())
+        self.assertFalse((self.d / "b/report.json").exists())
 
     def test_strict_json(self):
         for s in ('{"date":"1","date":"2"}', '{"x":NaN}'):
@@ -98,7 +114,7 @@ class Paper(Local):
         with self.assertRaises(Problem):
             decision(self.path, "other", "reject", self.d)
         self.doc["levels"]["stop"] = 1000.0
-        save(self.path, self.doc)
+        self.path.write_text(json.dumps(self.doc), encoding="utf-8")
         with self.assertRaises(Problem):
             decision(self.path, self.doc["id"], "reject", self.d)
 
@@ -155,19 +171,20 @@ class Coverage(Local):
         self.assertEqual(records[0]["reason"], "conflict")
         self.assertIsNone(records[0]["revenue_ttm_usd"])
         self.world.write_text(self.header + "EE,Corp,US,1,500,\n")
-        s, _ = screen(self.world, "2025-05-01", self.d)
+        s, _ = screen(self.world, "2025-05-01", self.d / "second")
         self.assertEqual(s["unverified_types"], 1)
         self.assertEqual(s["declared_equities"], 0)
 
     def test_batch_accounts_for_missing(self):
-        files(self.d, 4, 16)
-        with (self.d / "manifest.csv").open("a") as f:
+        src = self.d / "input"
+        files(src, 4, 16)
+        with (src / "manifest.csv").open("a") as f:
             f.write("LOST,test,2025-03-03,10:15\n")
         result = run(
-            self.d / "bars.csv",
-            self.d / "manifest.csv",
-            self.d / "profiles.json",
-            self.d,
+            src / "bars.csv",
+            src / "manifest.csv",
+            src / "profiles.json",
+            self.d / "out",
             paths=100,
             synthetic=True,
         )
@@ -178,31 +195,33 @@ class Coverage(Local):
         self.assertFalse("PAPER" in result["states"])
 
     def test_workers_reproducible_gzip(self):
-        files(self.d, 5, 16)
-        args = (self.d / "manifest.csv", self.d / "profiles.json")
-        (self.d / "comp.gz").write_bytes(gzip.compress((self.d / "bars.csv").read_bytes()))
+        src = self.d / "input"
+        files(src, 5, 16)
+        args = (src / "manifest.csv", src / "profiles.json")
+        (self.d / "comp.gz").write_bytes(gzip.compress((src / "bars.csv").read_bytes()))
         run(self.d / "comp.gz", *args, self.d / "a", paths=200, workers=1)
-        run(self.d / "bars.csv", *args, self.d / "b", paths=200, workers=2)
+        run(src / "bars.csv", *args, self.d / "b", paths=200, workers=2)
         self.assertEqual((self.d / "a/results.csv").read_bytes(), (self.d / "b/results.csv").read_bytes())
         self.assertNotEqual(job_seed(1, "A"), job_seed(1, "B"))
 
     def test_non_contiguous_symbol_detected(self):
-        files(self.d, 2, 16)
-        with (self.d / "bars.csv").open("a") as f:
+        src = self.d / "input"
+        files(src, 2, 16)
+        with (src / "bars.csv").open("a") as f:
             f.write("FICT,2025-03-03,10:15,4,4,4,4,4\n")
         with self.assertRaises(Problem):
-            run(self.d / "bars.csv", self.d / "manifest.csv", self.d / "profiles.json", self.d, paths=100)
+            run(src / "bars.csv", src / "manifest.csv", src / "profiles.json", self.d / "out", paths=100)
 
 
 class Evidence(Local):
     def test_publications_use_announcement_time_and_ignore_future(self):
         p = self.d / "e.csv"
         p.write_text(
-            "symbol,published,kind,title,source,current,prior,event_date\n"
-            "AA,2025-01-02 09:02,earnings,Sales,https://example.com,120,100,\n"
-            "AA,2025-01-02 10:15,disclosure,Trade,https://example.com,,,2024-12-10\n"
-            "AA,2025-01-02 10:16,news,Later news,https://example.com,,,\n"
-            "BB,2025-01-01 10:00,halt,Other symbol,https://example.com,,,\n"
+            "symbol,published,collected_at,kind,title,source,current,prior,event_date\n"
+            "AA,2025-01-02 09:02,2025-01-02 09:02,earnings,Sales,https://example.com,120,100,\n"
+            "AA,2025-01-02 10:15,2025-01-02 10:15,disclosure,Trade,https://example.com,,,2024-12-10\n"
+            "AA,2025-01-02 10:16,2025-01-02 10:16,news,Later news,https://example.com,,,\n"
+            "BB,2025-01-01 10:00,2025-01-01 10:00,halt,Other symbol,https://example.com,,,\n"
         )
         data = events(p, "AA", "2025-01-02", "10:15")
         self.assertEqual(data["excluded_future"], 1)
@@ -213,7 +232,7 @@ class Evidence(Local):
     def test_halt_precludes_pass(self):
         p = self.d / "e.csv"
         p.write_text(
-            "symbol,published,kind,title,source\nFICT,2025-03-03 10:00,halt,Pause,https://example.org/a\n"
+            "symbol,published,collected_at,kind,title,source\nFICT,2025-03-03 10:00,2025-03-03 10:03,halt,Pause,https://example.org/a\n"
         )
         w, config = example_window()
         doc = outcome(w, config, paths=200, validation=0, event_path=p)
@@ -236,12 +255,28 @@ class Evidence(Local):
             with patch("sources.read_url", return_value=fake), self.assertRaises(Problem):
                 get_chart("AA", self.d / "chart")
 
+    def test_rss_dst_and_late_collection_never_reach_an_earlier_replay(self):
+        from datetime import datetime, timezone
+        doc = b"""<rss><channel><item><title>Test</title><link>https://example.org/a</link>
+        <pubDate>Sun, 02 Nov 2025 05:30:00 GMT</pubDate></item></channel></rss>"""
+        path = self.d/"news.csv"
+        with patch("sources.read_url", return_value=doc), patch("sources.datetime") as clock:
+            clock.now.return_value = datetime(2025, 11, 2, 6, 30, 0, 1, tzinfo=timezone.utc)
+            get_news("FICT", "America/New_York", path)
+        self.assertEqual(events(path, "FICT", "2025-11-02", "06:30", "UTC")["status"], "future_only")
+        row, = events(path, "FICT", "2025-11-02", "06:31", "UTC")["items"]
+        self.assertEqual(row["published_at"], "2025-11-02T01:30-04:00")
+        self.assertEqual(row["collected_at"], "2025-11-02T01:31-05:00")
+
     def test_rss_conservative_timestamp_rounding(self):
         doc = b"""<rss><channel><item><title>Profit</title><link>https://example.org/a</link>
         <pubDate>Mon, 03 Mar 2025 15:15:40 GMT</pubDate></item></channel></rss>"""
         with patch("sources.read_url", return_value=doc):
             get_news("FICT", "America/New_York", self.d / "news.csv")
         with (self.d / "news.csv").open(encoding="utf-8-sig") as f:
-            self.assertEqual(next(csv.DictReader(f))["published"], "2025-03-03 10:16")
+            row = next(csv.DictReader(f))
+            self.assertEqual(row["published"], "2025-03-03T10:16-05:00")
+            self.assertEqual(row["timezone"], "America/New_York")
+            self.assertTrue(row["collected_at"])
         with patch("sources.read_url", return_value=b"<!DOCTYPE test>"), self.assertRaises(Problem):
-            get_news("FICT", "UTC", self.d / "news.csv")
+            get_news("FICT", "UTC", self.d / "invalid.csv")

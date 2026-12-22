@@ -1,6 +1,6 @@
 interface:
   display_name: "Trade Replay Lab"
-  short_description: "Replay trades after fees, tax and FX."
-  default_prompt: "Use $trade-replay to test a proposed stock trade. Show the break-even price and compare historical outcomes with simulations."
+  short_description: "Coûts, risques et sources du scénario sur papier"
+  default_prompt: "Utilise $trade-replay hors ligne. Donne le verdict, le net, le point mort, la perte en gap, le budget cumulé et la comparaison passive. Distingue historique théorique et cas finançables. Sépare les frais du solde non encaissé et signale les sources manquantes. Respecte les blocages. Aucun journal sans ma demande explicite."
 policy:
   allow_implicit_invocation: true

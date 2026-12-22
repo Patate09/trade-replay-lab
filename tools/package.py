@@ -11,21 +11,42 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = Path(".agents/skills/trade-replay")
 TOP = """.gitignore CONTRIBUTING.md LICENSE README.fr.md README.md SECURITY.md
-docs/install.md docs/validation.md pyproject.toml replay.py tests/base.py tests/portable.test.mjs
-tests/test_flows.py tests/test_pricing.py tests/test_replay.py tests/test_sources.py
-tools/evaluate.py tools/load_test.py tools/package.py .github/ISSUE_TEMPLATE/fee-schedule.md
-.github/ISSUE_TEMPLATE/unexpected-result.md""".split()
+docs/install.md docs/validation.md docs/verification.md pyproject.toml replay.py tests/base.py tests/portable.test.mjs
+tests/dialogues.json tests/test_flows.py tests/test_p0.py tests/test_p1.py tests/test_p2.py tests/test_p3.py tests/test_p4.py tests/test_p5.py tests/test_pricing.py tests/test_protections.py tests/test_replay.py tests/test_sources.py
+tests/test_lot1.py tests/test_lot2.py tests/test_lot3.py tests/test_lot4.py tests/test_lot5.py tests/test_priority1.py tests/test_verification.py
+tools/check_p0.py tools/check_p1.py tools/check_p2.py tools/check_p3.py tools/check_p4.py tools/check_p5.py tools/evaluate.py
+tools/load_test.py tools/package.py tools/release_check.py tools/verify.py""".split()
+# Git-only paths are required for --revision and forbidden in both distributions.
+REPOSITORY_ONLY = """.github/ISSUE_TEMPLATE/fee-schedule.md .github/ISSUE_TEMPLATE/unexpected-result.md
+.github/pull_request_template.md .github/workflows/offline.yml""".split()
 FILES = """LICENSE SKILL.md agents/openai.yaml assets/example.json assets/fee-book.json assets/price-check.json
-references/COVERAGE.md references/EVIDENCE.md references/FEES.md references/FORMATS.md
-references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md""".split()
-MODULES = """batch common documents economics engine evidence market openings paper pricing reference report
-run sample scanner simulation sources tape universe""".split()
+references/COVERAGE.md references/EVIDENCE.md references/EXTENSIONS.md references/FEES.md references/FORMATS.md references/JOURNAL.md references/REVIEW.md
+references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md references/VALIDATION.md""".split()
+MODULES = """agenda basis basket batch card coach common companies company_accounts company_html company_sample
+documents economics engine evidence funding journal market observation openings paper pricing reconcile reference report
+fee_trials financing history_check lessons local_html maintenance pilot pilot_html protocol review review_html review_passive review_sample run sample scanner sessions simulation sources study study_html tape tracking universe validation""".split()
+MODULES += ["spot_cash", "spot_demo"]
 FILES += ["scripts/" + name + ".py" for name in MODULES] + ["scripts/replay.d.mts", "scripts/replay.mjs"]
 
 
 def contents():
+    """The lab archive contains exactly these sources, even outside a Git checkout."""
+    return _contents([*(Path(x) for x in TOP), *(SKILL / x for x in FILES)])
+
+
+def repository_contents():
+    """The complete revision also has an explicit, disjoint list of maintenance files."""
+    return _contents([*(Path(x) for x in TOP + REPOSITORY_ONLY), *(SKILL / x for x in FILES)])
+
+
+def _contents(paths):
     output = {}
-    for rel in [*(Path(x) for x in TOP), *(SKILL / x for x in FILES)]:
+    seen = set()
+    for rel in paths:
+        key = rel.as_posix().casefold()
+        if rel.is_absolute() or rel.drive or ".." in rel.parts or key in seen:
+            raise ValueError(f"Unsafe or duplicate manifest entry {rel}")
+        seen.add(key)
         path = ROOT / rel
         if not path.is_file() or path.resolve() != path:
             raise ValueError(f"Missing, linked or unexpected source {rel}")
@@ -50,7 +71,7 @@ def contents():
 
 def archive(out, stem, files):
     path = out / (stem + ".zip")
-    with ZipFile(path, "w") as z:
+    with ZipFile(path, "x") as z:
         for name, value in sorted(files.items()):
             info = ZipInfo(f"{stem}/{name}", (2026, 12, 21, 0, 0, 0))
             info.create_system = 3
@@ -68,11 +89,12 @@ def archive(out, stem, files):
 
 def build(out):
     data = contents()
-    out.mkdir(exist_ok=True, parents=True)
+    out.mkdir(mode=0o700, exist_ok=False, parents=True)
     skill = {k: (data[(SKILL / k).as_posix()]) for k in FILES}
     files = [archive(out, "trade-replay", skill), archive(out, "trade-replay-lab", data)]
     manifest = "".join(hashlib.sha256(f.read_bytes()).hexdigest() + "  " + f.name + "\n" for f in files)
-    (out / "SHA256SUMS.txt").write_text(manifest, encoding="utf-8")
+    with (out / "SHA256SUMS.txt").open("x", encoding="utf-8", newline="\n") as f:
+        f.write(manifest)
     print(manifest, end="")
 
 

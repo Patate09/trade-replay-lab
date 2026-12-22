@@ -4,8 +4,15 @@
   "at": "10:15",
   "synthetic": true,
   "profile": {
+    "synthetic": true,
     "market": {
       "quote": "USD",
+      "price_unit": "USD",
+      "adjustment": "split_adjusted",
+      "calendar": {
+        "source": "SYNTHETIC", "as_of": "2025-03-03",
+        "start": "2020-01-01", "through": "2025-03-03", "closed": []
+      },
       "timezone": "America/New_York",
       "hours": [["09:30", "16:00"]],
       "tick": 0.01
@@ -21,6 +28,21 @@
       "fx_bps": 25,
       "slippage_bps": 3
     },
+    "basis": {
+      "fees": {
+        "source": "SYNTHETIC", "version": "0.3.0", "scope": "CASH_EQUITY",
+        "effective_from": "2025-03-03", "effective_until": "2025-03-03",
+        "excluded": ["regulatory", "market_fees", "custody", "rounding"]
+      },
+      "tax": {
+        "source": "SYNTHETIC", "version": "0.3.0", "scope": "TRANSACTION", "jurisdiction": "BE",
+        "effective_from": "2025-03-03", "effective_until": "2025-03-03", "excluded": ["gains"]
+      },
+      "fx_entry": {"as_of": "2025-03-03", "source": "SYNTHETIC"},
+      "fx_exit": {"as_of": "2025-03-03", "source": "SYNTHETIC"},
+      "limits": {"as_of": "2025-03-03"},
+      "execution": {"as_of": "2025-03-03"}
+    },
     "limits": {
       "cash": 5000,
       "reserve": 500,
@@ -28,6 +50,16 @@
       "risk": 35,
       "daily_remaining": 60,
       "quantity": 5
+    },
+    "savings": {
+      "annual_pct": 2,
+      "as_of": "2025-03-03",
+      "source": "SYNTHETIC",
+      "currency": "EUR",
+      "tax_pct": 0,
+      "fees_base": 0,
+      "valid_until": "2025-03-03",
+      "accrual": "linear_minutes"
     },
     "until": "15:55",
     "opening_bars": 3,

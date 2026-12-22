@@ -4,8 +4,10 @@
   "at": "10:15",
   "synthetic": false,
   "profile": {
+    "synthetic": true,
     "market": {
       "quote": "USD",
+      "price_unit": "USD",
       "timezone": "America/New_York",
       "hours": [
         [
@@ -25,6 +27,21 @@
       "tax_cap_base": 1600,
       "fx_bps": 25,
       "slippage_bps": 0
+    },
+    "basis": {
+      "fees": {
+        "source": "SYNTHETIC", "version": "0.3.0", "scope": "CASH_EQUITY",
+        "effective_from": "2026-10-19", "effective_until": "2026-10-19",
+        "excluded": ["regulatory", "market_fees", "custody", "rounding"]
+      },
+      "tax": {
+        "source": "SYNTHETIC", "version": "0.3.0", "scope": "TRANSACTION", "jurisdiction": "BE",
+        "effective_from": "2026-10-19", "effective_until": "2026-10-19", "excluded": ["gains"]
+      },
+      "fx_entry": {"as_of": "2026-10-16", "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"},
+      "fx_exit": {"as_of": "2026-10-16", "source": "https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip"},
+      "limits": {"as_of": "2026-10-19"},
+      "execution": {"as_of": "2026-10-19"}
     },
     "limits": {
       "cash": 5000,
