@@ -54,6 +54,7 @@
       </section>
     </noscript>
     <article id="cent-exercise" hidden aria-labelledby="cent-title">
+      <div class="cent-print sheet-brand"><strong>Trade Replay Lab</strong><span>[[Courtage en euros||Brokerage in euros]]</span></div>
       <div class="intro">
         <h1 id="cent-title" tabindex="-1">[[Le prix monte d’un centime. Et le net ?||One cent higher. What happens after fees?]]</h1>
         <p>[[Une action fictive à 990 €, courtage Bolero Standard en Allemagne||One fictional share at €990, Bolero Standard brokerage in Germany]], <span id="cent-date">[[édition inconnue||unknown edition]]</span>. <span class="disclaimer">[[Simulation expérimentale. Sans conseil financier.||Experimental exercise. No financial advice.]]</span></p>
@@ -76,9 +77,11 @@
           <div><dt>[[Courtage à la revente||Sale fee]]</dt><dd id="cent-sell"></dd></div>
           <div><dt>[[Brut − les deux frais||Gross − both fees]]</dt><dd id="cent-math"></dd></div>
         </dl>
+        <div class="cent-print" id="cent-prices"></div>
         <p id="cent-first"></p>
         <p class="note" id="cent-risk"></p>
         <p class="note">[[Compte et cotation en euros, change 1. Une exécution en ligne par sens, hors taxes, écart de cotation et glissement. Sans stop, horizon ni taux d’épargne, les pertes au stop et en cas de gap, le taux de réussite minimal et la comparaison passive restent inconnus.||Account and quote in euros at 1. One online fill per side, excluding tax, spread and slippage. Without a stop, horizon or savings rate, stop and gap losses, a required win rate and a passive comparison are unknown.]]</p>
+        <button id="print-cent" type="button" class="quiet">[[Imprimer les cinq prix et les calculs||Print five prices and the arithmetic]]</button>
         <details class="skill-bridge">
           <summary>[[Vérifier avec le skill hors ligne||Check with the offline skill]]</summary>
           <blockquote>$trade-replay [[Pourquoi le net peut-il baisser si une action fictive achetée 990 € passe de 1 000 € à 1 000,01 € à la revente ? Reprends la démo palier.||Why can a fictional €990 share leave me less at €1,000.01 than at €1,000? Run the fee step demo.]]</blockquote>
@@ -86,6 +89,10 @@
         </details>
       </div>
       <div id="cent-source"></div>
+      <div class="cent-print">
+        <p>[[Refaire l’exercice||Try the exercise]] · <a href="https://patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#cent" rel="noreferrer">patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#cent</a></p>
+        <p class="note">© 2026 Trade Replay Lab contributors · MIT · [[Avec aide de l’IA||AI-assisted]]</p>
+      </div>
       <a class="cent-back" href="#trade">[[Ouvrir le calculateur de frais et de risque||Open the fees and risk calculator]] →</a>
     </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">

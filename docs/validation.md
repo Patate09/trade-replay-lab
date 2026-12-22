@@ -2,7 +2,7 @@
 
 ## Skill 0.11.1
 
-**One cent can change the fee by €10.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#cent) or [French](https://patate09.github.io/trade-replay-lab/lab.html#cent) exercise. Switch between the three prices. The initial result should be €0. The left button should give −€0.01 and the right button −€9.99. The link carries no amounts. A missing tariff row suspends this exercise.
+**One cent can change the fee by €10.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#cent) or [French](https://patate09.github.io/trade-replay-lab/lab.html#cent) exercise. Switch between the three prices. The initial result should be €0. The left button should give −€0.01 and the right button −€9.99. The link carries no amounts. A missing tariff row suspends this exercise. Select **Print five prices and the arithmetic** to check all rows on a single page. Only the fictional example goes into that sheet. The separate group worksheet still omits its answers.
 
 To reproduce with your own inputs in [the French calculator](https://patate09.github.io/trade-replay-lab/) or [the English risk exercise](https://patate09.github.io/trade-replay-lab/lab-en.html#trade), choose Bolero, Germany, one share at €990. In the risk exercise, switch off the optional stop to isolate the price check. Leave the tax box clear. Quotes and account are EUR at 1. Whole shares online, ordinary schedule, no tax, spread or slippage. [Bolero S101, January 2026, page 2](https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf) was checked on 22 December 2026. The day of effect and end date are unknown.
 

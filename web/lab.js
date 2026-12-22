@@ -68,7 +68,7 @@
         a.rel = "noopener noreferrer";
         parent.append(a);
     }
-    function section(name, labels, rows) {
+    function section(name, labels, rows, parent = detail) {
         const group = el("div", undefined, "group");
         group.append(el("h3", name));
         const table = el("table");
@@ -93,7 +93,7 @@
         box.setAttribute("aria-label", name);
         box.append(table);
         group.append(box);
-        detail.append(group);
+        parent.append(group);
         return group;
     }
     function evidence(...paragraphs) {
@@ -787,7 +787,7 @@
             set("cent-date", t("édition ", "edition ") + book.sources[row.source].dated);
         }
         get("cent-error").hidden = true;
-        let base, above;
+        let base, above, prior;
         try {
             base = checkFees(row, "1", "990");
             above = checkFees(row, "1", "990", {exit: "1000.01"});
@@ -796,6 +796,9 @@
                 row.tier !== "Standard" || !base.recovery || base.previous_tick?.net !== -0.01 ||
                 base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
                 base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
+            const tick = Math.round(base.recovery.unit_price * 100) - 1;
+            prior = checkFees(row, "1", "990", {exit: (tick / 100).toFixed(2)});
+            if (prior.net >= 0 || prior.unit_price <= above.unit_price) throw new Error("recovery");
         } catch {
             get("cent-example").hidden = true;
             get("cent-error").hidden = false;
@@ -803,6 +806,13 @@
         }
         const exits = [base.previous_tick, base.at_break_even, above];
         const sale = exits[index];
+        const prices = get("cent-prices");
+        if (!prices.children.length) {
+            section(t("Cinq prix de revente en euros", "Five sale prices in euros"),
+                [t("Prix", "Price"), t("Brut", "Gross"), t("Frais d’achat", "Buy fee"), t("Frais de vente", "Sale fee"), "Net"],
+                [...exits, prior, base.recovery].map(x => [num(x.unit_price), num(x.gross, true),
+                    num(base.entry_commission), num(x.exit_commission), num(x.net, true)]), prices);
+        }
         centButtons.forEach((id, i) => get(id).setAttribute("aria-pressed", String(index === i)));
         ["cent-low", "cent-mid", "cent-high"].forEach((id, i) => set(id, cash(exits[i].unit_price)));
         set("cent-net", euro(sale.net));
@@ -957,6 +967,7 @@
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;
     get("print-sheet").addEventListener("click", () => window.print());
+    get("print-cent").addEventListener("click", () => window.print());
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {

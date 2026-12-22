@@ -244,3 +244,9 @@ La clé `recovery` accompagne `later_loss`. Le moteur recherche le premier pas u
 Les 124 tests ciblés des pages, des contrôles de version et de risque sont passés. Le navigateur a contrôlé 16 vues sur 16 largeurs de 320 à 1 440 pixels. Aucun débordement horizontal de page observé. Les trois rapports fictifs ont aussi été contrôlés sur 11 largeurs. Ces essais logiciels ne mesurent ni la compréhension par des tiers ni une adoption.
 
 Le code de travail 0.11.1 prépare 96 fichiers de skill, 197 de laboratoire et 202 dans Git. Le catalogue reste identique aux 15 versions locales de 0.6.0 à 0.11.0. Une dix-septième empreinte de migration est ajoutée. Les vérifications de la révision finale et des actions distantes restent distinctes. Aucun tag ni publication de version.
+
+## 2026-12-22 · Relire la fiche hors écran
+
+La première suite complète a signalé un libellé de formule absent. Après correction, les 52 tests ciblés sur les hypothèses, les rapports et les paliers passent. L’avertissement est vérifié avant le tableau et avant la formule. Les 17 migrations de la première révision ont conservé les nets sans perte ni doublon.
+
+Le comparatif imprimable remplace les boutons par cinq prix recalculés, y compris le centime avant le nouveau seuil. Les PDF de contrôle des deux fiches, dans les deux langues et aux formats A4 et Letter, tiennent chacun sur une page. Les 124 tests ciblés des pages, des versions et du risque passent de nouveau. La suite intégrale et les migrations doivent être relancées sur ce dernier commit.

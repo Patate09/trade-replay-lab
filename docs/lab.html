@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4H0yv1Rs65Uf4ftKpKoEp4PKCBXppEZBrJ4RYX59cjw='; style-src 'sha256-qMM2lD4B16SV6rgA8f9tedf8QH5BZQDmVw+PPaWUzbU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-2TrN/2JxHT+Cq2vuKMX88MbUfjLmuR6L05urHzRlNAw='; style-src 'sha256-En36G49znxwR9ZeeWNBSbKHhtd/3305Xt0F76+Oc+EE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -345,8 +345,16 @@ footer p { margin-right: auto }
 #cent-example dl { margin-block: .65rem }
 #cent-source { margin-block: 1rem; padding-top: .5rem; border-top: 1px solid var(--line) }
 .cent-back { display: inline-block; font-weight: 660; padding-block: .7rem }
+#print-cent { min-height: 2.75rem; margin-top: .5rem; text-align: left }
+@media screen { #cent-exercise .cent-print { display: none } }
 @media print {
-    .cent-back, .cent-controls, #cent-choose { display: none }
+    .cent-back, .cent-controls, #cent-choose, #cent-source details, #cent-example dl { display: none }
+    #cent-exercise .intro { padding-block: .8rem 1rem }
+    #cent-exercise h1 { font-size: 22pt }
+    #cent-prices { margin-top: 1.1rem; break-inside: avoid }
+    #cent-prices th, #cent-prices td { font-size: 10pt; padding-block: .42rem }
+    #cent-prices td:last-child { font-weight: 700 }
+    #cent-source { margin-bottom: .7rem }
 }
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
@@ -442,6 +450,7 @@ footer p { margin-right: auto }
       </section>
     </noscript>
     <article id="cent-exercise" hidden aria-labelledby="cent-title">
+      <div class="cent-print sheet-brand"><strong>Trade Replay Lab</strong><span>Courtage en euros</span></div>
       <div class="intro">
         <h1 id="cent-title" tabindex="-1">Le prix monte d’un centime. Et le net ?</h1>
         <p>Une action fictive à 990 €, courtage Bolero Standard en Allemagne, <span id="cent-date">édition inconnue</span>. <span class="disclaimer">Simulation expérimentale. Sans conseil financier.</span></p>
@@ -464,9 +473,11 @@ footer p { margin-right: auto }
           <div><dt>Courtage à la revente</dt><dd id="cent-sell"></dd></div>
           <div><dt>Brut − les deux frais</dt><dd id="cent-math"></dd></div>
         </dl>
+        <div class="cent-print" id="cent-prices"></div>
         <p id="cent-first"></p>
         <p class="note" id="cent-risk"></p>
         <p class="note">Compte et cotation en euros, change 1. Une exécution en ligne par sens, hors taxes, écart de cotation et glissement. Sans stop, horizon ni taux d’épargne, les pertes au stop et en cas de gap, le taux de réussite minimal et la comparaison passive restent inconnus.</p>
+        <button id="print-cent" type="button" class="quiet">Imprimer les cinq prix et les calculs</button>
         <details class="skill-bridge">
           <summary>Vérifier avec le skill hors ligne</summary>
           <blockquote>$trade-replay Pourquoi le net peut-il baisser si une action fictive achetée 990 € passe de 1 000 € à 1 000,01 € à la revente ? Reprends la démo palier.</blockquote>
@@ -474,6 +485,10 @@ footer p { margin-right: auto }
         </details>
       </div>
       <div id="cent-source"></div>
+      <div class="cent-print">
+        <p>Refaire l’exercice · <a href="https://patate09.github.io/trade-replay-lab/lab.html#cent" rel="noreferrer">patate09.github.io/trade-replay-lab/lab.html#cent</a></p>
+        <p class="note">© 2026 Trade Replay Lab contributors · MIT · Avec aide de l’IA</p>
+      </div>
       <a class="cent-back" href="#trade">Ouvrir le calculateur de frais et de risque →</a>
     </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">
@@ -1496,7 +1511,7 @@ function paperRecovery(get, ids) {
         a.rel = "noopener noreferrer";
         parent.append(a);
     }
-    function section(name, labels, rows) {
+    function section(name, labels, rows, parent = detail) {
         const group = el("div", undefined, "group");
         group.append(el("h3", name));
         const table = el("table");
@@ -1521,7 +1536,7 @@ function paperRecovery(get, ids) {
         box.setAttribute("aria-label", name);
         box.append(table);
         group.append(box);
-        detail.append(group);
+        parent.append(group);
         return group;
     }
     function evidence(...paragraphs) {
@@ -2215,7 +2230,7 @@ function paperRecovery(get, ids) {
             set("cent-date", t("édition ", "edition ") + book.sources[row.source].dated);
         }
         get("cent-error").hidden = true;
-        let base, above;
+        let base, above, prior;
         try {
             base = checkFees(row, "1", "990");
             above = checkFees(row, "1", "990", {exit: "1000.01"});
@@ -2224,6 +2239,9 @@ function paperRecovery(get, ids) {
                 row.tier !== "Standard" || !base.recovery || base.previous_tick?.net !== -0.01 ||
                 base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
                 base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
+            const tick = Math.round(base.recovery.unit_price * 100) - 1;
+            prior = checkFees(row, "1", "990", {exit: (tick / 100).toFixed(2)});
+            if (prior.net >= 0 || prior.unit_price <= above.unit_price) throw new Error("recovery");
         } catch {
             get("cent-example").hidden = true;
             get("cent-error").hidden = false;
@@ -2231,6 +2249,13 @@ function paperRecovery(get, ids) {
         }
         const exits = [base.previous_tick, base.at_break_even, above];
         const sale = exits[index];
+        const prices = get("cent-prices");
+        if (!prices.children.length) {
+            section(t("Cinq prix de revente en euros", "Five sale prices in euros"),
+                [t("Prix", "Price"), t("Brut", "Gross"), t("Frais d’achat", "Buy fee"), t("Frais de vente", "Sale fee"), "Net"],
+                [...exits, prior, base.recovery].map(x => [num(x.unit_price), num(x.gross, true),
+                    num(base.entry_commission), num(x.exit_commission), num(x.net, true)]), prices);
+        }
         centButtons.forEach((id, i) => get(id).setAttribute("aria-pressed", String(index === i)));
         ["cent-low", "cent-mid", "cent-high"].forEach((id, i) => set(id, cash(exits[i].unit_price)));
         set("cent-net", euro(sale.net));
@@ -2385,6 +2410,7 @@ function paperRecovery(get, ids) {
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;
     get("print-sheet").addEventListener("click", () => window.print());
+    get("print-cent").addEventListener("click", () => window.print());
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {

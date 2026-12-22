@@ -162,8 +162,16 @@ footer p { margin-right: auto }
 #cent-example dl { margin-block: .65rem }
 #cent-source { margin-block: 1rem; padding-top: .5rem; border-top: 1px solid var(--line) }
 .cent-back { display: inline-block; font-weight: 660; padding-block: .7rem }
+#print-cent { min-height: 2.75rem; margin-top: .5rem; text-align: left }
+@media screen { #cent-exercise .cent-print { display: none } }
 @media print {
-    .cent-back, .cent-controls, #cent-choose { display: none }
+    .cent-back, .cent-controls, #cent-choose, #cent-source details, #cent-example dl { display: none }
+    #cent-exercise .intro { padding-block: .8rem 1rem }
+    #cent-exercise h1 { font-size: 22pt }
+    #cent-prices { margin-top: 1.1rem; break-inside: avoid }
+    #cent-prices th, #cent-prices td { font-size: 10pt; padding-block: .42rem }
+    #cent-prices td:last-child { font-weight: 700 }
+    #cent-source { margin-bottom: .7rem }
 }
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }

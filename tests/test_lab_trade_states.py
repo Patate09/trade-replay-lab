@@ -277,6 +277,9 @@ assert.equal(text("cent-net"), money("0.00"));
 assert.ok(text("cent-first").includes(money("10.00")));
 assert.ok(text("cent-first").includes(money(fr ? "1 010.00" : "1,010.00")));
 assert.ok(text("cent-date").includes("2026-01"));
+const comparison = text("cent-prices");
+assert.ok(comparison.includes(fr ? "1 009,99" : "1,009.99"));
+assert.ok(comparison.includes(fr ? "1 010,00" : "1,010.00"));
 assert.ok(text("cent-risk").includes("−" + money("995.00")));
 assert.ok(text("cent-source").includes("2026-01") && text("cent-source").includes("2026-12-21"));
 for (const [id, gross, out, fees, due] of [
@@ -294,6 +297,10 @@ for (const [id, gross, out, fees, due] of [
     assert.equal(location.hash, "#cent");
 }
 assert.ok(text("cent-why").includes(money("15.00")));
+assert.equal(text("cent-prices"), comparison);
+let printed = 0;
+window.print = () => printed++;
+click("print-cent"); assert.equal(printed, 1);
 changePage("trade");
 assert.equal(field("quantity").value, "7");
 assert.equal(field("price").value, "54");
