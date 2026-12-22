@@ -38,6 +38,10 @@ header { border-bottom: 1px solid var(--line); background: #fcfcf7 }
 .badge { color: #675124; background: #f9edca; border: 1px solid #ecdfb7; font-weight: 620; font-size: .75rem; border-radius: 2rem; padding: .2rem .65rem }
 .offline { margin-left: auto; font-size: .9rem; font-weight: 600; gap: .45rem; text-decoration: none; padding: .5rem 0 }
 .offline:hover { text-decoration: underline }
+.lab-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.5rem; padding: 1.05rem 0 .1rem; font-size: .91rem; font-weight: 620 }
+.lab-links a:last-child { margin-left: auto }
+.lab-links a { text-decoration-color: #9eb4a8 }
+.lab-links a:hover { text-decoration-color: var(--green) }
 .intro { padding: clamp(1.75rem, 3.2vw, 3rem) 0 1.7rem }
 .kicker { font-size: .75rem; font-weight: 750; color: var(--green); letter-spacing: .12em; text-transform: uppercase }
 h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(2.15rem, 3.85vw, 3.3rem); line-height: 1.1; letter-spacing: -.044em; margin: .52rem 0 .7rem; text-wrap: balance }
@@ -158,6 +162,8 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .bar { min-height: 60px; gap: .62rem }
     .columns { display: flex; flex-direction: column; gap: .85rem }
     .intro { padding: 1.35rem 0 }
+    .lab-links { gap: .58rem 1rem; font-size: .82rem; padding: .8rem 0 0 }
+    .lab-links a:last-child { margin-left: 0 }
     .intro p:last-child { font-size: .95rem }
     .brand { font-size: 1rem; gap: .45rem }
     .brand svg { width: 30px }
@@ -205,7 +211,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .offline, .reset, .presets, .rings, #quiz, #defi, #scenario, .caption { display: none }
+    .lab-links, .offline, .reset, .presets, .rings, #quiz, #defi, #scenario, .caption { display: none }
     .result-head, .hero-number, .result-head .kicker, #verdict, #verdict strong { background: white; color: black }
     body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }

@@ -8,12 +8,13 @@ from base import ROOT
 from belgian_tob import DEMO as TOB_DEMO, SCOPE, calculate_tob
 from build_demo import data
 from common import Problem
+from trade_brief import calculate_brief
 from paper_cadence import DEMO as CADENCE_DEMO, FundingError, calculate_cadence
 
 
 # The batch contains only anonymous data. No input is interpolated into the script.
 BATCH = """
-const {checkBelgian, checkCadence} = require('./web/charges.js');
+const {checkBelgian, checkBelgianFlat, checkCadence, checkCoverage} = require('./web/charges.js');
 let input = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => input += chunk);
@@ -22,7 +23,7 @@ process.stdin.on('end', () => {
         const before = JSON.stringify([row, fields]);
         let out;
         try {
-            out = kind === 'tob' ? checkBelgian(row, fields) : checkCadence(row, fields);
+            out = kind === 'cover' ? checkCoverage(...fields) : kind === 'flat' ? checkBelgianFlat(row, fields) : kind === 'tob' ? checkBelgian(row, fields) : checkCadence(row, fields);
         } catch (error) {
             out = {error: error.message, details: error.details};
         }
@@ -53,7 +54,7 @@ def batch(cases):
 
 def expected(kind, row, fields):
     terms = dict(account="EUR", quote="EUR", tariff=row["id"])
-    if kind == "tob":
+    if kind in ("tob", "flat"):
         result = calculate_tob(dict(fields, **terms, scope=SCOPE))
         # Source metadata lives in the page's catalogue, separate from the calculation.
         result["base"].pop("tariff")
@@ -80,6 +81,48 @@ class WorkshopCharges(unittest.TestCase):
         for (kind, row, fields), actual in zip(cases, batch(cases)):
             with self.subTest(kind=kind, schedule=row["id"], fields=fields):
                 self.assertEqual(actual, expected(kind, row, fields))
+
+    def test_tax_without_exits_neither_invents_prices_nor_drops_scope(self):
+        cases = [("flat", row, dict(quantity="10", unit_price=price(tick), scope=True))
+                 for row in self.rows.values() if row["market"] == "Brussels"
+                 for tick in (1, 2999, 3000, 5000, 12000)]
+        self.compare(cases)
+        flat = cases[0][2]
+        bad = [("flat", self.rows[BRU], dict(flat, scope=False)),
+               ("flat", self.rows[BRU], dict(flat, target="80")),
+               ("flat", self.rows[BRU], dict(flat, gap="30"))]
+        self.assertEqual([r["error"] for r in batch(bad)], ["scope", "input", "input"])
+
+    def test_required_cash_can_exceed_initial_debit_on_a_low_exit(self):
+        cases, expectations = [], []
+        for row in self.rows.values():
+            for tax in (False, True):
+                if tax and row["market"] != "Brussels":
+                    continue
+                args = dict(quantity=1, unit_price=3, target=8, stop=1, gap="0.01",
+                            budget=5, loss_limit=6, account="EUR", quote="EUR", tariff=row["id"])
+                data = calculate_tob(dict(args, scope=SCOPE)) if tax else calculate_brief(args)
+                cases.append(("cover", row, [data["base"], data["exits"], "5", "6"]))
+                expectations.append(data["limits"])
+        results = batch(cases)
+        for actual, expected_limits in zip(results, expectations):
+            self.assertEqual(actual["required"], expected_limits["cash"]["required_for_shown_exits"])
+            self.assertEqual(actual["shortfall"], expected_limits["cash"]["shortfall"])
+            self.assertEqual(actual["exceeded_by"], expected_limits["loss"]["exceeded_by"])
+        bronze = next(r for args, r in zip(cases, results) if args[1]["id"] == BRU)
+        self.assertEqual(bronze["extra"], {"stop": 1, "gap": 1.99})
+        self.assertEqual((bronze["required"], bronze["zero_excess"]), (6.99, 0))
+
+    def test_optional_ceilings_accept_zero_and_reject_malformed_values(self):
+        b = self.rows[BRU]
+        x = expected("tob", b, TAX)
+        cases = [("cover", b, [x["base"], x["exits"], a, c]) for a, c in
+                 (("", ""), ("0", "0"), ("503,75", "57,32"), ("1e2", ""), ("", "-1"), ("", "PRIVATE"))]
+        unknown, zero, one_cent, *bad = batch(cases)
+        self.assertEqual((unknown["shortfall"], unknown["zero_excess"]), (None, None))
+        self.assertEqual((zero["shortfall"], zero["zero_excess"]), (503.75, 503.75))
+        self.assertEqual(one_cent["exceeded_by"], {"gap": .01})
+        self.assertEqual(bad, [{"error": "ceiling"}] * 3)
 
     def test_examples_are_explicit_and_match_both_receipts(self):
         brussels = self.rows[BRU]
@@ -183,7 +226,7 @@ class WorkshopCharges(unittest.TestCase):
             for invalid in (None, [], "SECRET", dict(base, account="SECRET"), dict(base, leverage="2")):
                 examples.append((kind, row, invalid, "input"))
             for raw in ("", " ", "\n1", "1\n", " 1", "1 ", "1 000", "1\u202f000", "1e2", "1.000", "1,000",
-                        "−1", "+1", "-1", "NaN", "Infinity", "0" * 100, "SECRET", 1, True, None, {}):
+                        "−1", "+1", "-1", "NaN", "Infinity", "0" * 100, "010", "SECRET", 1, True, None, {}):
                 examples.append((kind, row, dict(base, unit_price=raw), "price"))
                 examples.append((kind, row, dict(base, **{count: raw}), "quantity"))
                 if kind == "cadence":

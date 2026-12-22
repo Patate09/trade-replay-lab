@@ -1,0 +1,170 @@
+<!doctype html>
+@@MARK@@
+<html lang="@@LANG@@">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@JS_HASH@@'; style-src '@@CSS_HASH@@'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103f38">
+  <title>[[Frais de bourse, risque et performance hors versements||Trading fees, risk and portfolio returns after deposits]] · Trade Replay Lab</title>
+  <meta name="description" content="[[Quatre exercices gratuits sur le courtage, la TOB belge, les apports et les pertes. Montants fictifs, calcul local, sans compte ni conseil financier.||Four free exercises on fees, Belgian transaction tax, portfolios and loss streaks. Paper trading only. No account, upload or financial advice.]]">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103f38'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <a class="skip" href="#question">[[Aller au calcul||Skip to calculator]]</a>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
+        </svg>
+        Trade Replay Lab
+      </div>
+      <a id="language" lang="[[en||fr]]" hreflang="[[en||fr]]" href="./[[lab-en||lab]].html">[[English||Français]]</a>
+      <a class="save" href="./[[lab||lab-en]].html" download="[[lab||lab-en]].html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
+        [[Hors ligne||Save offline]]
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav id="switcher" aria-label="[[Choisir un exercice||Choose an exercise]]">
+      <a href="#flows"><span>01</span>[[Versements||Deposits]]</a>
+      <a href="#trade"><span>02</span>[[Frais et risque||Fees &amp; risk]]</a>
+      <a href="#cadence"><span>03</span>[[Achats réguliers||Regular buys]]</a>
+      <a href="#audit"><span>04</span>[[Série de résultats||Trade review]]</a>
+    </nav>
+    <div class="intro">
+      <p class="eyebrow">[[Simulation expérimentale · Sans conseil financier||Experimental paper exercise · No financial advice]]</p>
+      <h1 id="question" tabindex="-1">[[Mon compte a augmenté. Ai-je gagné de l’argent ?||My balance went up. Did I make money?]]</h1>
+      <p id="subtitle">[[Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.||A deposit changes the balance. Take it out of the calculation to measure the result.]]</p>
+    </div>
+    <noscript>
+      <section class="pane explanation">
+        <h2>[[Un compte en hausse, une perte de 70 €||A higher balance and a €70 loss]]</h2>
+        <p>[[Du 2 janvier au 27 février 2026, 1 000 € deviennent 1 430 € après un versement de 500 €. Calcul fictif net des frais déjà débités, 1 430 − 1 000 − 500 = −70 €. Brut et frais inconnus.||From 2 January to 27 February 2026, €1,000 becomes €1,430 after a €500 deposit. Fictional result after charges already taken, 1,430 − 1,000 − 500 = −€70. Gross and fees unknown.]]</p>
+        <p>[[Activez JavaScript pour modifier cet exercice et ouvrir les trois autres.||Enable JavaScript to change this exercise and open the other three.]]</p>
+      </section>
+    </noscript>
+    <div id="workshop" hidden>
+      <div class="workspace">
+        <section id="editor" class="pane" aria-labelledby="inputs-title">
+          <div class="section-top">
+            <h2 id="inputs-title">[[Chiffres fictifs||Paper inputs]]</h2>
+            <button type="button" class="quiet" id="reset">[[Rétablir l’exemple||Reset example]]</button>
+          </div>
+          <p class="hint">[[Modifiez les chiffres pour refaire le calcul. Ne saisissez aucune donnée personnelle.||Change the numbers to recalculate. Use fictional figures only.]]</p>
+          <div id="tariffs" hidden>
+            <label for="schedule">[[Courtage en ligne · tarif et place||Online brokerage · schedule and venue]]</label>
+            <select id="schedule" autocomplete="off"></select>
+            <p class="hint" id="terms"></p>
+          </div>
+          <div id="fields-flows" hidden>
+            <div class="pair">
+              <div><label for="flow-currency">[[Devise unique||One currency]]</label><select id="flow-currency" autocomplete="off"></select></div>
+              <div><label for="opening">[[Solde le 2 janv.||Balance on Jan 2]]</label><input id="opening" value="1000" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="date"><span>[[30 janv. 2026||Jan 30, 2026]]</span></div>
+            <label for="mark">[[Solde juste avant le versement||Value just before cash flow]]</label>
+            <input id="mark" value="800" type="text" inputmode="decimal" autocomplete="off">
+            <label for="flow">[[Versement (+) ou retrait (−)||Deposit (+) or withdrawal (−)]]</label>
+            <input id="flow" value="500" type="text" inputmode="text" aria-describedby="flow-tip" autocomplete="off">
+            <p class="hint" id="flow-tip">[[Écrivez 500 pour ajouter 500 ou -500 pour les retirer.||Enter 500 to add 500 or -500 to take it out.]]</p>
+            <div class="date"><span>[[27 févr. 2026||Feb 27, 2026]]</span></div>
+            <label for="closing">[[Solde final, frais déjà déduits||Final balance after charges]]</label>
+            <input id="closing" value="1430" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+          <div id="fields-trade" hidden>
+            <div class="pair">
+              <div><label for="quantity">[[Actions entières||Whole shares]]</label><input id="quantity" value="10" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="price">[[Prix unitaire (€)||Unit price (€)]]</label><input id="price" value="50" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <label class="risk-switch" for="risk"><input id="risk" type="checkbox" checked autocomplete="off" aria-controls="levels">[[Tester aussi un stop et un gap||Also test a stop and a gap]]</label>
+            <div id="levels">
+            <label for="target">[[Prix à l’objectif (€)||Price at target (€)]]</label>
+            <input id="target" value="51" type="text" inputmode="decimal" autocomplete="off">
+            <div class="pair">
+              <div><label for="stop">[[Au stop (€)||At stop (€)]]</label><input id="stop" value="48" type="text" inputmode="decimal" autocomplete="off"></div>
+              <div><label for="gap">[[Prix après le gap (€)||Gap fill price (€)]]</label><input id="gap" value="45" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <p class="hint">[[Le cours peut sauter sous le stop. Pour un stop à 48 € franchi de 3 €, entrez le prix d’exécution de 45 €.||A gap can take the price below the stop. For a €48 stop crossed by €3, enter the assumed fill of €45.]]</p>
+            </div>
+            <details>
+              <summary>[[Mon budget suffit-il ?||Is my budget enough?]]</summary>
+              <div class="pair">
+                <div><label for="funds">[[Disponible (€)||Available (€)]]</label><input id="funds" type="text" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]"></div>
+                <div><label for="cap">[[Perte tolérée (€)||Loss limit (€)]]</label><input id="cap" type="text" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]"></div>
+              </div>
+              <p class="hint">[[Chaque sortie est indépendante. Laissez vide pour ne fixer aucun plafond.||Exits are alternatives. Leave blank for no limit.]]</p>
+            </details>
+            <div class="tax">
+              <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">[[Inclure la TOB belge de ce cas fictif||Include Belgian tax for this specific case]]</label>
+              <p class="hint" id="tob-scope">[[Cocher suppose toutes ces conditions. Particulier résident belge, action ordinaire directe éligible sur le marché secondaire de Bruxelles, intermédiaire professionnel belge, opérations au comptant en ligne, une exécution par sens, sans exonération. Hors ETF, fonds, certificats et SIR.||Checking assumes all conditions apply. Belgian resident individual, qualifying direct ordinary share on the Brussels secondary market, Belgian professional intermediary, online cash trades with one fill per side and no exemption. Excludes ETFs, funds, certificates and regulated real estate companies.]]</p>
+            </div>
+          </div>
+          <div id="fields-cadence" hidden>
+            <label for="budget">[[Versement par mois, frais compris (€)||Monthly cash including fees (€)]]</label>
+            <input id="budget" value="102" type="text" inputmode="decimal" autocomplete="off">
+            <div class="pair">
+              <div><label for="units">[[Actions par mois||Shares per month]]</label><input id="units" value="2" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="fixed">[[Cours fixe (€)||Fixed price (€)]]</label><input id="fixed" value="50" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="pair">
+              <div><label for="months">[[Durée en mois||Total months]]</label><input id="months" value="12" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="block">[[Mois par groupe||Months per group]]</label><input id="block" value="3" type="text" inputmode="numeric" autocomplete="off"></div>
+            </div>
+            <p class="hint">[[De 2 à 20 mois, en groupes entiers. Versement à chaque fin de mois. Le second scénario attend le dernier mois de chaque groupe pour acheter.||Use 2 to 20 months in complete groups. Cash arrives at each month-end. The grouped scenario waits until the end of each group to buy.]]</p>
+          </div>
+          <div id="fields-audit" hidden>
+            <label for="audit-currency">[[Devise de la série||Series currency]]</label>
+            <select id="audit-currency" autocomplete="off"></select>
+            <p class="hint">[[Par clôture fictive, donnez le résultat brut signé et tous les coûts des deux sens, une seule fois.||For each fictional close, enter signed gross result and all costs of both sides once.]]</p>
+            <div class="audit-line" aria-hidden="true"><span>#</span><strong>[[Brut||Gross]]</strong><strong>[[Coûts||Costs]]</strong></div>
+            <div id="closes"></div>
+            <div class="edit-row">
+              <button type="button" class="quiet" id="remove">[[− Dernière ligne||− Last row]]</button>
+              <button type="button" class="quiet" id="add">[[+ Une clôture||+ One close]]</button>
+            </div>
+            <label for="cut">[[Fin du premier groupe||End of first group]]</label>
+            <select id="cut" autocomplete="off"></select>
+            <label for="extra">[[Surcoût par clôture à tester||Extra cost per close to test]]</label>
+            <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]">
+          </div>
+          <p class="hint" id="edit-note">[[Deux décimales au plus, point ou virgule, sans séparateur de milliers.||Use up to two decimals with a dot or comma and no thousands separator.]]</p>
+          <a class="jump" href="#answer">[[Voir le résultat ↑||See result ↑]]</a>
+        </section>
+        <section class="results" aria-labelledby="out-title">
+          <div class="hero" id="answer" tabindex="-1">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <h2 id="out-title"></h2>
+              <p id="number"></p>
+              <p id="conclusion"></p>
+            </div>
+            <div id="picture" aria-hidden="true"></div>
+          </div>
+          <div id="ledger" class="pane"></div>
+        </section>
+      </div>
+      <section id="detail" class="pane explanation" aria-label="[[Vérification||Check the figures]]"></section>
+      <div class="share">
+        <div>
+          <h2>[[Faire essayer cet exemple||Share the exercise]]</h2>
+          <p>[[Le lien ouvre les chiffres fictifs d’origine. Aucune saisie n’est incluse.||The link opens the original fictional values. It includes none of your edits.]]</p>
+        </div>
+        <a id="example-link" rel="noreferrer" href="https://patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#flows">[[Lien de l’exemple||Example link]] ↗</a>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>[[Calcul local · Aucun ordre réel · Sans collecte des montants||Calculated locally · No live orders · Amounts stay in this page]]<br>Trade Replay Lab · @@VERSION@@</p>
+      <a href="./index.html">[[Calcul rapide||Quick check (FR)]]</a>
+      <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#[[français||english]]" rel="noopener noreferrer" target="_blank">[[Fiche à imprimer||Worksheet]] ↗</a>
+      <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">[[Code et tests||Code &amp; tests]] ↗</a>
+    </div>
+  </footer>
+  <script>@@SCRIPT@@</script>
+</body>
+</html>

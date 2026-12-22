@@ -164,3 +164,9 @@ Les 25 tests ciblés passent. Le lanceur du dépôt et celui du dossier du skill
 Les deux moteurs JavaScript isolent les calculs des interactions web. Le premier recalcule les commissions et la TOB sur les montants de chaque côté et contrôle la trésorerie des versements mensuels. Le second distingue les variations de portefeuille et les flux, puis mesure la fragilité des clôtures fictives dans une devise déclarée. Aucune conversion automatique.
 
 Les 15 tests web de calcul passent. Les nouveaux tests comparent notamment 911 résultats de TOB et de calendrier à Python et contrôlent les refus, puis 39 cas de flux et d’audit et 85 entrées invalides. Ces parités ne prouvent ni le rendu dans un navigateur ni un usage extérieur.
+
+## 2026-12-22 · Quatre ateliers accessibles depuis le navigateur
+
+[Français](docs/lab.html) et [anglais](docs/lab-en.html) proposent chacun quatre exercices autonomes, sans dépendance distante. Chaque lien de partage désigne un exercice fixe sans les montants saisis. La TOB demande une case explicite. L’utilisateur peut masquer les sorties pour isoler les frais et renseigner des plafonds de trésorerie et de perte. Une vente peut coûter plus que ce qu’elle rapporte. Pour une action à 3 EUR avec 2 EUR de commission de chaque côté, une sortie à 0,01 EUR demande encore 1,99 EUR en plus du débit initial. Le calcul signale séparément chaque dépassement.
+
+Les 28 tests web et la reconstruction des trois pages passent. L’aperçu local a été testé dans Edge en français et en anglais, entre 320 et 1 380 pixels de largeur. Un retrait impossible supprime le résultat et une nouvelle saisie valide le rétablit. Les valeurs 50,40 et 50,76 EUR, le besoin de 6,99 EUR sur le petit exemple, le manque de 0,01 EUR sur le calendrier et la série stressée à −12 EUR ont été observés. Les essais de navigation n’ont pas produit d’erreur de console. L’aperçu temporaire est fermé. Le déploiement public exige encore ses propres contrôles.

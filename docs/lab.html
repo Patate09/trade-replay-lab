@@ -1,0 +1,1606 @@
+<!doctype html>
+<!-- Built by tools/build_lab.py from reviewed offline sources. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ypzNggwo9ZiCBAlzGM/j0vSUH75GbjObO0HU8e2ewQY='; style-src 'sha256-tfY19IGFiXfFeEUmCroNDLAKNnKaisj+mWWs0xQ0t9U='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#103f38">
+  <title>Frais de bourse, risque et performance hors versements · Trade Replay Lab</title>
+  <meta name="description" content="Quatre exercices gratuits sur le courtage, la TOB belge, les apports et les pertes. Montants fictifs, calcul local, sans compte ni conseil financier.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103f38'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
+  <style>
+:root {
+    --ink: #122f29;
+    --green: #103f38;
+    --link: #12604f;
+    --soft: #52675f;
+    --line: #d3ded5;
+    --lime: #d0f29e;
+    --paper: #fff;
+    --bg: #f5f6ef;
+    --radius: 1.35rem;
+    color: var(--ink);
+    background-color: var(--bg);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, h3, p, dl, dd, dt { margin: 0 }
+a { color: var(--link); text-underline-offset: .22em; text-decoration-thickness: 1px }
+a:hover { color: #002c27; text-decoration-thickness: 2px }
+button, select, input { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
+select, input[type="text"] {
+    width: 100%; border: 1px solid #aebfb4; border-radius: .62rem;
+    min-height: 2.85rem; padding: .5rem .76rem; font-weight: 580;
+}
+input[type="text"] { font-size: 1.08rem }
+select { text-overflow: ellipsis }
+label { display: block; font-size: .9rem; font-weight: 650; margin: .91rem 0 .28rem }
+button, select, summary, input[type="checkbox"] { cursor: pointer }
+button:disabled { opacity: .46; cursor: default }
+:focus-visible { outline: 3px solid #216ebe; outline-offset: 3px }
+input:focus, select:focus { border-color: var(--link) }
+input[type="checkbox"] { margin: .12em 0; width: 1.22rem; height: 1.22rem; accent-color: var(--green); flex: none }
+summary { color: var(--link); font-weight: 660; padding: .72rem 0 .25rem }
+details { margin-top: .75rem; border-top: 1px solid var(--line) }
+.skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: white; z-index: 3 }
+.skip:focus { top: .25rem }
+.wrap { width: min(1120px, 92%); margin-inline: auto }
+header { background: #fdfdf9; border-bottom: 1px solid var(--line) }
+.top, .brand, .save, .section-top, .edit-row, .share, footer .wrap {
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+}
+.top { min-height: 4.45rem; padding-block: .8rem; gap: 1.5rem }
+.brand { font-size: 1.14rem; letter-spacing: -.04em; font-weight: 720; gap: .6rem; margin-right: auto }
+.top a { font-size: .91rem; font-weight: 650 }
+.save { gap: .4rem; border: 1px solid var(--line); padding: .47rem .85rem; border-radius: 2rem; text-decoration: none }
+nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
+nav a {
+    display: flex; align-items: center; justify-content: center; gap: .7rem;
+    padding: .72rem .5rem; font-size: .96rem; font-weight: 650; text-decoration: none;
+    color: var(--green); border: 1px solid var(--line); border-radius: .85rem; background: #fcfcf8;
+}
+nav a span { font-size: .76rem; color: #55766a; font-weight: 600 }
+nav a:hover, .save:hover { background: #ebf1e7; border-color: #9fb6a8 }
+nav a[aria-current] { background: var(--green); color: white; border-color: var(--green) }
+nav a[aria-current] span { color: var(--lime) }
+.intro { padding: clamp(1.45rem, 3vw, 2.6rem) 0 1.66rem }
+.eyebrow, #out-title { font-size: .75rem; font-weight: 740; text-transform: uppercase; letter-spacing: .1em; color: var(--link) }
+h1 {
+    font-family: Georgia, "Times New Roman", serif; font-weight: 500;
+    font-size: clamp(2.1rem, 3.8vw, 3.4rem); line-height: 1.09; letter-spacing: -.045em;
+    margin: .45rem 0 .72rem; text-wrap: balance;
+}
+#subtitle { font-size: 1.06rem; color: var(--soft); text-wrap: pretty }
+h2, h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -.027em }
+h3 { font-size: 1.12rem }
+.workspace { display: grid; grid-template-columns: minmax(0, .87fr) minmax(0, 1.17fr); gap: 1.3rem; align-items: start }
+.pane, .hero {
+    border: 1px solid var(--line); border-radius: var(--radius); min-width: 0;
+    background: var(--paper); padding: clamp(1.25rem, 2.7vw, 2rem);
+    box-shadow: 0 5px 16px #28493c05;
+}
+.section-top, .edit-row, .share { justify-content: space-between }
+.quiet { color: var(--link); border: none; padding: .25rem 0; font-size: .89rem; font-weight: 650; text-decoration: underline; text-underline-offset: .18rem }
+.quiet:hover:enabled { color: var(--ink) }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .85rem; align-items: end }
+.pair > * { min-width: 0 }
+.date { display: flex; align-items: center; gap: .8rem; font-size: .81rem; font-weight: 660; color: var(--link); margin: 1.35rem 0 -.28rem }
+.date::after { content: ""; height: 1px; background: var(--line); flex-grow: 1 }
+.date span { background: #edf4e9; padding: .18rem .54rem; border-radius: .35rem }
+.hint, .note { color: var(--soft); font-size: .9rem; margin-top: .52rem; text-wrap: pretty; overflow-wrap: anywhere }
+.hint { font-size: .84rem; line-height: 1.43 }
+#edit-note { margin-top: 1.05rem }
+.risk-switch { display: flex; align-items: center; gap: .55rem; margin-top: 1.15rem; color: var(--link); cursor: pointer }
+.tax { background: #f3f5ef; margin: 1rem -.3rem 0; padding: 1rem; border-radius: .9rem }
+.tax label { margin: 0; display: flex; gap: .6rem; cursor: pointer }
+.audit-line { display: grid; grid-template-columns: 1.55rem 1fr 1fr; align-items: center; gap: .6rem; margin-block: .6rem }
+.audit-line strong, .audit-line span { font-size: .85rem }
+.jump { display: none }
+.results { min-width: 0 }
+.hero { background: var(--green); border-color: var(--green); color: #fff; padding: clamp(1.5rem, 3vw, 2.35rem) }
+#out-title { color: var(--lime); letter-spacing: .10em; font-weight: 680; line-height: 1.45 }
+#number {
+    font-size: clamp(3.2rem, 6.2vw, 5.3rem); font-weight: 640; letter-spacing: -.056em;
+    line-height: 1.06; margin: .6rem 0 .83rem; overflow-wrap: anywhere;
+}
+#number.mid { font-size: clamp(2.1rem, 4vw, 3.3rem) }
+#number.small { font-size: clamp(1.72rem, 3vw, 2.4rem) }
+#conclusion { color: #ecf5ed; font-size: 1.04rem; text-wrap: pretty; overflow-wrap: anywhere }
+#picture { display: grid; gap: .7rem; border-top: 1px solid #41655d; padding-top: 1.4rem; margin-top: 1.5rem }
+.bar { display: grid; grid-template-columns: minmax(6.6rem, 1.12fr) minmax(2.5rem, 1.7fr) minmax(6.5rem, 1.16fr); align-items: center; gap: 1rem; font-size: .88rem; color: #e3f0e9 }
+.bar strong { color: white; font-size: .98rem; text-align: right; overflow-wrap: anywhere }
+meter { width: 100%; height: .85rem; background: transparent; border: none; accent-color: var(--lime) }
+meter::-webkit-meter-bar { background: #3a655b; border: 0; border-radius: 1rem; height: .54rem }
+meter::-webkit-meter-optimum-value { background: var(--lime); border-radius: 1rem }
+meter.loss::-webkit-meter-optimum-value { background: #ffb89a }
+meter::-moz-meter-bar { background: var(--lime) }
+meter.loss::-moz-meter-bar { background: #ffb89a }
+#ledger { margin-top: 1rem; padding-block: 1.35rem }
+dl > div { display: flex; gap: .8rem; justify-content: space-between; align-items: baseline; padding-block: .46rem }
+dl > div + div { border-top: 1px solid #e8eee8 }
+dt { color: var(--soft); font-size: .94rem }
+dd { font-weight: 680; text-align: right; overflow-wrap: anywhere }
+#ledger p:first-of-type { margin-top: .87rem }
+.incomplete .hero { background: #fff4e8; border-color: #deb6a0 }
+.incomplete #out-title, .incomplete #conclusion { color: #7d3321 }
+.incomplete #picture, .incomplete #number { display: none }
+.incomplete #conclusion { margin-top: .8rem }
+.explanation { margin-top: 1.3rem }
+.group { min-width: 0 }
+.group + .group { border-top: 1px solid var(--line); margin-top: 1.5rem; padding-top: 1.45rem }
+.group > a { display: inline-block; margin: .72rem 1.2rem 0 0; font-size: .9rem; font-weight: 610 }
+details .group { margin-top: .9rem }
+.scroll { overflow-x: auto; margin: .8rem 0 .65rem }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
+th, td { padding: .67rem .6rem; border-bottom: 1px solid #e6ece6; white-space: nowrap }
+th { font-weight: 600 }
+thead { color: #45635a; font-size: .82rem; background: #f0f5ee }
+th:first-child { text-align: left; white-space: normal }
+.share { padding: 1.8rem .35rem; gap: 1.25rem }
+.share h2 { font-size: 1.08rem }
+.share p, footer .wrap { font-size: .88rem; color: var(--soft); margin-top: .25rem }
+.share a { background: var(--lime); padding: .72rem 1.12rem; font-weight: 650; color: var(--green); border-radius: .72rem; text-decoration: none }
+.share a:hover { background: #bbdf86 }
+footer { border-top: 1px solid var(--line); padding-block: 1.2rem 2rem }
+footer .wrap { gap: 1.45rem }
+footer p { margin-right: auto }
+@media (max-width: 920px) {
+    .wrap { width: 94% }
+    .workspace { grid-template-columns: minmax(0, .95fr) minmax(0, 1fr); gap: .85rem }
+    nav a { gap: .38rem; font-size: .87rem }
+    .bar { grid-template-columns: 1fr minmax(4rem, 1fr); gap: .16rem .6rem }
+    .bar meter { grid-row: 2; grid-column: 1 / -1 }
+    .bar strong { font-size: .92rem }
+    #picture { gap: .48rem }
+    .pair { gap: .65rem }
+    footer .wrap { gap: .9rem }
+}
+@media (max-width: 760px) {
+    .wrap { width: min(91%, 570px) }
+    .workspace { display: flex; flex-direction: column; gap: .9rem; align-items: stretch }
+    .results { display: contents }
+    .hero { order: -1 }
+    .pane, .hero { padding: 1.25rem; border-radius: 1.1rem }
+    #number { font-size: clamp(2.85rem, 12vw, 4.1rem) }
+    #ledger, .explanation { margin-top: 0 }
+    .explanation { margin-top: .9rem }
+    .top { gap: 1rem; min-height: 3.8rem }
+    .brand { font-size: 1rem; gap: .5rem; flex-wrap: nowrap }
+    .brand svg { width: 27px; height: 27px }
+    .top a { font-size: .84rem }
+    .save { border: 0; padding: 0; gap: .25rem }
+    nav { grid-template-columns: 1fr 1fr; margin-top: .9rem; gap: .38rem }
+    nav a { justify-content: flex-start; padding: .68rem; min-height: 2.85rem; gap: .5rem; font-size: .87rem; line-height: 1.21; border-radius: .65rem }
+    .intro { padding: 1.35rem 0 1.14rem }
+    h1 { font-size: clamp(2rem, 7.7vw, 2.65rem); margin: .52rem 0 }
+    .eyebrow { font-size: .66rem; letter-spacing: .06em }
+    #subtitle, #conclusion { font-size: .97rem }
+    #picture { gap: .38rem; padding-top: .87rem; margin-top: .91rem }
+    .jump { display: inline-block; font-weight: 620; margin-top: .85rem; font-size: .92rem }
+    .share { padding: 1.4rem .24rem; gap: .85rem }
+    footer p { flex: 1 1 100% }
+    footer .wrap { gap: .7rem }
+    .quiet { min-height: 2.5rem }
+    th, td { padding: .52rem .45rem; font-size: .87rem }
+    th:first-child { min-width: 5rem }
+    table { font-size: .88rem }
+}
+@media (max-width: 440px) {
+    .top { gap: .5rem }
+    .save svg { display: none }
+    .brand { font-size: .95rem; gap: .33rem }
+    .top a { font-size: .8rem }
+    .top { padding-block: .72rem }
+    .section-top { gap: .28rem }
+    label { font-size: .84rem }
+    nav a { font-size: .83rem; padding: .58rem .54rem }
+    .pair { gap: .56rem }
+    .pane, .hero { padding: 1.1rem }
+    .bar { font-size: .83rem }
+    .eyebrow { font-size: .64rem }
+}
+@media (max-width: 360px) {
+    .brand { flex: 1 1 100% }
+    .top { justify-content: space-between }
+    nav a span { display: none }
+    .section-top { justify-content: start; gap: 0 .6rem }
+    .pair { grid-template-columns: 1fr; gap: 0 }
+    th, td { font-size: .79rem }
+}
+@media print {
+    :root { background: white; font-size: 11pt }
+    nav, .save, #language, .quiet, .jump, .share, .skip { display: none }
+    .workspace { display: block }
+    .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem; box-shadow: none }
+    #conclusion, #out-title, .bar, .bar strong, a { color: black }
+    #number { font-size: 2.2rem }
+    .scroll { overflow: visible }
+    th, td { font-size: .77rem; padding: .37rem }
+    .hero, .group, tr, dl { break-inside: avoid }
+    input, select { font-size: 1rem; min-height: 0 }
+    .wrap { width: 100% }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#question">Aller au calcul</a>
+  <header>
+    <div class="wrap top">
+      <div class="brand">
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
+        </svg>
+        Trade Replay Lab
+      </div>
+      <a id="language" lang="en" hreflang="en" href="./lab-en.html">English</a>
+      <a class="save" href="./lab.html" download="lab.html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
+        Hors ligne
+      </a>
+    </div>
+  </header>
+  <main class="wrap">
+    <nav id="switcher" aria-label="Choisir un exercice">
+      <a href="#flows"><span>01</span>Versements</a>
+      <a href="#trade"><span>02</span>Frais et risque</a>
+      <a href="#cadence"><span>03</span>Achats réguliers</a>
+      <a href="#audit"><span>04</span>Série de résultats</a>
+    </nav>
+    <div class="intro">
+      <p class="eyebrow">Simulation expérimentale · Sans conseil financier</p>
+      <h1 id="question" tabindex="-1">Mon compte a augmenté. Ai-je gagné de l’argent ?</h1>
+      <p id="subtitle">Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.</p>
+    </div>
+    <noscript>
+      <section class="pane explanation">
+        <h2>Un compte en hausse, une perte de 70 €</h2>
+        <p>Du 2 janvier au 27 février 2026, 1 000 € deviennent 1 430 € après un versement de 500 €. Calcul fictif net des frais déjà débités, 1 430 − 1 000 − 500 = −70 €. Brut et frais inconnus.</p>
+        <p>Activez JavaScript pour modifier cet exercice et ouvrir les trois autres.</p>
+      </section>
+    </noscript>
+    <div id="workshop" hidden>
+      <div class="workspace">
+        <section id="editor" class="pane" aria-labelledby="inputs-title">
+          <div class="section-top">
+            <h2 id="inputs-title">Chiffres fictifs</h2>
+            <button type="button" class="quiet" id="reset">Rétablir l’exemple</button>
+          </div>
+          <p class="hint">Modifiez les chiffres pour refaire le calcul. Ne saisissez aucune donnée personnelle.</p>
+          <div id="tariffs" hidden>
+            <label for="schedule">Courtage en ligne · tarif et place</label>
+            <select id="schedule" autocomplete="off"></select>
+            <p class="hint" id="terms"></p>
+          </div>
+          <div id="fields-flows" hidden>
+            <div class="pair">
+              <div><label for="flow-currency">Devise unique</label><select id="flow-currency" autocomplete="off"></select></div>
+              <div><label for="opening">Solde le 2 janv.</label><input id="opening" value="1000" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="date"><span>30 janv. 2026</span></div>
+            <label for="mark">Solde juste avant le versement</label>
+            <input id="mark" value="800" type="text" inputmode="decimal" autocomplete="off">
+            <label for="flow">Versement (+) ou retrait (−)</label>
+            <input id="flow" value="500" type="text" inputmode="text" aria-describedby="flow-tip" autocomplete="off">
+            <p class="hint" id="flow-tip">Écrivez 500 pour ajouter 500 ou -500 pour les retirer.</p>
+            <div class="date"><span>27 févr. 2026</span></div>
+            <label for="closing">Solde final, frais déjà déduits</label>
+            <input id="closing" value="1430" type="text" inputmode="decimal" autocomplete="off">
+          </div>
+          <div id="fields-trade" hidden>
+            <div class="pair">
+              <div><label for="quantity">Actions entières</label><input id="quantity" value="10" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="price">Prix unitaire (€)</label><input id="price" value="50" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <label class="risk-switch" for="risk"><input id="risk" type="checkbox" checked autocomplete="off" aria-controls="levels">Tester aussi un stop et un gap</label>
+            <div id="levels">
+            <label for="target">Prix à l’objectif (€)</label>
+            <input id="target" value="51" type="text" inputmode="decimal" autocomplete="off">
+            <div class="pair">
+              <div><label for="stop">Au stop (€)</label><input id="stop" value="48" type="text" inputmode="decimal" autocomplete="off"></div>
+              <div><label for="gap">Prix après le gap (€)</label><input id="gap" value="45" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <p class="hint">Le cours peut sauter sous le stop. Pour un stop à 48 € franchi de 3 €, entrez le prix d’exécution de 45 €.</p>
+            </div>
+            <details>
+              <summary>Mon budget suffit-il ?</summary>
+              <div class="pair">
+                <div><label for="funds">Disponible (€)</label><input id="funds" type="text" inputmode="decimal" autocomplete="off" placeholder="Facultatif"></div>
+                <div><label for="cap">Perte tolérée (€)</label><input id="cap" type="text" inputmode="decimal" autocomplete="off" placeholder="Facultatif"></div>
+              </div>
+              <p class="hint">Chaque sortie est indépendante. Laissez vide pour ne fixer aucun plafond.</p>
+            </details>
+            <div class="tax">
+              <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">Inclure la TOB belge de ce cas fictif</label>
+              <p class="hint" id="tob-scope">Cocher suppose toutes ces conditions. Particulier résident belge, action ordinaire directe éligible sur le marché secondaire de Bruxelles, intermédiaire professionnel belge, opérations au comptant en ligne, une exécution par sens, sans exonération. Hors ETF, fonds, certificats et SIR.</p>
+            </div>
+          </div>
+          <div id="fields-cadence" hidden>
+            <label for="budget">Versement par mois, frais compris (€)</label>
+            <input id="budget" value="102" type="text" inputmode="decimal" autocomplete="off">
+            <div class="pair">
+              <div><label for="units">Actions par mois</label><input id="units" value="2" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="fixed">Cours fixe (€)</label><input id="fixed" value="50" type="text" inputmode="decimal" autocomplete="off"></div>
+            </div>
+            <div class="pair">
+              <div><label for="months">Durée en mois</label><input id="months" value="12" type="text" inputmode="numeric" autocomplete="off"></div>
+              <div><label for="block">Mois par groupe</label><input id="block" value="3" type="text" inputmode="numeric" autocomplete="off"></div>
+            </div>
+            <p class="hint">De 2 à 20 mois, en groupes entiers. Versement à chaque fin de mois. Le second scénario attend le dernier mois de chaque groupe pour acheter.</p>
+          </div>
+          <div id="fields-audit" hidden>
+            <label for="audit-currency">Devise de la série</label>
+            <select id="audit-currency" autocomplete="off"></select>
+            <p class="hint">Par clôture fictive, donnez le résultat brut signé et tous les coûts des deux sens, une seule fois.</p>
+            <div class="audit-line" aria-hidden="true"><span>#</span><strong>Brut</strong><strong>Coûts</strong></div>
+            <div id="closes"></div>
+            <div class="edit-row">
+              <button type="button" class="quiet" id="remove">− Dernière ligne</button>
+              <button type="button" class="quiet" id="add">+ Une clôture</button>
+            </div>
+            <label for="cut">Fin du premier groupe</label>
+            <select id="cut" autocomplete="off"></select>
+            <label for="extra">Surcoût par clôture à tester</label>
+            <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="Facultatif">
+          </div>
+          <p class="hint" id="edit-note">Deux décimales au plus, point ou virgule, sans séparateur de milliers.</p>
+          <a class="jump" href="#answer">Voir le résultat ↑</a>
+        </section>
+        <section class="results" aria-labelledby="out-title">
+          <div class="hero" id="answer" tabindex="-1">
+            <div role="status" aria-live="polite" aria-atomic="true">
+              <h2 id="out-title"></h2>
+              <p id="number"></p>
+              <p id="conclusion"></p>
+            </div>
+            <div id="picture" aria-hidden="true"></div>
+          </div>
+          <div id="ledger" class="pane"></div>
+        </section>
+      </div>
+      <section id="detail" class="pane explanation" aria-label="Vérification"></section>
+      <div class="share">
+        <div>
+          <h2>Faire essayer cet exemple</h2>
+          <p>Le lien ouvre les chiffres fictifs d’origine. Aucune saisie n’est incluse.</p>
+        </div>
+        <a id="example-link" rel="noreferrer" href="https://patate09.github.io/trade-replay-lab/lab.html#flows">Lien de l’exemple ↗</a>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div class="wrap">
+      <p>Calcul local · Aucun ordre réel · Sans collecte des montants<br>Trade Replay Lab · 0.9.0</p>
+      <a href="./index.html">Calcul rapide</a>
+      <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#français" rel="noopener noreferrer" target="_blank">Fiche à imprimer ↗</a>
+      <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">Code et tests ↗</a>
+    </div>
+  </footer>
+  <script>
+/* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
+ * A cent times one basis point is exactly one micro-euro. All fee comparisons
+ * use these integers. Only receipt values are converted to JSON numbers. */
+function checkFees(row, quantity, price, scenario) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const fail = code => { throw new Error(code); };
+    const ceil = (a, b) => (a + b - 1n) / b;
+    const max = (a, b) => a > b ? a : b;
+    function euros(micro) {
+        const value = Number(micro);
+        if (!Number.isSafeInteger(value)) fail("range");
+        return value / 1000000;
+    }
+
+    function parse(raw, kind) {
+        if (typeof raw !== "string" || raw.length > 40 || /[\u0000-\u001f\u007f]/.test(raw)) fail(kind);
+        const text = raw.replace(/[\u00a0\u202f]/g, " ").replace(/^ +| +$/g, "");
+        const match = /^([0-9]{1,10}|[0-9](?: [0-9]{3}){3}|[0-9]{1,3}(?: [0-9]{3}){1,2})(?:[.,]([0-9]{1,2}))?$/.exec(text);
+        if (!match || (kind === "quantity" && match[2])) fail(kind);
+        const whole = BigInt(match[1].replace(/ /g, ""));
+        const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if ((!n && kind !== "tariff" && kind !== "exit") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        return n;
+    }
+
+    const units = quantity === null ? 1n : parse(quantity, "quantity");
+    const start = parse(price, "price");
+    const entry = units * start;
+    if (entry > 100000000000n) fail("range");
+
+    function cents(value) {
+        if (!Number.isFinite(value) || value < 0) fail("tariff");
+        return parse(String(value), "tariff");
+    }
+    function band(upper, minimum, bps) {
+        const floor = cents(minimum) * scale;
+        if (!Number.isInteger(bps) || bps < 0 || bps >= 10000 || (!floor && !bps)) fail("tariff");
+        return { upper, floor, rate: BigInt(bps) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" ||
+            !["SAXO-BE", "BOLERO"].includes(item.source) || typeof item.id !== "string" ||
+            !item.id.startsWith(item.source + "-") || !item.market || !item.tier) fail("tariff");
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) {
+            fail("tariff");
+        }
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined) fail("tariff");
+            return [band(null, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.minimum_quote !== 0 || fee.commission_bps !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3) fail("tariff");
+            const upper = cents(part[0]);
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+
+    const bands = bandsFor(row);
+    function feeAt(total) {
+        const applicable = bands.find(b => b.upper === null || total <= b.upper);
+        if (!applicable) fail("range");
+        return max(applicable.floor, total * applicable.rate);
+    }
+    const buy = feeAt(entry);
+    const debit = entry * scale + buy;
+    const net = total => total * scale - feeAt(total) - debit;
+    const unitPrice = tick => quantity === null ? null : euros(tick * scale);
+
+    // In each band the proceeds must cover both the fixed minimum and the
+    // proportional commission. Test the first reachable tick in later bands
+    // separately, since a fee jump can turn a gain back into a loss.
+    let first = null, later = null, lower = 0n;
+    for (const { upper, floor, rate } of bands) {
+        const low = lower / units + 1n;
+        if (upper !== null) lower = upper;
+        if (upper !== null && low * units > upper) continue;
+        if (first !== null) {
+            if (net(low * units) < 0n) {
+                later = low;
+                break;
+            }
+            continue;
+        }
+        const fixed = ceil(debit + floor, units * scale);
+        const proportional = ceil(debit, units * (scale - rate));
+        const tick = max(low, max(fixed, proportional));
+        if (upper === null || tick * units <= upper) first = tick;
+    }
+    if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
+        fail("range");
+    }
+
+    function outcome(tick) {
+        if (!tick) return null;
+        const total = tick * units;
+        const sale = feeAt(total);
+        return {
+            unit_price: unitPrice(tick), value: euros(total * scale),
+            gross: euros((total - entry) * scale), exit_commission: euros(sale),
+            costs: euros(buy + sale), net: euros(net(total))
+        };
+    }
+
+    // Quote the requested exit on this purchase. Treating the exit as a new
+    // purchase would also require its own break-even to fit inside the fee book.
+    if (scenario !== undefined) {
+        if (!scenario || typeof scenario !== "object" || Object.keys(scenario).length !== 1) fail("exit");
+        let raw; // hundredths of one cent
+        if (Object.hasOwn(scenario, "move_pct") && [-5, 0, 1, 5].includes(scenario.move_pct)) {
+            raw = start * BigInt(100 + scenario.move_pct);
+        } else if (Object.hasOwn(scenario, "exit")) {
+            raw = parse(scenario.exit, "exit") * 100n;
+        } else fail("exit");
+        const tick = raw / 100n; // floor to the quoted cent, as in the Python brief
+        if (raw && !tick) fail("below_tick");
+        if (tick * units > 100000000000n) fail("range");
+        // A zero valuation means no sale and no recovery. Never charge a second order.
+        const exit = tick ? outcome(tick) : {
+            unit_price: unitPrice(0n), value: 0, gross: euros(-entry * scale),
+            exit_commission: 0, costs: euros(buy), net: euros(-debit)
+        };
+        return { ...exit, before_tick: euros(raw * 100n), rounded_down: raw % 100n !== 0n };
+    }
+
+    const rise = (first - start) * units;
+    return {
+        quantity: quantity === null ? null : Number(units), unit_price: unitPrice(start),
+        gross_entry: euros(entry * scale), entry_commission: euros(buy),
+        exit_commission_unchanged: euros(feeAt(entry)), debit: euros(debit),
+        unchanged_credit: euros(entry * scale - feeAt(entry)),
+        unchanged_net: euros(net(entry)), zero_value_net: euros(-debit),
+        break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
+        rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
+        rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
+        previous_tick: outcome(first - 1n), later_loss: outcome(later)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkFees };
+
+/* Offline paper calculations for the dated EUR rows in build_demo.data().
+ * Callers supply all fields. Only scope is a boolean, all amounts are ungrouped
+ * decimal strings in euros. Display the source from the page's catalogue.
+ *
+ * Error codes: scope (missing consent), tariff (unsupported schedule), input
+ * (wrong fields), quantity, price, levels (target, stop or gap), periods,
+ * amounts (monthly contribution format), range (amount or tariff bounds),
+ * budget (first unfunded order, numeric shortfall and timing in error.details).
+ * No user text is returned on errors. */
+function checkBelgian(row, input) {
+    return calculateWorkshopCharges(row, input, true);
+}
+
+function checkBelgianFlat(row, input) {
+    return calculateWorkshopCharges(row, input, true, true);
+}
+
+function checkCadence(row, input) {
+    return calculateWorkshopCharges(row, input, false);
+}
+
+function calculateWorkshopCharges(row, input, belgian, flatOnly) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const limit = 100000000000n; // €1 billion in cents
+    const fail = code => { throw new Error(code); };
+    const max = (a, b) => a > b ? a : b;
+    const ceil = (a, b) => (a + b - 1n) / b;
+    function euros(micro) {
+        const n = Number(micro);
+        if (!Number.isSafeInteger(n)) fail("range");
+        return n / 1000000;
+    }
+
+    function whole(raw, error) {
+        if (typeof raw !== "string" || !/^[1-9][0-9]{0,8}$/.test(raw) || !BigInt(raw)) fail(error);
+        return BigInt(raw);
+    }
+    function cents(raw, error) {
+        const match = typeof raw === "string" && /^(0|[1-9][0-9]{0,9})(?:[.,]([0-9]{1,2}))?$/.exec(raw);
+        if (!match) fail(error);
+        const value = BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if (!value && (error !== "amounts" || match[1] !== "0")) fail(error);
+        return value;
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
+    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
+    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
+        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
+        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
+    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
+
+    const start = cents(input.unit_price, "price");
+    const months = belgian ? 1n : whole(input.months, "periods");
+    const block = belgian ? 1n : whole(input.group_months, "periods");
+    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
+    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
+    const units = count * months;
+    const entry = units * start;
+    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
+    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
+
+    function band(upper, floor, rate) {
+        if (!Number.isFinite(floor) || floor < 0 || !Number.isInteger(rate) || rate < 0 ||
+            rate >= 10000 || (!floor && !rate)) fail("tariff");
+        return { upper, minimum: floor ? cents(String(floor), "tariff") * scale : 0n, rate: BigInt(rate) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" || !item.market || !item.tier ||
+            typeof item.id !== "string" || !item.id.startsWith(item.source + "-") ||
+            !["SAXO-BE", "BOLERO"].includes(item.source)) fail("tariff");
+        if (belgian && (item.market !== "Brussels" ||
+            !["SAXO-BE-BRU-BRONZE", "SAXO-BE-BRU-SILVER", "SAXO-BE-BRU-GOLD", "BOLERO-BRU"].includes(item.id))) {
+            fail("tariff");
+        }
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) fail("tariff");
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined || (belgian && fee.commission_bps > 8)) fail("tariff");
+            return [band(belgian ? null : limit, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.commission_bps !== 0 || fee.minimum_quote !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3 || !Number.isFinite(part[0]) ||
+                (belgian && part[2] !== 0)) fail("tariff");
+            const upper = cents(String(part[0]), "tariff");
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+    const bands = bandsFor(row);
+    function fee(value) {
+        const b = bands.find(b => b.upper === null || value <= b.upper);
+        if (!b) fail("range");
+        return max(b.minimum, value * b.rate);
+    }
+    function tax(value) {
+        if (!belgian) return 0n;
+        // CDTD arts. 122–124, 204/2. One collection on each consideration.
+        const rounded = (value * 35n + 5000n) / scale;
+        return (rounded > 160000n ? 160000n : rounded) * scale;
+    }
+
+    // Both models have one resale. Use the actual number of separately billed
+    // purchases for the debit. All calculations up to the receipt use integers.
+    const entryTax = tax(entry);
+    const resale = fee(entry);
+    function position(buy) {
+        const debit = entry * scale + buy + entryTax;
+        const net = tick => tick * units * scale - fee(tick * units) - tax(tick * units) - debit;
+        function outcome(tick) {
+            const value = tick * units;
+            const sell = fee(value), saleTax = tax(value);
+            const costs = buy + sell + entryTax + saleTax;
+            const gross = (value - entry) * scale;
+            const result = {
+                unit_price: euros(tick * scale), gross: euros(gross), exit_commission: euros(sell),
+                costs: euros(costs), net: euros(gross - costs)
+            };
+            if (belgian) {
+                result.value = euros(value * scale);
+                result.exit_tob = euros(saleTax);
+                result.credit = euros(value * scale - sell - saleTax);
+                result.commissions = euros(buy + sell);
+                result.tob = euros(entryTax + saleTax);
+            }
+            return result;
+        }
+        function threshold() {
+            let first = null, later = null, lower = 0n;
+            const step = units * scale;
+            for (const {upper} of bands) {
+                const low = lower / units + 1n;
+                if (upper !== null) lower = upper;
+                if (upper !== null && low * units > upper) continue;
+                if (first !== null) {
+                    if (net(low) < 0n) {
+                        later = low;
+                        break;
+                    }
+                    continue;
+                }
+                // Charges within a band never decrease. Skip only ticks unable
+                // to cover today's debit even at the current sale charges.
+                let tick = max(low, ceil(debit, step));
+                while (upper === null || tick * units <= upper) {
+                    const value = tick * units;
+                    const required = debit + fee(value) + tax(value);
+                    if (tick * step >= required) {
+                        first = tick;
+                        break;
+                    }
+                    tick = ceil(required, step);
+                }
+                // One cent of tax rounding can undo a sub-cent gain on the
+                // next tick. Over €0.02 the ≤8 bp Brussels commission plus
+                // 35 bp tax and 1 cent rounding drift cannot erase the rise.
+                if (belgian && first !== null && (upper === null || (first + 1n) * units <= upper) &&
+                    net(first + 1n) < 0n) {
+                    later = first + 1n;
+                    break;
+                }
+            }
+            if (first === null) {
+                if (belgian) fail("range");
+                return { break_even_price: null, at_break_even: null, previous_tick: null,
+                    later_loss: null, rise_eur: null, rise_pct: null };
+            }
+            if (net(first) < 0n || net(first - 1n) >= 0n) fail("range");
+            const rise = (first - start) * units;
+            const result = {
+                break_even_price: euros(first * scale), at_break_even: outcome(first),
+                previous_tick: outcome(first - 1n), later_loss: later === null ? null : outcome(later),
+                rise_eur: euros(rise * scale), rise_pct: Number(rise * 100n) / Number(entry)
+            };
+            if (belgian) {
+                result.grid = "per_share";
+                result.tick = 0.01;
+                result.break_even_value = euros(first * step);
+                result.rise_per_share = euros((first - start) * scale);
+            }
+            return result;
+        }
+        const base = {
+            gross_entry: euros(entry * scale), entry_commission: euros(buy), debit: euros(debit),
+            zero_value_net: euros(-debit), ...threshold()
+        };
+        return {base, outcome, net};
+    }
+
+    if (belgian) {
+        const {base, outcome, net} = position(resale);
+        const flat = outcome(start);
+        const result = {
+            base: { ...base, quantity: Number(units), unit_price: euros(start * scale), entry_tob: euros(entryTax),
+                unchanged_net: flat.net, unchanged_credit: flat.credit },
+            exits: { flat }, two_outcomes: null
+        };
+        if (flatOnly) return result;
+        const target = cents(input.target, "levels");
+        const stop = cents(input.stop, "levels");
+        const gap = cents(input.gap, "levels");
+        if (target <= start || stop >= start || gap >= stop) fail("levels");
+        if (target * units > limit) fail("range");
+        result.exits = { flat, target: outcome(target), stop: outcome(stop), gap: outcome(gap) };
+        const gain = net(target), loss = -net(stop);
+        result.two_outcomes = {
+            status: gain > 0n ? "conditional" : gain === 0n ? "flat_target" : "impossible",
+            rate: gain > 0n ? Number(loss) / Number(gain + loss) : null,
+            gain: euros(gain), loss: euros(loss), assumes_only: ["target", "stop"]
+        };
+        return result;
+    }
+
+    const credit = entry * scale - resale;
+    function plan(name, interval) {
+        const orders = months / interval;
+        const shares = interval * count;
+        const charge = fee(shares * start);
+        const buy = orders * charge;
+        const {base} = position(buy);
+        const report = {
+            ...base, exit_commission: euros(resale), credit: euros(credit), gross: 0,
+            costs: euros(buy + resale), net: euros(-buy - resale), orders: Number(orders),
+            shares_per_order: Number(shares), interval: Number(interval), commission_per_order: euros(charge),
+            schedule: [], share_months: 0
+        };
+        return {name, interval, shares, charge, buy, report, cash: 0n};
+    }
+    const monthly = plan("monthly", 1n), grouped = plan("grouped", block);
+    function shortfall(plan, month, stage, available, required) {
+        const error = new Error("budget");
+        error.details = { plan: plan.name, month: Number(month), stage, available: euros(available),
+            required: euros(required), shortfall: euros(required - available) };
+        throw error;
+    }
+    // Both alternatives start empty. A later contribution or resale cannot
+    // fund an earlier ticket. Check monthly first on a shared purchase date.
+    for (let month = 1n; month <= months; month++) {
+        for (const p of [monthly, grouped]) {
+            const available = p.cash + budget * scale;
+            const due = month % p.interval === 0n;
+            const shares = due ? p.shares : 0n, charge = due ? p.charge : 0n;
+            const debit = shares * start * scale + charge;
+            if (debit > available) shortfall(p, month, "purchase", available, debit);
+            p.cash = available - debit;
+            p.report.share_months += Number(shares * (months - month));
+            p.report.schedule.push({
+                month: Number(month), available: euros(available), quantity: Number(shares),
+                commission: euros(charge), debit: euros(debit), cash_left: euros(p.cash),
+                shares_held: Number(month / p.interval * p.shares)
+            });
+        }
+    }
+    for (const p of [monthly, grouped]) {
+        if (p.cash + credit < 0n) shortfall(p, months, "sale", p.cash, -credit);
+        p.report.cash_left = euros(p.cash);
+        p.report.final_cash = euros(p.cash + credit);
+    }
+    const passive = {
+        currency: "EUR", months: Number(months), monthly_budget: euros(budget * scale),
+        capital: euros(months * budget * scale), cash_net: 0, savings: null, unavailable: "missing_dates_and_sourced_rate"
+    };
+    return {
+        months: Number(months), monthly_quantity: Number(count), unit_price: euros(start * scale),
+        monthly_budget: passive.monthly_budget, group_months: Number(block), max_wait_months: Number(block - 1n),
+        quantity: Number(units), total_budget: passive.capital, gross_entry: euros(entry * scale), passive,
+        monthly: monthly.report, grouped: grouped.report, cost_difference: euros(monthly.buy - grouped.buy)
+    };
+}
+
+/* Optional ceilings for a fully paid purchase. A sale can require cash too:
+ * its costs may exceed its entire proceeds. Compare alternative fills separately. */
+function checkCoverage(base, exits, budget, lossLimit) {
+    "use strict";
+    const micro = x => {
+        if (!Number.isFinite(x) || !Number.isSafeInteger(Math.round(x * 1e6))) throw new Error("range");
+        return BigInt(Math.round(x * 1e6));
+    };
+    function amount(raw) {
+        if (typeof raw !== "string" || raw.length > 13) throw new Error("ceiling");
+        const match = /^(0|[1-9]\d{0,9})(?:[.,](\d{1,2}))?$/.exec(raw);
+        if (!match) throw new Error("ceiling");
+        const cents = BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if (cents > 100000000000n) throw new Error("ceiling");
+        return cents * 10000n;
+    }
+    const euros = n => Number(n) / 1e6;
+    const available = budget === "" ? null : amount(budget);
+    const cap = lossLimit === "" ? null : amount(lossLimit);
+    const extra = {}, losses = {};
+    let largest = 0n;
+    for (const [key, fill] of Object.entries(exits)) {
+        const credit = Object.hasOwn(fill, "credit") ? micro(fill.credit) : micro(fill.value) - micro(fill.exit_commission);
+        if (credit < 0n) {
+            extra[key] = euros(-credit);
+            if (-credit > largest) largest = -credit;
+        }
+        if (cap !== null && -micro(fill.net) > cap) losses[key] = euros(-micro(fill.net) - cap);
+    }
+    const required = micro(base.debit) + largest;
+    return {
+        extra, required: euros(required), exceeded_by: losses,
+        shortfall: available === null ? null : euros(required > available ? required - available : 0n),
+        zero_excess: cap === null ? null : euros(-micro(base.zero_value_net) > cap ? -micro(base.zero_value_net) - cap : 0n)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage };
+
+/* No I/O. Cash movements in integer cents. Unit returns and drawdowns use
+ * ratios of BigInts until the boundary where numbers are shown to the reader. */
+function insightMath() {
+    "use strict";
+    const fail = code => { throw new Error(code); };
+    function fields(item, required, optional = []) {
+        if (item === null || typeof item !== "object" || Array.isArray(item) ||
+            !required.every(k => Object.hasOwn(item, k)) ||
+            Object.keys(item).some(k => !required.includes(k) && !optional.includes(k))) fail("input");
+    }
+    function cents(value, signed = false) {
+        if (typeof value !== "string" || value.length > 14 || /[\s]/.test(value)) fail("amount");
+        const match = /^(-?)(0|[1-9]\d{0,9})(?:[.,](\d{1,2}))?$/.exec(value);
+        if (!match || (match[1] && !signed)) fail("amount");
+        const n = BigInt(match[2]) * 100n + BigInt((match[3] || "").padEnd(2, "0"));
+        if (n > 100000000000n) fail("amount");
+        return match[1] ? -n : n;
+    }
+    // Maximum sum of 100 amounts or 24 indexed ratios fits the display range.
+    const money = n => Number(n) / 100;
+    const ratio = (a, b) => Number(a) / Number(b);
+    const percent = (a, b) => ratio(100n * a, b);
+    function day(raw) {
+        if (typeof raw !== "string" || raw.length !== 10 || raw.startsWith("0000") ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(raw)) fail("date");
+        const d = new Date(raw + "T00:00:00Z");
+        if (!Number.isFinite(d.getTime()) || d.toISOString().slice(0, 10) !== raw) fail("date");
+        return d.getTime() / 86400000;
+    }
+    return { fail, fields, cents, money, ratio, percent, day };
+}
+
+function checkFlows(input) {
+    "use strict";
+    const { fail, fields, cents, money, ratio, percent, day } = insightMath();
+    fields(input, ["start", "currency", "opening", "rows"]);
+    const { currency, start, rows } = input;
+    if (!"EUR USD GBP CHF CAD AUD NZD HKD SGD INR BRL MXN PLN SEK NOK DKK ZAR".split(" ").includes(currency)) {
+        fail("currency");
+    }
+    if (!Array.isArray(rows) || !rows.length || rows.length > 24) fail("count");
+    const opening = cents(input.opening);
+    if (!opening) fail("amount");
+    let before = opening, cash = opening, flows = 0n, net = 0n, costs = 0n;
+    let last = day(start), unavailable = null, withCosts = false;
+    let a = 1n, b = 1n, drawA = 1n, drawB = 1n, worstA = 1n, worstB = 1n;
+    const results = [];
+    for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        fields(row, ["date", "value", "flow"], ["costs"]);
+        const end = day(row.date);
+        if (end <= last) fail("date");
+        if (i === 0) withCosts = Object.hasOwn(row, "costs");
+        if (withCosts !== Object.hasOwn(row, "costs")) fail("costs");
+        const value = cents(row.value), flow = cents(row.flow, true);
+        const fee = withCosts ? cents(row.costs) : 0n;
+        const after = value + flow;
+        if (after < 0n || (value === 0n && flow) || (i < rows.length - 1 && !after)) fail("restart");
+        const movement = value - before;
+        net += movement;
+        costs += fee;
+        cash += flow;
+        flows += flow;
+        if (cash < 0n && !unavailable) unavailable = row.date;
+        // Ratio to starting index, and separately to the latest peak. Reset
+        // the latter at a new high to avoid a product of two long histories.
+        a *= value;
+        b *= before;
+        drawA *= value;
+        drawB *= before;
+        if (drawA >= drawB) drawA = drawB = 1n;
+        if (drawA * worstB < worstA * drawB) [worstA, worstB] = [drawA, drawB];
+        results.push({
+            date: row.date, before: money(before), value: money(value), flow: money(flow), closing: money(after),
+            net: money(movement), costs: withCosts ? money(fee) : null,
+            gross: withCosts ? money(movement + fee) : null,
+            return_pct: percent(movement, before), index_level: ratio(a, b), total_loss: a === 0n,
+            twr_pct: percent(a - b, b), drawdown_pct: percent(drawB - drawA, drawB)
+        });
+        before = after;
+        last = end;
+    }
+    const shortfall = net < 0n ? -net : 0n;
+    return {
+        currency, start, end: rows.at(-1).date, opening: money(opening), days: last - day(start),
+        closing: money(before), flows: money(flows), net_contributions: money(opening + flows),
+        cash: { closing: unavailable ? null : money(cash), net: unavailable ? null : 0, unavailable_at: unavailable },
+        change: money(before - opening), net: money(net), costs: withCosts ? money(costs) : null,
+        gross: withCosts ? money(net + costs) : null, rows: results, shortfall: money(shortfall),
+        recovery_pct: !shortfall ? 0 : before ? percent(shortfall, before) : null,
+        index_level: ratio(a, b), total_loss: a === 0n, twr_pct: percent(a - b, b),
+        max_drawdown_pct: percent(worstB - worstA, worstB),
+        index_recovery_pct: drawA ? percent(drawB - drawA, drawA) : null
+    };
+}
+
+function checkAudit(input) {
+    "use strict";
+    const { fail, fields, cents, money, ratio } = insightMath();
+    fields(input, ["currency", "closes"], ["split_after", "extra_cost_per_close"]);
+    if (!["EUR", "USD", "GBP", "CHF", "CAD"].includes(input.currency)) fail("currency");
+    if (!Array.isArray(input.closes) || input.closes.length < 1 || input.closes.length > 100) fail("count");
+    const trades = Array.from(input.closes, row => {
+        fields(row, ["gross", "costs"]);
+        return { gross: cents(row.gross, true), costs: cents(row.costs) };
+    });
+    const after = input.split_after;
+    if (Object.hasOwn(input, "split_after") && (!Number.isInteger(after) || after < 1 || after >= trades.length)) {
+        fail("split");
+    }
+    const rows = [];
+    function measure(list, extra, trace = false) {
+        const n = list.length, count = BigInt(n);
+        let gross = 0n, costs = 0n, net = 0n, peak = 0n, drop = 0n, squares = 0n;
+        let sums = 0n, decline = 0n, biggest = 0n, best = null, bestCount = 0;
+        let wins = 0, gains = 0, ties = 0, erased = 0, run = 0, longest = 0;
+        for (const trade of list) {
+            const fee = trade.costs + extra, result = trade.gross - fee;
+            gross += trade.gross;
+            costs += fee;
+            net += result;
+            squares += result * result;
+            if (trade.gross > 0n) {
+                wins++;
+                if (result <= 0n) erased++;
+            }
+            if (result > 0n) {
+                gains++;
+                sums += result;
+            } else if (!result) ties++;
+            if (best === null || result > best) {
+                best = result;
+                bestCount = 1;
+            } else if (result === best) bestCount++;
+            run = result < 0n ? run + 1 : 0;
+            decline = run ? decline - result : 0n;
+            if (run > longest) longest = run;
+            if (decline > biggest) biggest = decline;
+            if (net > peak) peak = net;
+            if (peak - net > drop) drop = peak - net;
+            if (trace) rows.push({
+                gross: money(trade.gross), costs: money(fee), net: money(result),
+                cumulative_net: money(net), drawdown: money(peak - net)
+            });
+        }
+        const losses = sums - net;
+        return {
+            count: n, gross: money(gross), costs: money(costs), net: money(net),
+            positive_gross: wins, positive_net: gains, ties, losses: n - gains - ties,
+            gross_winners_not_positive_net: erased, best_net: money(best), best_count: bestCount,
+            net_without_best: money(net - best), depends_on_best: net > 0n ? net - best <= 0n : null,
+            mean_net: ratio(net, 100n * count), net_stddev: Math.sqrt(Number(count * squares - net * net)) / (100 * n),
+            longest_loss_streak: longest, largest_streak_loss: money(biggest), max_drawdown: money(drop),
+            profit_factor: losses ? ratio(sums, losses) : null,
+            extra_cost_to_erase_per_close: net > 0n ? ratio(net, 100n * count) : null,
+            small_sample: n < 30
+        };
+    }
+    function split(extra) {
+        if (!after) return null;
+        const initial = measure(trades.slice(0, after), extra);
+        const control = measure(trades.slice(after), extra);
+        const change = Math.round(control.max_drawdown * 100) - Math.round(initial.max_drawdown * 100);
+        return { after, initial, control, drawdown_change: change / 100, drawdown_worsened: change > 0 };
+    }
+    let stress = null;
+    if (Object.hasOwn(input, "extra_cost_per_close")) {
+        const extra = cents(input.extra_cost_per_close);
+        stress = { ...measure(trades, extra), split: split(extra),
+                   extra_cost_per_close: money(extra), additional_costs: money(extra * BigInt(trades.length)) };
+    }
+    return { currency: input.currency, ...measure(trades, 0n, true), rows, split: split(0n), stress };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkFlows, checkAudit };
+
+/* Local-only controller. Navigation and share links contain known lesson names only. */
+(function () {
+    "use strict";
+    const book = {"audit":[["2.0","4.0"],["10.0","4.0"],["-10.0","4.0"],["4.0","4.0"]],"currencies":["AUD","BRL","CAD","CHF","DKK","EUR","GBP","HKD","INR","MXN","NOK","NZD","PLN","SEK","SGD","USD","ZAR"],"example":"SAXO-BE-BRU-BRONZE","rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.9.0"};
+    const fr = document.documentElement.lang === "fr";
+    const t = (a, b) => fr ? a : b;
+    const get = id => document.getElementById(id);
+    const value = id => get(id).value;
+    const set = (id, x) => { get(id).textContent = x; };
+    const ledger = get("ledger"), detail = get("detail");
+    const locale = t("fr-FR", "en-GB");
+    const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
+    const decimals = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    const sign = x => x < 0 ? "−" : x > 0 ? "+" : "";
+    const num = (x, signed = false) => (signed ? sign(x) : x < 0 ? "−" : "") + decimals.format(Math.abs(x));
+    const cash = (x, unit = "EUR", signed = false) => {
+        const digits = decimals.format(Math.abs(x));
+        const marker = signed ? sign(x) : x < 0 ? "−" : "";
+        return marker + (unit === "EUR" ? t(digits + " €", "€" + digits) : digits + " " + unit);
+    };
+    const pct = (x, signed = false) => {
+        if (x === null) return t("impossible à partir de zéro", "impossible from zero");
+        if (x && Math.abs(x) < 0.000001) return (x < 0 ? "> −" : "< ") + num(0.000001) + " %";
+        return (x === Number(x.toFixed(6)) ? "" : "≈ ") + num(x, signed) + t(" %", "%");
+    };
+    function factor(x) {
+        if (x === null) return t("Aucune perte", "No losses");
+        const rounded = Number(x.toFixed(6));
+        if (x && !rounded) return "< " + num(0.000001);
+        if (rounded === 1 && x !== 1) return x < 1 ? "< 1" : "> 1";
+        return (rounded === x ? "" : "≈ ") + num(x);
+    }
+    const euro = x => cash(x, "EUR", true);
+    const lessons = {
+        flows: [t("Mon compte a augmenté. Ai-je gagné de l’argent ?", "My balance went up. Did I make money?"),
+                t("Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.",
+                  "A deposit changes the balance. Take it out of the calculation to measure the result."), flows],
+        trade: [t("À quel prix est-ce que je récupère ma mise ?", "What price covers all the costs I entered?"),
+                t("Vérifiez le seuil, puis comparez un stop à une sortie plus basse après un saut de prix.",
+                  "Check the first break-even price and the cost of a fill below a stop."), trade],
+        cadence: [t("Combien coûtent mes achats réguliers ?", "What do regular purchases cost me?"),
+                  t("Même budget, même cours et même revente. Seul le calendrier des achats change.",
+                    "Same cash, price and final sale. Only the purchase dates change."), cadence],
+        audit: [t("Mes gains résistent-ils aux frais ?", "Do my gains survive the fees?"),
+                t("Regardez le net de chaque opération, puis retirez la meilleure pour tester le résultat.",
+                  "Check each net result, then take out one best close to see how much it mattered."), audit]
+    };
+    let active = "flows";
+    const page = t("lab.html", "lab-en.html"), other = t("lab-en.html", "lab.html");
+    const archive = "https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/.agents/skills/trade-replay/references/";
+    function el(name, content, cls) {
+        const node = document.createElement(name);
+        if (content !== undefined) node.textContent = content;
+        if (cls) node.className = cls;
+        return node;
+    }
+    function note(parent, text) { parent.append(el("p", text, "note")); }
+    function link(parent, text, href) {
+        const a = el("a", text + " ↗");
+        a.href = href;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        parent.append(a);
+    }
+    function section(name, labels, rows) {
+        const group = el("div", undefined, "group");
+        group.append(el("h3", name));
+        const table = el("table");
+        table.setAttribute("aria-label", name);
+        const head = table.createTHead().insertRow();
+        for (const label of labels) {
+            const th = el("th", label);
+            th.scope = "col";
+            head.append(th);
+        }
+        const body = table.createTBody();
+        for (const row of rows) {
+            const tr = body.insertRow();
+            const th = el("th", row[0]);
+            th.scope = "row";
+            tr.append(th);
+            for (const x of row.slice(1)) tr.append(el("td", x));
+        }
+        const box = el("div", undefined, "scroll");
+        box.setAttribute("tabindex", "0");
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", name);
+        box.append(table);
+        group.append(box);
+        detail.append(group);
+        return group;
+    }
+    function evidence(...paragraphs) {
+        const group = el("div", undefined, "group");
+        group.append(el("h3", t("Hypothèses et sources", "Assumptions and sources")));
+        for (const p of paragraphs) note(group, p);
+        detail.append(group);
+        return group;
+    }
+    function show(title, headline, conclusion, bars, entries) {
+        set("out-title", title);
+        set("number", headline);
+        get("number").className = headline.length > 18 ? "small" : headline.length > 12 ? "mid" : "";
+        set("conclusion", conclusion);
+        const scale = Math.max(0.01, ...bars.map(x => Math.abs(x[1])));
+        const picture = get("picture");
+        for (const [label, amount, formatted] of bars) {
+            const bar = el("div", undefined, "bar");
+            const gauge = el("meter");
+            gauge.min = 0;
+            gauge.max = scale;
+            gauge.value = Math.abs(amount);
+            gauge.className = amount < 0 ? "loss" : "neutral";
+            bar.append(el("span", label), gauge, el("strong", formatted));
+            picture.append(bar);
+        }
+        const list = el("dl");
+        for (const [label, result] of entries) {
+            const row = el("div");
+            row.append(el("dt", label), el("dd", result));
+            list.append(row);
+        }
+        ledger.append(list);
+    }
+    const names = { Brussels: "Bruxelles", Lisbon: "Lisbonne", Germany: "Allemagne", Spain: "Espagne",
+        Frankfurt: "Francfort", Finland: "Finlande", Austria: "Autriche", Vienna: "Vienne",
+        Athens: "Athènes", "BME Spain": "Espagne (BME)" };
+    function rowFor(id) { return book.rows.find(r => r.id === id); }
+    function label(row) {
+        return book.sources[row.source].provider + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
+    }
+    function pricing(row) {
+        const { commission_bps: bps, minimum_quote: min, brackets } = row.fee;
+        if (brackets) return t("Courtage par tranches, à chaque opération.", "Fees vary by order size.");
+        return t("Par ordre, ", "Per order, ") + pct(bps / 100) + t(" du montant, minimum ", " of value, minimum ") + cash(min) + ".";
+    }
+    function source(parent, row) {
+        const ref = book.sources[row.source];
+        const stamp = ref.effective_from ? t("effet ", "effective ") : t("édition ", "edition ");
+        note(parent, label(row) + " · " + stamp + ref.dated + t(" · consulté le ", " · consulted ") + ref.consulted_on
+            + t(" · fin inconnue · à revérifier, échéance de revue ", " · end unknown · verify terms, review due ") + ref.review_due + ".");
+        link(parent, t("Barème officiel", "Official schedule"), ref.url);
+        if (row.fee.brackets) {
+            const box = el("details");
+            box.append(el("summary", t("Voir les tranches", "Show fee bands")));
+            for (const [limit, fixed, bps] of row.fee.brackets) {
+                note(box, t("Jusqu’à ", "Up to ") + cash(limit) + " · " + cash(fixed)
+                    + (bps ? t(" ou ", " or ") + pct(bps / 100) + t(" si supérieur", " if higher") : ""));
+            }
+            parent.append(box);
+        }
+    }
+
+    function flows() {
+        const unit = value("flow-currency");
+        const amount = x => cash(x, unit), delta = x => cash(x, unit, true);
+        const r = checkFlows({
+            currency: unit, start: "2026-01-02", opening: value("opening"),
+            rows: [{ date: "2026-01-30", value: value("mark"), flow: value("flow").replace(/^\+(?=\d)/, "") }, { date: "2026-02-27", value: value("closing"), flow: "0" }]
+        });
+        const [a, b] = r.rows;
+        const words = r.flows < 0 ? t("retrait", "withdrawal") : t("versement", "deposit");
+        show(t("Résultat hors versements et retraits", "Result excluding deposits and withdrawals"),
+            delta(r.net), t("Le solde varie de ", "The balance changed by ") + delta(r.change) + t(", dont un ", ", including a ")
+                + words + t(" de ", " of ") + amount(Math.abs(r.flows)) + ".",
+            [[t("Solde au départ", "Opening"), r.opening, amount(r.opening)],
+             [t("Après le flux", "After transfer"), a.closing, amount(a.closing)],
+             [t("Solde final", "Closing"), r.closing, amount(r.closing)]],
+            [[t("Avant le mouvement", "Before the transfer"), delta(a.net)],
+             [t("Après le mouvement", "After the transfer"), delta(b.net)],
+             [t("Résultat sur 56 jours", "Result over 56 days"), delta(r.net)]]);
+        note(ledger, amount(r.closing) + " − " + amount(r.opening) + " − (" + delta(r.flows) + ") = " + delta(r.net));
+        if (r.shortfall) note(ledger, t("Pour combler la perte sans nouveau flux ni coût, il manque ",
+            "To close the loss without further flows or charges, the shortfall is ") + amount(r.shortfall) +
+            " (" + pct(r.recovery_pct) + ").");
+        note(ledger, r.cash.unavailable_at
+            ? t("Impossible de financer le retrait avec les seules espèces de départ.",
+                "Opening cash alone could not fund the withdrawal.")
+            : t("Les mêmes flux en espèces, sans intérêt ni frais, laisseraient ",
+                "The same flows held in cash with no interest or fees would leave ") + amount(r.cash.closing) + ".");
+        const g = section(t("Chaque période séparément", "Each period separately"),
+            [t("Date", "Date"), t("Départ", "Start"), t("Avant flux", "Pre-flow"), t("Flux", "Flow"), t("Fin", "End")],
+            r.rows.map(row => [row.date, num(row.before), num(row.value), num(row.flow, true), num(row.closing)]));
+        note(g, t("Valeurs en ", "Values in ") + unit + t(", déjà nettes des frais prélevés. Brut et frais inconnus. Le retrait ou l’apport intervient après la première évaluation.",
+            ", after charges already taken. Gross and fees unknown. The transfer follows the first valuation."));
+        const index = !r.total_loss && r.twr_pct < 0 && Math.round(r.twr_pct * 1e6) === -1e8
+            ? "> −100 %" : pct(r.twr_pct, true);
+        const draw = !r.total_loss && Math.round(r.max_drawdown_pct * 1e6) === 1e8
+            ? "< 100 %" : pct(r.max_drawdown_pct);
+        const z = section(t("Performance indépendante du montant versé", "Time-weighted performance"),
+            [t("Mesure", "Measure"), t("Résultat", "Result")], [
+                [t("Performance des deux périodes liées", "Linked two-period return"), index],
+                [t("Repli maximal de l’indice aux dates observées", "Index drawdown at observed dates"), draw],
+                [t("Hausse du dernier niveau jusqu’au sommet", "Rise from the last index level back to the peak"),
+                 pct(r.index_recovery_pct)]
+            ]);
+        note(z, "(" + num(a.value) + " / " + num(a.before) + ") × (" + num(b.value) + " / " + num(b.before) +
+            ") − 1 → " + index + ". " + t("Le retour au sommet de l’indice et le montant à récupérer dans le compte mesurent deux choses différentes.",
+            "The index recovery and the money shortfall answer different questions."));
+        const ref = evidence(t("Un seul flux extérieur le 30 janvier. Pas de conversion ni de fiscalité recalculée. Aucun taux d’épargne daté. Les variations entre deux observations sont inconnues.",
+            "One external flow on January 30. No FX or tax recalculation. No dated savings rate. Changes between valuations are unknown."));
+        link(ref, t("Méthode et limites", "Method and limits"), archive + "FLOWS.md");
+    }
+
+    function trade() {
+        const row = rowFor(value("schedule"));
+        const quantity = value("quantity"), price = value("price"), taxed = get("tob").checked;
+        const target = value("target"), stop = value("stop"), gap = value("gap");
+        const risk = get("risk").checked;
+        if (!/^[1-9]\d{0,8}$/.test(quantity)) throw new Error("quantity");
+        const { cents } = insightMath();
+        const p = cents(price);
+        if (!p) throw new Error("price");
+        if (risk) {
+            const x = cents(target), y = cents(stop), z = cents(gap);
+            if (!(x > p && p > y && y > z && z > 0n)) throw new Error("levels");
+        }
+        let base, exits, odds;
+        if (taxed) {
+            if (row.market !== "Brussels") throw new Error("scope");
+            const purchase = { quantity, unit_price: price, scope: true };
+            ({ base, exits, two_outcomes: odds } = risk
+                ? checkBelgian(row, { ...purchase, target, stop, gap })
+                : checkBelgianFlat(row, purchase));
+        } else {
+            base = checkFees(row, quantity, price);
+            const test = exit => checkFees(row, quantity, price, { exit });
+            exits = { flat: test(price) };
+            if (risk) {
+                Object.assign(exits, { target: test(target), stop: test(stop), gap: test(gap) });
+                const gain = exits.target.net, loss = -exits.stop.net;
+                const rate = gain > 0 ? loss / (gain + loss) : null;
+                odds = { gain, loss, rate };
+            }
+        }
+        const { flat, target: up, stop: down, gap: miss } = exits;
+        const bars = risk ? [[t("Objectif", "Target"), up.net, euro(up.net)],
+                      [t("Au stop", "At stop"), down.net, euro(down.net)],
+                      [t("Après gap", "After gap"), miss.net, euro(miss.net)]] :
+                     [[t("Même prix", "Flat"), flat.net, euro(flat.net)],
+                      [t("Pas précédent", "Prior tick"), base.previous_tick.net, euro(base.previous_tick.net)],
+                      [t("Au seuil", "At threshold"), base.at_break_even.net, euro(base.at_break_even.net)]];
+        const title = taxed ? t("Seuil avec courtage et TOB", "Break-even with brokerage and TOB")
+            : t("Seuil du courtage seul", "Brokerage-only break-even");
+        show(title, cash(base.break_even_price),
+            pct(base.rise_pct, true) + t(" de hausse, soit ", " rise, or ") + euro(base.rise_eur) +
+            t(" au total. À prix inchangé, ", " in total. Unchanged, ") + euro(flat.net) + ".",
+            bars, [[t("Débit à l’achat", "Entry debit"), cash(base.debit)],
+                   [t("Crédit à prix inchangé", "Unchanged sale credit"), cash(base.unchanged_credit)],
+                   [t("À zéro sans revente", "At zero without a sale"), euro(base.zero_value_net)]]);
+        const cover = checkCoverage(base, exits, value("funds"), value("cap"));
+        const labels = { flat: t("Inchangé", "Flat"), target: t("Objectif", "Target"), stop: "Stop", gap: "Gap" };
+        const items = obj => Object.entries(obj).map(([k, x]) => labels[k] + " " + cash(x)).join(" · ");
+        if (Object.keys(cover.extra).length) note(ledger,
+            t("Les frais de ces ventes dépassent le produit de la vente. Espèces à ajouter au débit initial selon la sortie · ",
+              "Sale charges exceed the proceeds. Additional cash beyond the initial debit by exit · ") +
+              items(cover.extra) + ". " + t("Besoin total le plus élevé ", "Largest total cash need ") + cash(cover.required) + ".");
+        if (cover.shortfall !== null) note(ledger,
+            t("Budget de ", "Budget of ") + cash(Number(value("funds").replace(",", "."))) +
+            t(" · Besoin pour les cas affichés ", " · Cash needed for the scenarios shown ") + cash(cover.required) +
+            t(" · Manque ", " · Shortfall ") + cash(cover.shortfall) + ".");
+        if (cover.zero_excess !== null) {
+            const breaches = items(cover.exceeded_by);
+            note(ledger, t("Perte tolérée ", "Loss limit ") + cash(Number(value("cap").replace(",", "."))) +
+                (breaches ? t(" · Dépassement par sortie ", " · Excess loss by exit ") + breaches :
+                    t(" · Aucun dépassement sur les reventes testées", " · No excess on the resales tested")) +
+                t(". À zéro sans revente, dépassement ", ". At zero without a sale, excess ") + cash(cover.zero_excess) +
+                t(". Cette limite n’est pas une protection.", ". This limit offers no protection."));
+        }
+        if (risk) note(ledger, t("Le stop est un seuil de déclenchement. La perte après ce gap peut encore être dépassée.",
+            "A stop is a trigger. The loss can exceed this gap scenario."));
+        if (base.later_loss) note(ledger, t("Attention, le net repasse sous zéro à ",
+            "Caution, net falls below zero again at ") + cash(base.later_loss.unit_price) + " (" + euro(base.later_loss.net) + ").");
+        const rows = [[t("Inchangé", "Flat"), flat], [t("Centime précédent", "Prior cent"), base.previous_tick],
+                      [t("Point mort", "Break-even"), base.at_break_even]];
+        if (risk) rows.push([t("Objectif", "Target"), up], ["Stop", down], ["Gap", miss]);
+        const g = section(t("Sorties possibles en euros", "Possible exits in euros"),
+            [t("Sortie", "Exit"), t("Cours", "Price"), t("Brut", "Gross"), t("Courtage", "Brokerage"),
+             ...(taxed ? ["TOB"] : []), t("Coûts", "Costs"), "Net"],
+            rows.map(([name, v]) => [name, num(v.unit_price), num(v.gross, true),
+                num(taxed ? v.commissions : v.costs), ...(taxed ? [num(v.tob)] : []), num(v.costs), num(v.net, true)]));
+        note(g, t("Brut = quantité × (sortie − entrée). Net = brut − coûts des deux sens. ",
+                  "Gross = shares × (exit − entry). Net = gross − both sides’ costs. ")
+            + t("Achat de ", "Purchase of ") + count.format(base.quantity) + " × " + cash(base.unit_price)
+            + " + " + cash(base.entry_commission) + (taxed ? " + " + cash(base.entry_tob) + " TOB" : "")
+            + " = " + cash(base.debit) + ".");
+        if (risk) note(g, t("Si les deux seules sorties sont l’objectif et le stop, sans gap ni autre sortie, ",
+                  "With only target and stop exits, no gaps or other exits, ") +
+            (odds.rate !== null
+                ? t("seuil de réussite = ", "break-even win rate = ") + num(odds.loss) + " / (" + num(odds.gain)
+                  + " + " + num(odds.loss) + ") ≈ " + pct(odds.rate * 100).replace("≈ ", "") + "."
+                : odds.gain === 0 ? t("seul un objectif atteint à chaque fois équilibre le net.",
+                  "only hitting the target every time breaks even.")
+                : t("l’équilibre est impossible. Les deux sorties sont déficitaires.",
+                    "break-even is impossible. Both exits lose money.")));
+        const ref = evidence(t("Compte et cotation EUR au taux 1. Actions entières au comptant, pas de 0,01 €. Frais de marché, écart achat-vente, glissement et arrondis du courtier exclus. Horizon et taux d’épargne absents.",
+            "EUR account and quotes at 1. Fully paid whole shares, €0.01 tick. Excludes market fees, spread, slippage and broker rounding. Horizon and savings rate missing."),
+            taxed ? t("TOB sur quantité × prix exécuté hors courtage, séparément à l’achat et à la vente, même en perte. Taux de 0,35 % depuis le 08/01/2018, plafond de 1 600 € depuis le 01/01/2017. Demi-centime arrondi vers le haut. Avant impôt et retenue éventuelle sur les plus-values et autres impôts.",
+                "Belgian TOB applies to shares × fill price before commission at purchase and sale, even at a loss. Rate of 0.35% from 2018-01-08, capped at €1,600 from 2017-01-01. Half cents round up. Before capital gains tax, possible withholding and other taxes.")
+                : t("Courtage seul. TOB et tous les impôts exclus. Fiscalité personnelle inconnue.",
+                    "Brokerage only. TOB and all other taxes excluded. Personal tax status unknown."));
+        source(ref, row);
+        if (taxed) link(ref, t("Code belge, vérifié le 22/12/2026", "Belgian code, checked 2026-12-22"),
+            "https://www.ejustice.just.fgov.be/eli/loi/1927/03/02/1927030201/justel");
+        link(ref, t("Stop et exécution · SEC 2026-08-18", "Stops and fills · SEC 2026-08-18"),
+            "https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15");
+    }
+
+    function cadence() {
+        const row = rowFor(value("schedule"));
+        const r = checkCadence(row, { monthly_quantity: value("units"), unit_price: value("fixed"),
+            months: value("months"), monthly_budget: value("budget"), group_months: value("block") });
+        const { monthly: m, grouped: b, cost_difference: spread } = r;
+        const month = t("Mensuel", "Monthly"), group = t("Groupé", "Grouped");
+        const both = [[month, m], [group, b]];
+        const price = plan => plan.break_even_price ? cash(plan.break_even_price) : t("Hors barème", "Outside schedule");
+        show(t("Écart de courtage à cours fixe", "Fee difference at a fixed price"), cash(Math.abs(spread)),
+            (spread === 0 ? t("Même courtage.", "Equal brokerage.")
+                : spread > 0 ? t("Le rythme mensuel coûte plus cher.", "Monthly purchases cost more.")
+                : t("Le rythme groupé coûte plus cher.", "Grouped purchases cost more."))
+                + t(" Certains achats sont décalés de ", " Some purchases are delayed by ")
+                + (r.max_wait_months === 1 ? t("1 mois.", "1 month.") : t("1 à ", "1 to ") + r.max_wait_months + t(" mois.", " months.")),
+            both.map(([name, plan]) => [name, plan.costs, cash(plan.costs)]),
+            [[t("Versements au total", "Total contributions"), cash(r.total_budget)],
+             [t("Actions avant la revente", "Shares before resale"), count.format(r.quantity)],
+             [t("Solde final mensuel", "Final cash, monthly"), cash(m.final_cash)],
+             [t("Solde final groupé", "Final cash, grouped"), cash(b.final_cash)]]);
+        note(ledger, t("Un prix différent à la date d’achat peut annuler l’écart ou rendre un calendrier impossible.",
+            "A different price on a purchase date can erase the difference or leave a cash shortfall."));
+        const g = section(t("Une revente au même prix pour chaque scénario", "One flat-price sale per scenario"),
+            [t("Rythme", "Plan"), t("Achats", "Buys"), t("Brut", "Gross"), t("Coûts", "Costs"), "Net", t("Seuil unitaire", "Break-even")],
+            both.map(([name, plan]) => [name, plan.orders + " × " + cash(plan.commission_per_order),
+                  cash(plan.gross), cash(plan.costs), euro(plan.net), price(plan)]));
+        note(g, t("Coûts = nombre d’achats × courtage par achat + revente unique de ",
+            "Costs = purchase count × fee per purchase + one final sale fee of ") + cash(m.exit_commission) + ".");
+        for (const [name, plan] of both) {
+            let text = name + t(" · À zéro sans revente ", " · At zero without a sale ") + euro(plan.zero_value_net) + ".";
+            if (plan.break_even_price) {
+                text += " " + cash(plan.previous_tick.unit_price) + " → " + euro(plan.previous_tick.net) + " net. "
+                    + price(plan) + " → " + euro(plan.at_break_even.net) + " net (" + euro(plan.rise_eur) + ", " + pct(plan.rise_pct, true) + ").";
+            }
+            if (plan.later_loss) text += t(" Nouvelle perte à ", " Loss again at ") + cash(plan.later_loss.unit_price) + ".";
+            note(g, text);
+        }
+        const history = el("details");
+        history.append(el("summary", t("Vérifier chaque mois", "Check every month")));
+        const schedule = section(t("Ordres et solde avant la revente, en euros", "Orders and cash before sale, in euros"),
+            [t("Mois", "Month"), t("Qté mensuelle", "Monthly qty"), t("Solde", "Cash"),
+             t("Qté groupée", "Grouped qty"), t("Solde", "Cash")],
+            m.schedule.map((a, i) => [a.month, a.quantity, num(a.cash_left),
+                b.schedule[i].quantity, num(b.schedule[i].cash_left)]));
+        history.append(schedule);
+        g.append(history);
+        const ref = evidence(t("Hypothèses constantes, sans réinvestissement. Les mêmes versements en espèces, sans frais ni rémunération, donnent ",
+            "Constant assumptions, no reinvestment. The same contributions in cash without fees or interest give ") + cash(r.total_budget) + ". "
+            + t("Il manque les dates et un taux d’épargne sourcé.", "Dates and a sourced savings rate are missing."),
+            t("Compte et cotation EUR au taux 1. Pas de 0,01 €. Courtage seul. Fiscalité inconnue. TOB, autres taxes, écart de cotation et glissement exclus.",
+              "EUR account and quotes at 1. €0.01 tick. Brokerage only. Tax status unknown. Excludes TOB, other taxes, spread and slippage."));
+        source(ref, row);
+        link(ref, t("Méthode et limites", "Method and limits"), archive + "CADENCE.md");
+    }
+
+    function audit() {
+        const currency = value("audit-currency");
+        const delta = x => cash(x, currency, true), amount = x => cash(x, currency);
+        const closes = Array.from(get("closes").children, line => ({
+            gross: line.children[1].value.replace(/^\+(?=\d)/, ""), costs: line.children[2].value
+        }));
+        const inputs = { currency, closes };
+        if (value("cut")) inputs.split_after = Number(value("cut"));
+        if (value("extra") !== "") inputs.extra_cost_per_close = value("extra");
+        const r = checkAudit(inputs);
+        const share = x => x + "/" + r.count;
+        const useDemo = currency === "EUR" && closes.length === book.audit.length && r.rows.every(
+            (v, i) => v.gross === Number(book.audit[i][0]) && v.costs === Number(book.audit[i][1]));
+        show(t("Résultat net cumulé", "Total net result"), delta(r.net),
+            t("Clôtures positives avant frais ", "Positive closes before costs ") + share(r.positive_gross)
+            + t(", après frais ", ", after costs ") + share(r.positive_net) + ".",
+            [[t("Brut", "Gross"), r.gross, delta(r.gross)],
+             [t("Coûts", "Costs"), -r.costs, delta(-r.costs)],
+             ["Net", r.net, delta(r.net)]],
+            [[t("Meilleur net", "Best net close"), delta(r.best_net)],
+             [t("Sans cette clôture", "Without that close"), delta(r.net_without_best)],
+             [t("Repli maximal du net", "Largest net drawdown"), amount(r.max_drawdown)],
+             [t("Pertes consécutives au maximum", "Longest losing streak"), r.longest_loss_streak]]);
+        if (r.depends_on_best) note(ledger, t("Retirer une seule meilleure clôture suffit à effacer le surplus net.",
+            "Removing one best close erases the net surplus."));
+        if (r.stress) note(ledger, t("En ajoutant ", "Adding ") + amount(r.stress.extra_cost_per_close)
+            + t(" de frais à chaque clôture, il reste ", " to each close leaves ") + delta(r.stress.net) + " net.");
+        if (r.small_sample || (r.split && (r.split.initial.small_sample || r.split.control.small_sample))) {
+            note(ledger, t("Échantillon réduit. Les fréquences observées ne prédisent pas la suite.",
+                "Small sample. Observed counts cannot predict future outcomes."));
+        }
+        const g = section(t("Du brut au net", "From gross to net") + " · " + currency,
+            ["#", t("Brut", "Gross"), t("Coûts", "Costs"), "Net", t("Net cumulé", "Running net"), t("Repli", "Drawdown")],
+            r.rows.map((v, i) => [i+1, num(v.gross, true), num(v.costs), num(v.net, true), num(v.cumulative_net, true), num(v.drawdown)]));
+        note(g, t("Somme des bruts − somme des coûts", "Total gross − total costs") + " = " +
+            amount(r.gross) + " − " + amount(r.costs) + " = " + amount(r.net) + ".");
+        if (r.split) {
+            const { initial, control } = r.split;
+            const split = section(t("Deux groupes, chacun repart de zéro", "Two groups, each starting at zero"),
+                [t("Groupe", "Group"), t("Clôtures", "Closes"), "Net", t("Repli maximal", "Max drawdown")],
+                [[t("Initial", "First"), initial.count, delta(initial.net), amount(initial.max_drawdown)],
+                [t("Contrôle", "Control"), control.count, delta(control.net), amount(control.max_drawdown)]]);
+            note(split, t("Fixez la coupure avant de regarder les résultats. Un découpage choisi après coup peut tromper.",
+                "Pick the split before seeing results. A split chosen afterwards can mislead."));
+        }
+        const f = section(t("Vérification de la série", "Check the series"),
+            [t("Mesure", "Measure"), t("Résultat", "Result")],
+            [[t("Moyenne nette par clôture", "Mean net per close"), amount(r.mean_net)],
+             [t("Écart-type descriptif sur n", "Population standard deviation"), amount(r.net_stddev)],
+             [t("Somme des gains nets / pertes nettes absolues", "Sum of net gains / absolute net losses"),
+              factor(r.profit_factor)],
+             [t("Résultats nuls", "Ties"), r.ties]]);
+        if (r.net > 0) note(f, t("Un surcoût uniforme par clôture de ", "An extra charge per close of ") +
+            amount(r.net) + " / " + r.count + " ≈ " + amount(r.extra_cost_to_erase_per_close) +
+            t(" efface le surplus.", " erases the surplus."));
+        const ref = evidence(t("Opérations successives sans capitalisation. Le repli est la baisse du net cumulé depuis son sommet aux seules clôtures. Pas de mesure des pertes entre ces dates.",
+            "Consecutive trades with no compounding. Drawdown is the fall from a running net peak at closes only. No measure of losses between closes."),
+            t("Coûts déclarés pour les deux sens dans la même devise. Aucune taxe ou conversion ajoutée. Pas de comparaison d’épargne sans capital, dates et taux sourcé.",
+              "Declared round-trip costs in one currency. No additional tax or conversion. A savings comparison needs capital, dates and a sourced rate."));
+        if (useDemo) {
+            note(ref, t("Exemple sur 10 actions achetées 50 € puis revendues à 50,20 €, 51 €, 49 € ou 50,40 €. Chaque aller-retour comporte 2 € de courtage par sens, hors taxes, glissement et autres frais.",
+                "Example with 10 shares at €50 and separate exits at €50.20, €51, €49 or €50.40. Each round trip includes €2 brokerage per side, excluding tax, slippage and other costs."));
+            source(ref, rowFor(book.example));
+        }
+        link(ref, t("Méthode et limites", "Method and limits"), archive + "AUDIT.md");
+    }
+
+    function errorText(error) {
+        const d = error.details;
+        if (error.message === "budget" && d) {
+            const title = d.plan === "monthly" ? t("Mensuel", "Monthly") : t("Groupé", "Grouped");
+            return title + t(" · Mois ", " · Month ") + d.month +
+                (d.stage === "sale" ? t(" · revente", " · sale") : t(" · achat", " · purchase")) +
+                " · " + cash(d.available) + t(" disponibles pour ", " available, ") + cash(d.required) +
+                t(" requis. Il manque ", " required. Shortfall ") + cash(d.shortfall) + ".";
+        }
+        const codes = {
+            ceiling: t("Vérifiez le budget et la perte tolérée. Chacun doit être positif ou nul, au centime, ou vide.",
+                "Check the budget and loss limit. Use a zero or positive amount to cents, or leave blank."),
+            levels: t("Vérifiez les prix. L’objectif doit dépasser l’entrée. Le stop est sous l’entrée et le prix après gap est entre zéro et le stop.",
+                "Check the prices. Target must exceed entry. Stop must be below entry and the gap price between zero and stop."),
+            scope: t("Cette taxe exige le cas décrit à Bruxelles. Vérifiez la place ou décochez la case pour le courtage seul.",
+                "This tax requires the stated Brussels case. Check the venue or untick for brokerage only."),
+            tariff: t("Vérifiez le tarif et la place.", "Check the schedule and venue."),
+            periods: t("Choisissez entre 2 et 20 mois. La durée doit être divisible par la taille du groupe (au moins 2 mois).",
+                "Use 2 to 20 months. The group must cover at least 2 months and divide the whole period."),
+            quantity: t("Indiquez un nombre entier positif d’actions.", "Use a positive whole share count."),
+            split: t("La coupure doit laisser au moins une opération de chaque côté.", "Leave at least one close on each side."),
+            range: t("Le prix, le total ou le seuil dépasse les limites du calcul ou du barème.",
+                     "The price, value or threshold is outside the calculation or schedule."),
+            restart: t("Vérifiez le retrait. Le solde doit rester positif avant la dernière période. Recommencez séparément après un solde nul.",
+                "Check withdrawals. The balance must stay positive until the last period. Start a new series after zero.")
+        };
+        return Object.hasOwn(codes, error.message) ? codes[error.message] :
+            t("Vérifiez les montants. Remplissez chaque champ requis, avec deux décimales au plus et sans séparateur de milliers.",
+              "Check amounts. Fill every required field with up to two decimals and no thousands separator.");
+    }
+    function clear() {
+        for (const id of ["picture", "ledger", "detail"]) get(id).replaceChildren();
+        for (const id of ["out-title", "number", "conclusion"]) set(id, "");
+    }
+    function render() {
+        clear();
+        get("workshop").classList.remove("incomplete");
+        get("levels").hidden = !get("risk").checked;
+        set("terms", pricing(rowFor(value("schedule"))));
+        detail.hidden = ledger.hidden = false;
+        try {
+            lessons[active][2]();
+        } catch (error) {
+            clear();
+            detail.hidden = ledger.hidden = true;
+            get("workshop").classList.add("incomplete");
+            set("out-title", t("Calcul suspendu", "Calculation paused"));
+            set("conclusion", errorText(error));
+        }
+    }
+    function resetInputs() {
+        const fields = get("fields-" + active);
+        for (const input of fields.querySelectorAll("input")) {
+            input.value = input.defaultValue;
+            if (input.type === "checkbox") input.checked = input.defaultChecked;
+        }
+        for (const box of fields.querySelectorAll("details")) box.open = false;
+        if (active === "trade" || active === "cadence") get("schedule").value = book.example;
+        if (active === "flows") get("flow-currency").value = "EUR";
+        if (active === "audit") {
+            get("audit-currency").value = "EUR";
+            fillCloses(book.audit);
+            get("cut").value = "2";
+        }
+        render();
+    }
+    function addClose(gross = "", costs = "") {
+        const n = get("closes").children.length + 1;
+        if (n > 20) return;
+        const line = el("div", undefined, "audit-line");
+        line.append(el("span", n));
+        for (const [label, amount, mode] of [[t("Brut", "Gross"), gross, "text"],
+                                            [t("Coûts", "Costs"), costs, "decimal"]]) {
+            const input = el("input");
+            input.type = "text";
+            input.autocomplete = "off";
+            input.inputMode = mode;
+            input.value = fr ? amount.replace(".", ",") : amount;
+            input.setAttribute("aria-label", label + " " + n);
+            line.append(input);
+        }
+        get("closes").append(line);
+    }
+    function cuts() {
+        const n = get("closes").children.length, cut = get("cut"), old = cut.value;
+        cut.replaceChildren(new Option(t("Aucune coupure", "No split"), ""));
+        for (let i = 1; i < n; i++) cut.add(new Option(t("Après la clôture ", "After close ") + i, String(i)));
+        cut.value = old && +old < n ? old : "";
+        get("add").disabled = n >= 20;
+        get("remove").disabled = n <= 1;
+    }
+    function fillCloses(list) {
+        get("closes").replaceChildren();
+        for (const [gross, costs] of list) addClose(gross, costs);
+        cuts();
+    }
+    const selected = { trade: book.example, cadence: book.example };
+    function navigate() {
+        const name = window.location.hash.slice(1);
+        if (["question", "answer"].includes(name) && get("out-title").textContent) return;
+        active = Object.hasOwn(lessons, name) ? name : "flows";
+        const [title, subtitle] = lessons[active];
+        set("question", title);
+        set("subtitle", subtitle);
+        get("language").href = "./" + other + "#" + active;
+        get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
+        for (const link of get("switcher").children) {
+            const id = link.hash.slice(1);
+            get("fields-" + id).hidden = id !== active;
+            if (id === active) link.setAttribute("aria-current", "page");
+            else link.removeAttribute("aria-current");
+        }
+        get("tariffs").hidden = !Object.hasOwn(selected, active);
+        if (Object.hasOwn(selected, active)) get("schedule").value = selected[active];
+        render();
+    }
+    for (const row of book.rows) get("schedule").add(new Option(label(row), row.id));
+    get("schedule").value = book.example;
+    for (const unit of book.currencies) get("flow-currency").add(new Option(unit, unit));
+    get("flow-currency").value = "EUR";
+    for (const unit of ["EUR", "USD", "GBP", "CHF", "CAD"]) get("audit-currency").add(new Option(unit, unit));
+    fillCloses(book.audit);
+    get("cut").value = "2";
+    get("editor").addEventListener("input", event => {
+        if (event.target.id === "schedule") selected[active] = event.target.value;
+        if (event.target.id === "audit-currency") {
+            // A currency switch must not silently relabel a euro tariff.
+            fillCloses([["", ""], ["", ""], ["", ""], ["", ""]]);
+            get("extra").value = "";
+            get("cut").value = "";
+        }
+        render();
+    });
+    get("reset").addEventListener("click", () => {
+        if (Object.hasOwn(selected, active)) selected[active] = book.example;
+        resetInputs();
+    });
+    get("add").addEventListener("click", () => {
+        addClose();
+        cuts();
+        render();
+        get("closes").lastElementChild.children[1].focus();
+    });
+    get("remove").addEventListener("click", () => {
+        if (get("closes").children.length > 1) get("closes").lastElementChild.remove();
+        cuts();
+        render();
+    });
+    window.addEventListener("hashchange", navigate);
+    get("workshop").hidden = false;
+    navigate();
+}());
+</script>
+</body>
+</html>

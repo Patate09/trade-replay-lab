@@ -11,11 +11,15 @@ function checkBelgian(row, input) {
     return calculateWorkshopCharges(row, input, true);
 }
 
+function checkBelgianFlat(row, input) {
+    return calculateWorkshopCharges(row, input, true, true);
+}
+
 function checkCadence(row, input) {
     return calculateWorkshopCharges(row, input, false);
 }
 
-function calculateWorkshopCharges(row, input, belgian) {
+function calculateWorkshopCharges(row, input, belgian, flatOnly) {
     "use strict";
     const scale = 10000n; // micro-euros per cent
     const limit = 100000000000n; // €1 billion in cents
@@ -29,11 +33,11 @@ function calculateWorkshopCharges(row, input, belgian) {
     }
 
     function whole(raw, error) {
-        if (typeof raw !== "string" || !/^[0-9]{1,9}$/.test(raw) || !BigInt(raw)) fail(error);
+        if (typeof raw !== "string" || !/^[1-9][0-9]{0,8}$/.test(raw) || !BigInt(raw)) fail(error);
         return BigInt(raw);
     }
     function cents(raw, error) {
-        const match = typeof raw === "string" && /^([0-9]{1,10})(?:[.,]([0-9]{1,2}))?$/.exec(raw);
+        const match = typeof raw === "string" && /^(0|[1-9][0-9]{0,9})(?:[.,]([0-9]{1,2}))?$/.exec(raw);
         if (!match) fail(error);
         const value = BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
         if (!value && (error !== "amounts" || match[1] !== "0")) fail(error);
@@ -41,7 +45,8 @@ function calculateWorkshopCharges(row, input, belgian) {
     }
     if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
     if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
-    const fields = belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
+    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
+        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
         ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
     if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
 
@@ -189,24 +194,27 @@ function calculateWorkshopCharges(row, input, belgian) {
     }
 
     if (belgian) {
+        const {base, outcome, net} = position(resale);
+        const flat = outcome(start);
+        const result = {
+            base: { ...base, quantity: Number(units), unit_price: euros(start * scale), entry_tob: euros(entryTax),
+                unchanged_net: flat.net, unchanged_credit: flat.credit },
+            exits: { flat }, two_outcomes: null
+        };
+        if (flatOnly) return result;
         const target = cents(input.target, "levels");
         const stop = cents(input.stop, "levels");
         const gap = cents(input.gap, "levels");
         if (target <= start || stop >= start || gap >= stop) fail("levels");
         if (target * units > limit) fail("range");
-        const {base, outcome, net} = position(resale);
-        const exits = { flat: outcome(start), target: outcome(target), stop: outcome(stop), gap: outcome(gap) };
+        result.exits = { flat, target: outcome(target), stop: outcome(stop), gap: outcome(gap) };
         const gain = net(target), loss = -net(stop);
-        const two_outcomes = {
+        result.two_outcomes = {
             status: gain > 0n ? "conditional" : gain === 0n ? "flat_target" : "impossible",
             rate: gain > 0n ? Number(loss) / Number(gain + loss) : null,
             gain: euros(gain), loss: euros(loss), assumes_only: ["target", "stop"]
         };
-        return {
-            base: { ...base, quantity: Number(units), unit_price: euros(start * scale), entry_tob: euros(entryTax),
-                unchanged_net: exits.flat.net, unchanged_credit: exits.flat.credit },
-            exits, two_outcomes
-        };
+        return result;
     }
 
     const credit = entry * scale - resale;
@@ -266,4 +274,41 @@ function calculateWorkshopCharges(row, input, belgian) {
     };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkCadence };
+/* Optional ceilings for a fully paid purchase. A sale can require cash too:
+ * its costs may exceed its entire proceeds. Compare alternative fills separately. */
+function checkCoverage(base, exits, budget, lossLimit) {
+    "use strict";
+    const micro = x => {
+        if (!Number.isFinite(x) || !Number.isSafeInteger(Math.round(x * 1e6))) throw new Error("range");
+        return BigInt(Math.round(x * 1e6));
+    };
+    function amount(raw) {
+        if (typeof raw !== "string" || raw.length > 13) throw new Error("ceiling");
+        const match = /^(0|[1-9]\d{0,9})(?:[.,](\d{1,2}))?$/.exec(raw);
+        if (!match) throw new Error("ceiling");
+        const cents = BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if (cents > 100000000000n) throw new Error("ceiling");
+        return cents * 10000n;
+    }
+    const euros = n => Number(n) / 1e6;
+    const available = budget === "" ? null : amount(budget);
+    const cap = lossLimit === "" ? null : amount(lossLimit);
+    const extra = {}, losses = {};
+    let largest = 0n;
+    for (const [key, fill] of Object.entries(exits)) {
+        const credit = Object.hasOwn(fill, "credit") ? micro(fill.credit) : micro(fill.value) - micro(fill.exit_commission);
+        if (credit < 0n) {
+            extra[key] = euros(-credit);
+            if (-credit > largest) largest = -credit;
+        }
+        if (cap !== null && -micro(fill.net) > cap) losses[key] = euros(-micro(fill.net) - cap);
+    }
+    const required = micro(base.debit) + largest;
+    return {
+        extra, required: euros(required), exceeded_by: losses,
+        shortfall: available === null ? null : euros(required > available ? required - available : 0n),
+        zero_excess: cap === null ? null : euros(-micro(base.zero_value_net) > cap ? -micro(base.zero_value_net) - cap : 0n)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage };
