@@ -2,6 +2,22 @@
 
 [English](../README.md) · [Français](../README.fr.md)
 
+## Vérifier les frais sans installer de paquet
+
+Avec une copie du laboratoire contenant `replay.py`, ouvrir un terminal dans ce dossier. Le vérificateur ne requiert que Python 3.10+ déjà présent. Aucune clé d’accès, aucune connexion à un courtier. Employer uniquement des exemples anonymes.
+
+| Où suis-je ? | Premier essai en français |
+|---|---|
+| Windows, si le lanceur Python est disponible | `py -3 -B replay.py frais --demo` |
+| macOS ou Linux avec Python 3 | `python3 -B replay.py frais --demo` |
+| Dossier du skill extrait, à côté de `SKILL.md` | `python -B scripts/run.py frais --demo` |
+
+Le [cas fictif du README](../README.fr.md) donne 4 € de perte à prix inchangé et un seuil de 50,40 € par action. Remplace `--demo` par une question entre guillemets, ou retire-le pour répondre dans le terminal. Ajoute `--details` pour voir comment le tarif est appliqué. Si la commande est inconnue, vérifie `--version` à la place de `frais --demo`. Le parcours commence avec le code 0.8.0. Une ancienne archive de publication peut ne pas l’inclure.
+
+## Check brokerage without a package install
+
+From the full lab, run `python -B replay.py fee-check --demo`. From a standalone extracted skill use `python -B scripts/run.py fee-check --demo`. Both work without third-party packages. Use an existing Python 3.10+ command as above. The [English example](../README.md) shows a €4 loss at the original price. Add `--details` to see the schedule and calculation. Avoid personal inputs.
+
 ## Try the example first
 
 From the full lab directory, run `python -B replay.py example`. From the extracted skill directory, run `python -B scripts/run.py example`. With Python 3.10+ and the supplied files, both give **BLOCK**. The gap exceeds the fictional budget by €1.13. No installation, account, network or output file is needed for this check. Use `--lang fr` for French or `--json` for the [full calculation](fict.md#english). The short command starts with 0.7.8. For 0.7.7 use the explicit `card --profile` command in the [README](../README.md).

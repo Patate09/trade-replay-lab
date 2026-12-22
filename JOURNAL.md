@@ -32,3 +32,9 @@ Les [tests de saisie](tests/test_fee_question.py) comprennent des formulations f
 La [recherche sur le public](docs/public.md) oriente l’exemple vers les personnes qui découvrent le courtage en Belgique. La perte à prix inchangé est visible avant toute simulation. La ligne de réponse distingue la hausse totale et le prix final par action. Le détail sépare le débit de 502 € du crédit de 498 €, indique les hypothèses, les dates, les commissions et le risque à zéro.
 
 La relecture a fait corriger une chaîne d’égalités trompeuse et la description des bornes de chaque tranche. Les deux README sont comparés aux sorties des deux lanceurs. Les 30 tests du vérificateur, les 11 tests de la fiche FICT et les 13 contrôles de distribution ont réussi. L’exercice de compréhension a des réponses vérifiables. Aucune personne extérieure n’a été interrogée.
+
+## Accès · lancer sans installation de paquet
+
+Le [guide de démarrage](docs/install.md) donne la commande selon l’environnement. Après la relecture, le contrôle d’installation utilise les deux archives dans un dossier temporaire, refuse les liens et exécute la démo sans paquets de site. Un contrôle actif rejette les opérations Python de réseau et de lancement d’un sous-processus. Il ne constitue pas un bac à sable pour du code tiers.
+
+Les 23 contrôles ciblés passent. La suite lancée sur le jalon du verdict a également réussi avec 515 tests Python, 42 tests Node et les contrôles P0 à P5. Les contrôles complets seront rejoués sur la révision finale.

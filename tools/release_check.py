@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -513,15 +514,79 @@ def check_fict(doc, release):
                 **{field: plan[field] for field in expected})
 
 
+def installation_tree(folder):
+    """Fingerprint only a clean extract prepared by the release check."""
+    files, pending = {}, [folder]
+    while pending:
+        path = pending.pop()
+        info = path.lstat()
+        require(not stat.S_ISLNK(info.st_mode) and not (getattr(info, "st_file_attributes", 0) & 0x400),
+                "Lien dans une installation propre")
+        if stat.S_ISDIR(info.st_mode):
+            files[path.relative_to(folder)] = None
+            pending.extend(path.iterdir())
+        else:
+            require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1, "Fichier lié ou non standard")
+            files[path.relative_to(folder)] = path.read_bytes()
+    return files
+
+
+# Exercise the trusted entry points with Python networking disabled, including DNS.
+# This is a regression check for our own code, not a sandbox for third-party scripts.
+OFFLINE_ENTRY = """
+import runpy, sys
+from pathlib import Path
+def offline(event, args):
+    if event.startswith("socket.") or event in {"subprocess.Popen", "os.system"}:
+        raise RuntimeError("offline check: forbidden operation")
+sys.addaudithook(offline)
+sys.argv = sys.argv[1:]
+sys.path.insert(0, str(Path(sys.argv[0]).resolve().parent))
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+
+
+def offline_entry(root, launcher, *args):
+    return run(root, "-S", "-c", OFFLINE_ENTRY, launcher, *args)
+
+
+def check_fee_install(launchers, version):
+    """Run each clean installation without any third-party site packages."""
+    require(launchers, "Aucune installation du vérificateur de frais")
+    first = None
+    for root, launcher, _ in launchers:
+        before = installation_tree(root)
+        data = json.loads(offline_entry(root, launcher, "frais", "--demo", "--json"))
+        require(data.get("version") == version and data.get("state") == "ESTIMATE"
+                and data.get("paper_only") is True and data.get("synthetic") is True
+                and data.get("scope") == "brokerage_only" and data.get("currency") == "EUR"
+                and data.get("quantity") == 10 and data.get("unit_price") == 50
+                and data.get("debit") == 502 and data.get("unchanged_net") == -4
+                and data.get("zero_value_net") == -502 and data.get("rise_pct") == .8
+                and data.get("rise_eur") == 4 and data.get("break_even_price") == 50.40
+                and data["previous_tick"]["net"] == -.1 and data["at_break_even"]["net"] == 0
+                and data["tariff"]["id"] == "SAXO-BE-BRU-BRONZE"
+                and data["tariff"]["effective_from"] == "2025-10-01"
+                and data["tariff"]["consulted_on"] == "2026-12-21"
+                and data["tariff"]["url"].startswith("https://www.home.saxo/"),
+                "Résultat ou source du vérificateur de frais incohérent")
+        lines = [offline_entry(root, launcher, cmd, "--demo") for cmd in ("frais", "fee-check")]
+        require(all(len(s.splitlines()) == 1 for s in lines) and "+0,80 %" in lines[0]
+                and "−4,00 €" in lines[0] and "+0.80%" in lines[1] and "−€4.00" in lines[1],
+                "Verdict court absent ou incomplet")
+        if first is None:
+            first = (data, lines)
+        require(first == (data, lines) and before == installation_tree(root), "Installations ou contenus différents")
+    return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
+                break_even_eur=50.4, unchanged_net_eur=-4)
+
+
 def check_examples(launchers, card):
     """Compare only fresh extracts. The terminal exercise must not change any file."""
-    def tree(folder):
-        return {f.relative_to(folder): f.read_bytes() if f.is_file() else None for f in folder.rglob("*")}
-
     require(launchers, "Aucune copie FICT à vérifier")
     reference = {}
     for root, launcher, _ in launchers:
-        before = tree(root)
+        before = installation_tree(root)
         require(json.loads(run(root, launcher, "example", "--json")) == card, "Fiches FICT différentes")
         for lang in ("en", "fr"):
             args = ("--lang", lang) if lang == "fr" else ()
@@ -529,7 +594,7 @@ def check_examples(launchers, card):
             expected = reference.setdefault(lang, text)
             require(text.startswith("BLOCK") and ("1,13" if lang == "fr" else "1.13") in text
                     and text == expected, "Exemple FICT différent en "+lang)
-        require(before == tree(root), "L’exemple FICT a modifié un dossier ou un fichier")
+        require(before == installation_tree(root), "L’exemple FICT a modifié un dossier ou un fichier")
     return dict(languages=sorted(reference), copies=len(launchers), identical_card=True, unchanged_files=True)
 
 
@@ -604,7 +669,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
         require(check_fict(replay, version) == fict and replay["sim"]["n"] == 10000,
                 "Fiche initiale et rejeu FICT incompatibles")
         result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True, fict=fict,
-                      examples=examples,
+                      examples=examples, fee_install=check_fee_install(launchers, version),
                       reuse=check_reuse([clean/LAB, current] if source else [current], card, version, work/"lesson"),
                       extensions=check_extensions(current, single, work/"extensions"),
                       batch=batch(current, work/"load"), legacy={}, legacy_checked=False)

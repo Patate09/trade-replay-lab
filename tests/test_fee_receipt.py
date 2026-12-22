@@ -1,10 +1,15 @@
 """Verify the novice-facing promises in both launchers and both READMEs."""
+import contextlib
+import io
 import json
 import os
 import re
 from unittest.mock import patch
 
 from base import Local, ROOT
+from common import RELEASE
+import package
+import release_check as release
 from fee_question import EXAMPLE
 from fee_receipt import answer
 from test_fee_question import BRUSSELS, ask, call
@@ -45,7 +50,7 @@ class FeeReceipts(Local):
         for part in ("10 × 50,00 € = 500,00 €", "500,00 € + 2,00 € = 502,00 €", "498,00 € − 502,00 € = −4,00 €",
                      "50,00 € + 0,40 € = 50,40 €", "50,39 € → 3,90 € − 4,00 € = −0,10 €",
                      "50,40 € → 4,00 € − 4,00 € = 0,00 €", "Hors taxes", "EUR", "0,08 % × 504,00 €",
-                     "21", "2026-12-21", "2027-03-21", demo["tariff"]["url"]):
+                     "2026-12-21", "2027-03-21", demo["tariff"]["url"]):
             self.assertIn(part, output)
         self.assertNotRegex(output, r"= 500,00 € \+")
         self.assertFalse(list(self.d.iterdir()))
@@ -89,6 +94,32 @@ class FeeReceipts(Local):
                 self.assertEqual(q["zero_value_net"], -q["debit"])
                 self.assertNotIn("return_forecast", q)
         self.assertIn("4,00 %", (ROOT / "docs/public.md").read_text(encoding="utf-8"))
+
+    def test_install_check_has_no_site_or_hidden_network_dependency(self):
+        archives = self.d/"fresh"
+        clean = self.d/"installation sans dépendances"
+        with contextlib.redirect_stdout(io.StringIO()):
+            package.build(archives)
+        release.verify_pair(archives, clean)
+        copies = [(clean/release.LAB, "replay.py", "lab"), (clean/release.SINGLE, "scripts/run.py", "skill")]
+        result = release.check_fee_install(copies, RELEASE)
+        self.assertEqual(result["copies"], 2)
+        self.assertTrue(result["no_site_packages"])
+        self.assertTrue(result["python_sockets_blocked"])
+        with self.assertRaises(ValueError):
+            release.check_fee_install(copies, "unknown")
+
+    def test_offline_guard_blocks_socket_creation_before_any_connection(self):
+        (self.d/"guard.py").write_text("import socket\nsocket.socket()\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "offline check: forbidden operation"):
+            release.offline_entry(self.d, "guard.py")
+
+    def test_installation_rejects_links_before_reading_any_linked_file(self):
+        file = self.d/"file"
+        file.write_text("test", encoding="utf-8")
+        with patch("stat.S_ISLNK", return_value=True), patch("pathlib.Path.read_bytes", side_effect=AssertionError):
+            with self.assertRaisesRegex(ValueError, "Lien"):
+                release.installation_tree(self.d)
 
     def test_incomplete_never_prints_a_threshold_or_fake_source(self):
         for arg in ("--details", "--json"):
