@@ -68,7 +68,8 @@ def _holdings(data, cash):
         if not isinstance(row, dict) or row.keys() != {"quantity", "current", "shocked"}:
             raise QuestionError("positions")
         # Reuse the price grid and tariff checks, never the purchase debit.
-        current = parse_purchase(dict(**terms, quantity=_literal(row["quantity"]), unit_price=_literal(row["current"])))
+        current = parse_purchase(dict(**terms, quantity=_literal(row["quantity"]),
+                                      unit_price=_literal(row["current"])))
         shocked = numeric(_literal(row["shocked"]), zero=True)
         if shocked > current.price:
             raise QuestionError("positions")
@@ -228,14 +229,18 @@ def answer(result, lang):
             if not sale["unit_price"]:
                 lines.append(title + tr(" · zéro sans vente ni frais.", " · zero without sale or fees."))
                 continue
+            formula = rule(source["fee"], sale["value"], fr)
+            # A flat fee band already ends with the charge for this order.
+            if "%" in formula:
+                formula += " → " + eur(sale["commission"])
             line = (f"{title} · {row['quantity']} × {eur(sale['unit_price'])} = {eur(sale['value'])}"
-                    + tr(" · courtage ", " · brokerage ") + rule(source["fee"], sale["value"], fr)
-                    + " → " + eur(sale["commission"]) + tr(" · crédit net ", " · net credit ") + eur(sale["credit"]))
+                    + tr(" · courtage ", " · brokerage ") + formula
+                    + tr(" · crédit net ", " · net credit ") + eur(sale["credit"]))
             if sale["exit_debit"]:
                 line += tr(" (débit ", " (debit ") + eur(sale["exit_debit"]) + ")"
             lines.append(line)
     zero = result["zero"]
-    lines.append(tr("Tous les titres à zéro sans revente · reste ", "All shares worthless without resale · cash left ")
+    lines.append(tr("Tous les titres à zéro sans revente · reste ", "All shares lost without resale · cash left ")
                  + eur(zero["net"]) + tr(" · perte ", " · loss ") + losses(zero) + ".")
     if result["passive"]:
         lines.append(tr("Repère instantané, net courant conservé en espèces sans intérêt ni frais · ",

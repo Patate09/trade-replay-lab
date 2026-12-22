@@ -44,7 +44,7 @@ header { background: #fdfdf9; border-bottom: 1px solid var(--line) }
 .brand { font-size: 1.14rem; letter-spacing: -.04em; font-weight: 720; gap: .6rem; margin-right: auto }
 .top a { font-size: .91rem; font-weight: 650 }
 .save { gap: .4rem; border: 1px solid var(--line); padding: .47rem .85rem; border-radius: 2rem; text-decoration: none }
-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
+nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
 nav a {
     display: flex; align-items: center; justify-content: center; gap: .7rem;
     padding: .72rem .5rem; font-size: .96rem; font-weight: 650; text-decoration: none;
@@ -86,6 +86,9 @@ h3 { font-size: 1.12rem }
 .tax label { margin: 0; display: flex; gap: .6rem; cursor: pointer }
 .audit-line { display: grid; grid-template-columns: 1.55rem 1fr 1fr; align-items: center; gap: .6rem; margin-block: .6rem }
 .audit-line strong, .audit-line span { font-size: .85rem }
+.hold-line { display: grid; grid-template-columns: 1.35rem .85fr 1.13fr 1.13fr; align-items: center; gap: .45rem; margin-block: .62rem }
+.hold-line strong, .hold-line span { font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere }
+.hold-line input[type="text"] { padding-inline: .5rem; font-size: 1rem }
 .jump { display: none }
 .results { min-width: 0 }
 .hero { background: var(--green); border-color: var(--green); color: #fff; padding: clamp(1.5rem, 3vw, 2.35rem) }
@@ -161,6 +164,7 @@ footer p { margin-right: auto }
     .top a { font-size: .84rem }
     .save { border: 0; padding: 0; gap: .25rem }
     nav { grid-template-columns: 1fr 1fr; margin-top: .9rem; gap: .38rem }
+    nav a:last-child { grid-column: 1 / -1 }
     nav a { justify-content: flex-start; padding: .68rem; min-height: 2.85rem; gap: .5rem; font-size: .87rem; line-height: 1.21; border-radius: .65rem }
     .intro { padding: 1.35rem 0 1.14rem }
     h1 { font-size: clamp(2rem, 7.7vw, 2.65rem); margin: .52rem 0 }
@@ -194,6 +198,9 @@ footer p { margin-right: auto }
     .brand { flex: 1 1 100% }
     .top { justify-content: space-between }
     nav a span { display: none }
+    .hold-line { grid-template-columns: 1rem .86fr 1.16fr 1.16fr; gap: .3rem }
+    .hold-line strong { font-size: .76rem }
+    .hold-line input[type="text"] { padding-inline: .25rem }
     .section-top { justify-content: start; gap: 0 .6rem }
     .pair { grid-template-columns: 1fr; gap: 0 }
     th, td { font-size: .79rem }

@@ -43,7 +43,10 @@
                     "Same cash, price and final sale. Only the purchase dates change."), cadence],
         audit: [t("Mes gains résistent-ils aux frais ?", "Do my gains survive the fees?"),
                 t("Regardez le net de chaque opération, puis retirez la meilleure pour tester le résultat.",
-                  "Check each net result, then take out one best close to see how much it mattered."), audit]
+                  "Check each net result, then take out one best close to see how much it mattered."), audit],
+        shock: [t("Si tout baisse ensemble, combien me reste-t-il ?", "What if my holdings fall together?"),
+                t("Comparez le solde affiché au montant récupérable après la vente de chaque ligne. Les achats sont déjà payés.",
+                  "Compare the displayed balance with net proceeds from selling each holding separately. Past purchases are already paid."), shock]
     };
     let active = "flows";
     const page = t("lab.html", "lab-en.html"), other = t("lab-en.html", "lab.html");
@@ -360,6 +363,87 @@
         link(ref, t("Méthode et limites", "Method and limits"), archive + "CADENCE.md");
     }
 
+    function shock() {
+        const row = rowFor(value("schedule"));
+        const positions = Array.from(get("holdings").children, line => ({
+            quantity: line.children[1].value, current: line.children[2].value, shocked: line.children[3].value
+        }));
+        const inputs = { cash: value("free-cash"), positions };
+        if (value("shock-cap") !== "") {
+            inputs.basis = value("shock-base");
+            inputs.loss_limit = value("shock-cap");
+        }
+        const r = checkShock(row, inputs);
+        const now = r.current, after = r.shocked;
+        const names = [t("Au cours actuel", "Current prices"), t("Après le choc", "After the shock")];
+        const unavailable = now.cash_shortfall > 0 || after.cash_shortfall > 0;
+        const explanation = [
+            [t("Solde affiché au départ", "Displayed starting balance"), cash(now.gross)],
+            [t("Baisse depuis ce solde", "Drop from displayed balance"), cash(r.displayed_loss)],
+            [t("Écart depuis le net actuel", "Loss from current net"), cash(r.liquidation_loss)]
+        ];
+        let summary = t("Écart de ", "Difference of ") + cash(r.displayed_loss) +
+            t(" avec le solde brut affiché. ", " from the displayed gross balance. ");
+        if (r.limit) {
+            const l = r.limit;
+            const basis = l.basis === "liquidation" ? t("net actuel", "current net") : t("brut affiché", "displayed gross");
+            explanation.push([t("Limite depuis le ", "Limit from ") + basis, cash(l.loss_limit)]);
+            summary = t("Depuis le ", "From ") + basis + t(", perte de ", ", loss of ") + cash(l.loss) + ". ";
+            if (l.loss < 0) summary = t("Le net augmente de ", "Net proceeds rise by ") + cash(-l.loss)
+                + t(" car les frais baissent. ", " because fees fall. ");
+            const ceiling = cash(l.loss_limit);
+            if (l.excess) summary += t("Limite de ", "The ") + ceiling
+                + t(" dépassée de ", " limit is exceeded by ") + cash(l.excess) + ".";
+            else if (l.remaining === 0) summary += t("Limite atteinte à ", "At the limit of ") + ceiling + ".";
+            else if (!unavailable) summary += cash(l.remaining)
+                + t(" avant la limite de ", " left before the limit of ") + ceiling + ".";
+        }
+        if (unavailable) summary = t("Solde théorique. Il manque des espèces si les débits passent en premier. ",
+            "Theoretical balance. Insufficient cash if debits settle first. ") + summary;
+        show(t("Reste après le choc et les frais", "Left after the shock and fees"), cash(after.net), summary,
+            [[t("Net actuel", "Current net"), now.net, cash(now.net)],
+             [t("Après choc", "Shocked net"), after.net, cash(after.net)],
+             [t("Titres à zéro", "Shares at zero"), r.cash, cash(r.cash)]], explanation);
+
+        const table = section(t("Deux reventes possibles, en euros", "Two alternative resales, in euros"),
+            [t("Hypothèse", "Scenario"), t("Brut avec espèces", "Gross with cash"), t("Courtage", "Brokerage"), "Net"],
+            [now, after].map((s, i) => [names[i], num(s.gross), num(s.commission), num(s.net)]));
+        note(table, t("Chaque scénario inclut une seule fois les ", "Each scenario includes the same ") + cash(r.cash)
+            + t(" d’espèces disponibles. Aucun achat passé à déduire. ", " of available cash once. Past purchases are already paid. ")
+            + cash(now.net) + " − " + cash(after.net) + " = " + cash(r.liquidation_loss)
+            + t(" depuis le net actuel. ", " from current net. ") + cash(now.gross) + " − " + cash(after.net)
+            + " = " + cash(r.displayed_loss) + t(" depuis le brut affiché.", " from displayed gross."));
+        if (r.positions.some(p => p.liquidation_loss < 0)) note(table, t(
+            "Une perte négative signifie que le courtage diminue plus que la valeur de la ligne. Vérifiez le palier ou l’absence de vente à zéro.",
+            "A negative loss means fees fell more than the holding’s value. Check the fee step or a zero write-off without a sale."));
+        const rows = r.positions.flatMap((position, i) => [position.current, position.shocked].map((side, j) => [
+            (i + 1) + " · " + names[j], count.format(position.quantity) + " × " + num(side.unit_price),
+            num(side.value), num(side.commission), num(side.credit),
+            j === 0 ? "—" : num(position.liquidation_loss)
+        ]));
+        const items = section(t("Combien pèse chaque ligne ?", "How much does each holding contribute?"),
+            [t("Ligne", "Holding"), t("Quantité × cours", "Shares × price"), t("Brut", "Gross"),
+             t("Courtage", "Brokerage"), t("Crédit", "Credit"), t("Perte depuis le net", "Loss from net")], rows);
+        note(items, t("Montants en euros. Le crédit vaut le brut moins le courtage. Un crédit négatif demande des espèces. Une ligne à zéro ne rapporte rien et ne déclenche aucune vente.",
+            "Amounts in euros. Credit equals gross less commission. Negative credit requires cash. Worthless holdings have no proceeds and no sale."));
+        if (now.cash_required || after.cash_required) {
+            const funding = section(t("Espèces à prévoir avant encaissements", "Cash needed before proceeds"),
+                [t("Hypothèse", "Scenario"), t("Débits", "Debits"), t("Manque au départ", "Starting shortfall"),
+                 t("Déficit final", "Final shortfall")],
+                [now, after].map((s, i) => [names[i], cash(s.cash_required), cash(s.cash_shortfall), cash(s.final_shortfall)]));
+            note(funding, t("Les débits sont déjà déduits du net. Le manque au départ suppose que tous les débits arrivent avant les encaissements.",
+                "Debits are already included in the net. The initial shortfall assumes all debits settle before any proceeds."));
+        }
+        const ref = evidence(
+            r.passive ? t("Comparaison instantanée. Le net courant conservé en espèces sans intérêt ni frais reste à ",
+                "Instant comparison. Current net held as cash without fees or interest stays at ") + cash(r.passive.capital) + "." :
+                t("Net courant négatif. Aucun capital positif à comparer.", "Current net is negative. No positive amount for a cash comparison."),
+            t("Choc fictif simultané. Actions entières en ligne au comptant. Un ordre de vente par ligne à cours positif. EUR/EUR au taux 1. Pas de 0,01 €. Fiscalité inconnue. TOB, autres taxes, écart de cotation et glissement exclus. La limite ne protège pas contre une perte plus grande.",
+              "Simultaneous fictional shock. Fully paid whole shares online. One sale for each positive-price holding. EUR/EUR at 1. €0.01 tick. Tax status unknown. Excludes Belgian transaction tax, other taxes, spread and slippage. A loss limit cannot prevent a larger loss."));
+        source(ref, row);
+        link(ref, t("Méthode et limites", "Method and limits"), archive + "SHOCK.md");
+    }
+
     function audit() {
         const currency = value("audit-currency");
         const delta = x => cash(x, currency, true), amount = x => cash(x, currency);
@@ -437,6 +521,8 @@
                 t(" requis. Il manque ", " required. Shortfall ") + cash(d.shortfall) + ".";
         }
         const codes = {
+            positions: t("Indiquez de 1 à 12 lignes. Un prix après choc doit être compris entre zéro et le cours actuel.",
+                "Use 1 to 12 holdings. Each shocked price must be between zero and the current price."),
             ceiling: t("Vérifiez le budget et la perte tolérée. Chacun doit être positif ou nul, au centime, ou vide.",
                 "Check the budget and loss limit. Use a zero or positive amount to cents, or leave blank."),
             levels: t("Vérifiez les prix. L’objectif doit dépasser l’entrée. Le stop est sous l’entrée et le prix après gap est entre zéro et le stop.",
@@ -484,7 +570,8 @@
             if (input.type === "checkbox") input.checked = input.defaultChecked;
         }
         for (const box of fields.querySelectorAll("details")) box.open = false;
-        if (active === "trade" || active === "cadence") get("schedule").value = book.example;
+        if (Object.hasOwn(selected, active)) get("schedule").value = book.example;
+        if (active === "shock") resetHoldings();
         if (active === "flows") get("flow-currency").value = "EUR";
         if (active === "audit") {
             get("audit-currency").value = "EUR";
@@ -523,7 +610,48 @@
         for (const [gross, costs] of list) addClose(gross, costs);
         cuts();
     }
-    const selected = { trade: book.example, cadence: book.example };
+    function updateHoldings() {
+        const size = get("holdings").children.length;
+        get("drop-line").disabled = size <= 1;
+        get("add-line").disabled = size >= 12;
+    }
+    function addHolding(quantity = "", current = "", shocked = "") {
+        const n = get("holdings").children.length + 1;
+        if (n > 12) return;
+        const line = el("div", undefined, "hold-line");
+        line.append(el("span", n));
+        for (const [label, raw, mode] of [[t("Quantité", "Shares"), quantity, "numeric"],
+                                          [t("Cours actuel", "Current price"), current, "decimal"],
+                                          [t("Après choc", "After shock"), shocked, "decimal"]]) {
+            const field = el("input");
+            field.type = "text";
+            field.autocomplete = "off";
+            field.inputMode = mode;
+            field.value = fr ? raw.replace(".", ",") : raw;
+            field.setAttribute("aria-label", label + t(" · ligne ", " · holding ") + n);
+            line.append(field);
+        }
+        get("holdings").append(line);
+        updateHoldings();
+    }
+    function resetHoldings() {
+        get("holdings").replaceChildren();
+        for (const values of book.holdings) addHolding(...values);
+        get("shock-base").value = "liquidation";
+    }
+    get("add-line").addEventListener("click", () => {
+        addHolding();
+        render();
+        get("holdings").lastElementChild.children[1].focus();
+    });
+    get("drop-line").addEventListener("click", () => {
+        const rows = get("holdings");
+        if (rows.children.length > 1) rows.lastElementChild.remove();
+        updateHoldings();
+        render();
+    });
+    resetHoldings();
+    const selected = { trade: book.example, cadence: book.example, shock: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
         active = Object.hasOwn(lessons, name) ? name : "flows";

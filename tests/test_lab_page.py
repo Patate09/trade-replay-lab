@@ -78,10 +78,10 @@ class WorkshopPages(unittest.TestCase):
             subprocess.run(["node", "--check"], cwd=ROOT, input=block, env=env, encoding="utf-8",
                            capture_output=True, timeout=30, check=True)
 
-    def test_fixed_links_only_and_four_exercises_in_both_languages(self):
+    def test_fixed_links_only_and_five_exercises_in_both_languages(self):
         home = (ROOT / "docs/index.html").read_text(encoding="utf-8")
         for lang, (body, parser) in self.pages.items():
-            for case in ("flows", "trade", "cadence", "audit"):
+            for case in ("flows", "trade", "cadence", "audit", "shock"):
                 self.assertIn('href="#' + case + '"', body)
                 self.assertIn('id="fields-' + case + '"', body)
                 self.assertIn('href="./lab.html#' + case + '"', home)
@@ -121,7 +121,7 @@ class WorkshopPages(unittest.TestCase):
             end = script.index('window.addEventListener("hashchange"', start)
             cases = [a["href"] for a in parser.links if a["href"].startswith("#")
                      and "fields-" + a["href"][1:] in parser.identifiers]
-            self.assertGreaterEqual(len(cases), 4)
+            self.assertEqual(len(cases), 5)
             js = r"""
 const assert = require("node:assert/strict");
 const visits = [], clicks = {}, window = { location: {} };
@@ -146,3 +146,25 @@ for (const name of """ + json.dumps(cases) + """) {
                 proc = subprocess.run(["node", "-"], cwd=ROOT, input=js, env=env, encoding="utf-8",
                                       capture_output=True, timeout=30)
                 self.assertEqual(proc.returncode, 0, proc.stderr[:400])
+
+    def test_portfolio_uses_the_same_fictional_cash_positions_and_basis_as_the_skill(self):
+        from paper_shock import DEMO, calculate_shock
+        ref = calculate_shock(DEMO)
+        for lang, (body, parser) in self.pages.items():
+            with self.subTest(lang=lang):
+                self.assertTrue('href="#shock"' in body)
+                self.assertIn('id="fields-shock"', body)
+                self.assertIn('id="shock-base"', body)
+                self.assertIn('value="liquidation"', body)
+                self.assertIn('value="displayed"', body)
+                self.assertIn('function checkShock(', body)
+                self.assertIn('const r = checkShock(row, inputs)', body)
+                data = json.loads(re.search(r"const book = (\{[^\n]+\});", body)[1])
+                self.assertEqual(data["example"], DEMO["tariff"])
+                self.assertEqual(data["holdings"], [[str(p["quantity"]), p["current"], p["shocked"]]
+                                                    for p in DEMO["positions"]])
+                values = {a["id"]: a.get("value") for _, a in parser.inputs}
+                self.assertEqual(float(values["free-cash"]), ref["cash"])
+                self.assertEqual(float(values["shock-cap"]), ref["limit"]["loss_limit"])
+                self.assertIn("SHOCK.md", body)
+                self.assertNotIn("window.location.hash =", body)

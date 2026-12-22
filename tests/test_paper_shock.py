@@ -127,7 +127,7 @@ class PaperShock(unittest.TestCase):
         self.assertIn("exact start unknown", answer(r, "en"))
         self.assertIn("−9,99 €", answer(r, "fr"))
         self.assertIn("1000,00 € < montant ≤ 2500,00 € → 15,00 €", answer(r, "fr"))
-        self.assertIn("€250.00 < amount ≤ €1000.00 → €5.00", answer(r, "en"))
+        self.assertIn("€250.00 < amount ≤ €1000.00 → €5.00 · net credit €995.00", answer(r, "en"))
 
     def test_subcent_excess_survives_large_cash_balance(self):
         data = portfolio(holding("2500.02", "2500.01"), basis="displayed", loss_limit="2.01",

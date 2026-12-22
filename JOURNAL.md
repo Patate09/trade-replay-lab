@@ -196,3 +196,11 @@ Le panier des nouveaux engagements et le suivi des apports ne mesuraient pas la 
 Dans [l’exercice des deux lignes](.agents/skills/trade-replay/references/SHOCK.md), 3 995,60 € nets aujourd’hui deviennent 3 296 € dans le scénario de baisse. La perte de 699,60 € depuis le net et l’écart de 704 € depuis le brut ne se comparent pas à la même limite. Le skill demande la base retenue. Les informations fiscales restent inconnues, le courtage est le seul coût de cette simulation instantanée en euros.
 
 Les 12 tests sur les chocs et les 11 tests de flux et d’arguments passent. La vérification des cinq commandes avec les connexions Python désactivées reproduit la démo et ses deux écarts. La validation des archives après intégration du site reste à faire.
+
+## 2026-12-22 · Cinquième atelier, exposer les deux bases de perte
+
+Dans les pages française et anglaise, l’onglet Portefeuille permet de saisir jusqu’à douze lignes fictives sans nom de titre. Une saisie incompatible suspend le calcul et retire le chiffre précédent. Les valeurs sont conservées dans la page le temps de l’exercice. Le lien partagé rétablit les chiffres fictifs. Les débits avant encaissements sont isolés et ne sont jamais soustraits une seconde fois.
+
+Les 38 tests ciblés de pages, de frais et de chocs passent, dont la comparaison de 270 portefeuilles sur 49 barèmes. Les 89 entrées invalides du navigateur sont refusées sans réaffichage du marqueur de test. La source publique Saxo et la page 2 de la fiche Bolero S101 ont été relues pour les exemples concernés. L’affichage du barème Bolero dans le texte Python donne une seule fois les frais de la tranche.
+
+L’aperçu local a été contrôlé en français et en anglais à 320, 390 et 1 365 pixels. Les deux bases, l’ajout et le retrait d’une ligne, les prix nuls, la vente d’un titre à 0,01 € avec 1,99 € de débit et le rechargement après « Voir le résultat » ont été vérifiés. Les résultats restent hypothétiques, hors fiscalité, spread et glissement.

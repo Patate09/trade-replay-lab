@@ -8,7 +8,7 @@
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
   <title>[[Frais de bourse, risque et performance hors versements||Trading fees, risk and portfolio returns after deposits]] · Trade Replay Lab</title>
-  <meta name="description" content="[[Quatre exercices gratuits sur le courtage, la TOB belge, les apports et les pertes. Montants fictifs, calcul local, sans compte ni conseil financier.||Four free exercises on fees, Belgian transaction tax, portfolios and loss streaks. Paper trading only. No account, upload or financial advice.]]">
+  <meta name="description" content="[[Cinq exercices gratuits sur le courtage, la TOB belge, les apports, les pertes et les chocs de portefeuille. Montants fictifs, calcul local, sans compte ni conseil financier.||Five free exercises on fees, Belgian transaction tax, portfolios and loss streaks. Paper trading only. No account, upload or financial advice.]]">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103f38'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
   <style>@@STYLE@@</style>
 </head>
@@ -36,6 +36,7 @@
       <a href="#trade"><span>02</span>[[Frais et risque||Fees &amp; risk]]</a>
       <a href="#cadence"><span>03</span>[[Achats réguliers||Regular buys]]</a>
       <a href="#audit"><span>04</span>[[Série de résultats||Trade review]]</a>
+      <a href="#shock"><span>05</span>[[Portefeuille||Portfolio stress]]</a>
     </nav>
     <div class="intro">
       <p class="eyebrow">[[Simulation expérimentale · Sans conseil financier||Experimental paper exercise · No financial advice]]</p>
@@ -46,7 +47,7 @@
       <section class="pane explanation">
         <h2>[[Un compte en hausse, une perte de 70 €||A higher balance and a €70 loss]]</h2>
         <p>[[Du 2 janvier au 27 février 2026, 1 000 € deviennent 1 430 € après un versement de 500 €. Calcul fictif net des frais déjà débités, 1 430 − 1 000 − 500 = −70 €. Brut et frais inconnus.||From 2 January to 27 February 2026, €1,000 becomes €1,430 after a €500 deposit. Fictional result after charges already taken, 1,430 − 1,000 − 500 = −€70. Gross and fees unknown.]]</p>
-        <p>[[Activez JavaScript pour modifier cet exercice et ouvrir les trois autres.||Enable JavaScript to change this exercise and open the other three.]]</p>
+        <p>[[Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.||Enable JavaScript to change this exercise and open the other four.]]</p>
       </section>
     </noscript>
     <div id="workshop" hidden>
@@ -132,6 +133,25 @@
             <select id="cut" autocomplete="off"></select>
             <label for="extra">[[Surcoût par clôture à tester||Extra cost per close to test]]</label>
             <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]">
+          </div>
+          <div id="fields-shock" hidden>
+            <label for="free-cash">[[Espèces restantes après les achats (€)||Cash left after purchases (€)]]</label>
+            <input id="free-cash" value="500" type="text" inputmode="decimal" autocomplete="off">
+            <p class="hint">[[Une ligne par titre fictif. Entrez les prix unitaires en euros. Zéro après le choc signifie une perte totale, sans revente.||One row per fictional holding. Enter unit prices in euros. A zero after the shock means a total write-off, with no sale.]]</p>
+            <div class="hold-line" aria-hidden="true"><span>#</span><strong>[[Quantité||Shares]]</strong><strong>[[Cours actuel||Price now]]</strong><strong>[[Après choc||After shock]]</strong></div>
+            <div id="holdings"></div>
+            <div class="edit-row">
+              <button type="button" class="quiet" id="drop-line">[[− Dernière ligne||− Last row]]</button>
+              <button type="button" class="quiet" id="add-line">[[+ Un titre||+ One holding]]</button>
+            </div>
+            <p class="hint">[[Jusqu’à 12 lignes au même tarif. Cours après choc inférieur ou égal au cours actuel. Courtage de revente seul, taxes exclues.||Up to 12 holdings on one schedule. The shocked price cannot exceed the current price. Sale brokerage only, excluding taxes.]]</p>
+            <label for="shock-cap">[[Limite de perte fictive (€)||Hypothetical loss limit (€)]]</label>
+            <input id="shock-cap" type="text" value="700" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]">
+            <label for="shock-base">[[D’où mesurer cette perte ?||Where should the loss start?]]</label>
+            <select id="shock-base" autocomplete="off">
+              <option value="liquidation">[[Net si je revendais maintenant||Net from selling at current prices]]</option>
+              <option value="displayed">[[Solde brut affiché avant revente||Displayed value before selling]]</option>
+            </select>
           </div>
           <p class="hint" id="edit-note">[[Deux décimales au plus, point ou virgule, sans séparateur de milliers.||Use up to two decimals with a dot or comma and no thousands separator.]]</p>
           <a id="jump-answer" class="jump" href="#answer">[[Voir le résultat ↑||See result ↑]]</a>

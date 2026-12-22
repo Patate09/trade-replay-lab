@@ -26,12 +26,12 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-txmZv8qhmQoHOq0ESA1B4ZVBYc5kXXI/kgC3BfTptUU='; style-src 'sha256-tfY19IGFiXfFeEUmCroNDLAKNnKaisj+mWWs0xQ0t9U='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OdKiFKr9soCgGc1YbSAityl9fOZnM36SRKq2blKT/DU='; style-src 'sha256-CUPaqj1OrFTtcfXFJEWHvnqfe2VfBU5HY0kNKKjVE0s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
   <title>Frais de bourse, risque et performance hors versements · Trade Replay Lab</title>
-  <meta name="description" content="Quatre exercices gratuits sur le courtage, la TOB belge, les apports et les pertes. Montants fictifs, calcul local, sans compte ni conseil financier.">
+  <meta name="description" content="Cinq exercices gratuits sur le courtage, la TOB belge, les apports, les pertes et les chocs de portefeuille. Montants fictifs, calcul local, sans compte ni conseil financier.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103f38'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
   <style>
 :root {
@@ -80,7 +80,7 @@ header { background: #fdfdf9; border-bottom: 1px solid var(--line) }
 .brand { font-size: 1.14rem; letter-spacing: -.04em; font-weight: 720; gap: .6rem; margin-right: auto }
 .top a { font-size: .91rem; font-weight: 650 }
 .save { gap: .4rem; border: 1px solid var(--line); padding: .47rem .85rem; border-radius: 2rem; text-decoration: none }
-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
+nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
 nav a {
     display: flex; align-items: center; justify-content: center; gap: .7rem;
     padding: .72rem .5rem; font-size: .96rem; font-weight: 650; text-decoration: none;
@@ -122,6 +122,9 @@ h3 { font-size: 1.12rem }
 .tax label { margin: 0; display: flex; gap: .6rem; cursor: pointer }
 .audit-line { display: grid; grid-template-columns: 1.55rem 1fr 1fr; align-items: center; gap: .6rem; margin-block: .6rem }
 .audit-line strong, .audit-line span { font-size: .85rem }
+.hold-line { display: grid; grid-template-columns: 1.35rem .85fr 1.13fr 1.13fr; align-items: center; gap: .45rem; margin-block: .62rem }
+.hold-line strong, .hold-line span { font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere }
+.hold-line input[type="text"] { padding-inline: .5rem; font-size: 1rem }
 .jump { display: none }
 .results { min-width: 0 }
 .hero { background: var(--green); border-color: var(--green); color: #fff; padding: clamp(1.5rem, 3vw, 2.35rem) }
@@ -197,6 +200,7 @@ footer p { margin-right: auto }
     .top a { font-size: .84rem }
     .save { border: 0; padding: 0; gap: .25rem }
     nav { grid-template-columns: 1fr 1fr; margin-top: .9rem; gap: .38rem }
+    nav a:last-child { grid-column: 1 / -1 }
     nav a { justify-content: flex-start; padding: .68rem; min-height: 2.85rem; gap: .5rem; font-size: .87rem; line-height: 1.21; border-radius: .65rem }
     .intro { padding: 1.35rem 0 1.14rem }
     h1 { font-size: clamp(2rem, 7.7vw, 2.65rem); margin: .52rem 0 }
@@ -230,6 +234,9 @@ footer p { margin-right: auto }
     .brand { flex: 1 1 100% }
     .top { justify-content: space-between }
     nav a span { display: none }
+    .hold-line { grid-template-columns: 1rem .86fr 1.16fr 1.16fr; gap: .3rem }
+    .hold-line strong { font-size: .76rem }
+    .hold-line input[type="text"] { padding-inline: .25rem }
     .section-top { justify-content: start; gap: 0 .6rem }
     .pair { grid-template-columns: 1fr; gap: 0 }
     th, td { font-size: .79rem }
@@ -273,6 +280,7 @@ footer p { margin-right: auto }
       <a href="#trade"><span>02</span>Frais et risque</a>
       <a href="#cadence"><span>03</span>Achats réguliers</a>
       <a href="#audit"><span>04</span>Série de résultats</a>
+      <a href="#shock"><span>05</span>Portefeuille</a>
     </nav>
     <div class="intro">
       <p class="eyebrow">Simulation expérimentale · Sans conseil financier</p>
@@ -283,7 +291,7 @@ footer p { margin-right: auto }
       <section class="pane explanation">
         <h2>Un compte en hausse, une perte de 70 €</h2>
         <p>Du 2 janvier au 27 février 2026, 1 000 € deviennent 1 430 € après un versement de 500 €. Calcul fictif net des frais déjà débités, 1 430 − 1 000 − 500 = −70 €. Brut et frais inconnus.</p>
-        <p>Activez JavaScript pour modifier cet exercice et ouvrir les trois autres.</p>
+        <p>Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.</p>
       </section>
     </noscript>
     <div id="workshop" hidden>
@@ -369,6 +377,25 @@ footer p { margin-right: auto }
             <select id="cut" autocomplete="off"></select>
             <label for="extra">Surcoût par clôture à tester</label>
             <input id="extra" value="" type="text" inputmode="decimal" autocomplete="off" placeholder="Facultatif">
+          </div>
+          <div id="fields-shock" hidden>
+            <label for="free-cash">Espèces restantes après les achats (€)</label>
+            <input id="free-cash" value="500" type="text" inputmode="decimal" autocomplete="off">
+            <p class="hint">Une ligne par titre fictif. Entrez les prix unitaires en euros. Zéro après le choc signifie une perte totale, sans revente.</p>
+            <div class="hold-line" aria-hidden="true"><span>#</span><strong>Quantité</strong><strong>Cours actuel</strong><strong>Après choc</strong></div>
+            <div id="holdings"></div>
+            <div class="edit-row">
+              <button type="button" class="quiet" id="drop-line">− Dernière ligne</button>
+              <button type="button" class="quiet" id="add-line">+ Un titre</button>
+            </div>
+            <p class="hint">Jusqu’à 12 lignes au même tarif. Cours après choc inférieur ou égal au cours actuel. Courtage de revente seul, taxes exclues.</p>
+            <label for="shock-cap">Limite de perte fictive (€)</label>
+            <input id="shock-cap" type="text" value="700" inputmode="decimal" autocomplete="off" placeholder="Facultatif">
+            <label for="shock-base">D’où mesurer cette perte ?</label>
+            <select id="shock-base" autocomplete="off">
+              <option value="liquidation">Net si je revendais maintenant</option>
+              <option value="displayed">Solde brut affiché avant revente</option>
+            </select>
           </div>
           <p class="hint" id="edit-note">Deux décimales au plus, point ou virgule, sans séparateur de milliers.</p>
           <a id="jump-answer" class="jump" href="#answer">Voir le résultat ↑</a>
@@ -574,7 +601,7 @@ function checkCadence(row, input) {
     return calculateWorkshopCharges(row, input, false);
 }
 
-function calculateWorkshopCharges(row, input, belgian, flatOnly) {
+function workshopPricing(row, belgian) {
     "use strict";
     const scale = 10000n; // micro-euros per cent
     const limit = 100000000000n; // €1 billion in cents
@@ -598,23 +625,6 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
         if (!value && (error !== "amounts" || match[1] !== "0")) fail(error);
         return value;
     }
-    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
-    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
-    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
-        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
-        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
-    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
-
-    const start = cents(input.unit_price, "price");
-    const months = belgian ? 1n : whole(input.months, "periods");
-    const block = belgian ? 1n : whole(input.group_months, "periods");
-    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
-    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
-    const units = count * months;
-    const entry = units * start;
-    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
-    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
-
     function band(upper, floor, rate) {
         if (!Number.isFinite(floor) || floor < 0 || !Number.isInteger(rate) || rate < 0 ||
             rate >= 10000 || (!floor && !rate)) fail("tariff");
@@ -654,6 +664,97 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
         if (!b) fail("range");
         return max(b.minimum, value * b.rate);
     }
+    return { fail, cents, whole, fee, max, ceil, euros, scale, limit, bands };
+}
+
+/* A simultaneous repricing of fictional positions already held.
+ * Compare two possible resales. Never add their fees or re-charge entry. */
+function checkShock(row, input) {
+    "use strict";
+    const { fail, cents, whole, fee, max, euros, scale, limit } = workshopPricing(row, false);
+    const exact = (obj, keys) => obj && typeof obj === "object" && !Array.isArray(obj) &&
+        Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
+    const withLimit = exact(input, ["cash", "positions", "basis", "loss_limit"]);
+    if (!withLimit && !exact(input, ["cash", "positions"])) fail("input");
+    if (withLimit && !["liquidation", "displayed"].includes(input.basis)) fail("basis");
+    if (!Array.isArray(input.positions) || !input.positions.length || input.positions.length > 12) fail("positions");
+    const balance = raw => {
+        const amount = cents(raw, "amounts");
+        if (amount > limit) fail("range");
+        return amount * scale;
+    };
+    const cash = balance(input.cash);
+    function sale(units, tick) {
+        const centsValue = units * tick;
+        const commission = tick === 0n ? 0n : fee(centsValue);
+        const value = centsValue * scale;
+        const credit = value - commission;
+        return { unit_price: tick * scale, value, commission, credit, exit_debit: max(0n, -credit) };
+    }
+    const positions = [];
+    let total = cash;
+    for (const p of input.positions) {
+        if (!exact(p, ["quantity", "current", "shocked"])) fail("positions");
+        const units = whole(p.quantity, "quantity");
+        const price = cents(p.current, "price");
+        const stress = cents(p.shocked, "amounts");
+        if (stress > price) fail("positions");
+        total += units * price * scale;
+        if (total > limit * scale) fail("range");
+        const current = sale(units, price), shocked = sale(units, stress);
+        positions.push({ quantity: Number(units), current, shocked,
+            liquidation_loss: current.credit - shocked.credit, displayed_loss: current.value - shocked.credit });
+    }
+    function scenario(key) {
+        const sum = name => positions.reduce((acc, p) => acc + p[key][name], 0n);
+        const gross = cash + sum("value");
+        const commission = sum("commission"), net = gross - commission;
+        const required = sum("exit_debit");
+        return { gross, commission, net, cash_required: required,
+            cash_shortfall: max(0n, required - cash), final_shortfall: max(0n, -net) };
+    }
+    const current = scenario("current"), shocked = scenario("shocked");
+    const liquidation = current.net - shocked.net, displayed = current.gross - shocked.net;
+    let cap = null;
+    if (withLimit) {
+        const ceiling = balance(input.loss_limit);
+        const loss = input.basis === "liquidation" ? liquidation : displayed;
+        cap = { basis: input.basis, loss_limit: ceiling, loss,
+            excess: max(0n, loss - ceiling), remaining: max(0n, ceiling - max(0n, loss)) };
+    }
+    // Only money is stored as BigInt. Preserve all six micro-euro decimals up
+    // to the final display conversion, including on each side of a fee step.
+    function report(x) {
+        if (typeof x === "bigint") return euros(x);
+        if (Array.isArray(x)) return x.map(report);
+        if (!x || typeof x !== "object") return x;
+        return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, report(v)]));
+    }
+    return report({ cash, current, shocked, positions, liquidation_loss: liquidation, displayed_loss: displayed,
+        zero: { net: cash, liquidation_loss: current.net - cash, displayed_loss: current.gross - cash },
+        limit: cap, passive: current.net < 0n ? null : { capital: current.net, cash_net: 0n, final_cash: current.net } });
+}
+
+function calculateWorkshopCharges(row, input, belgian, flatOnly) {
+    "use strict";
+    const { fail, cents, whole, fee, max, ceil, euros, scale, limit, bands } = workshopPricing(row, belgian);
+    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
+    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
+    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
+        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
+        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
+    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
+
+    const start = cents(input.unit_price, "price");
+    const months = belgian ? 1n : whole(input.months, "periods");
+    const block = belgian ? 1n : whole(input.group_months, "periods");
+    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
+    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
+    const units = count * months;
+    const entry = units * start;
+    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
+    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
+
     function tax(value) {
         if (!belgian) return 0n;
         // CDTD arts. 122–124, 204/2. One collection on each consideration.
@@ -866,7 +967,7 @@ function checkCoverage(base, exits, budget, lossLimit) {
     };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage };
+if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage, checkShock };
 
 /* No I/O. Cash movements in integer cents. Unit returns and drawdowns use
  * ratios of BigInts until the boundary where numbers are shown to the reader. */
@@ -1047,7 +1148,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
 /* Local-only controller. Navigation and share links contain known lesson names only. */
 (function () {
     "use strict";
-    const book = {"audit":[["2.0","4.0"],["10.0","4.0"],["-10.0","4.0"],["4.0","4.0"]],"currencies":["AUD","BRL","CAD","CHF","DKK","EUR","GBP","HKD","INR","MXN","NOK","NZD","PLN","SEK","SGD","USD","ZAR"],"example":"SAXO-BE-BRU-BRONZE","rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.10.0"};
+    const book = {"audit":[["2.0","4.0"],["10.0","4.0"],["-10.0","4.0"],["4.0","4.0"]],"currencies":["AUD","BRL","CAD","CHF","DKK","EUR","GBP","HKD","INR","MXN","NOK","NZD","PLN","SEK","SGD","USD","ZAR"],"example":"SAXO-BE-BRU-BRONZE","holdings":[["30","100.00","80.00"],["10","50.00","40.00"]],"rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.10.0"};
     const fr = document.documentElement.lang === "fr";
     const t = (a, b) => fr ? a : b;
     const get = id => document.getElementById(id);
@@ -1089,7 +1190,10 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
                     "Same cash, price and final sale. Only the purchase dates change."), cadence],
         audit: [t("Mes gains résistent-ils aux frais ?", "Do my gains survive the fees?"),
                 t("Regardez le net de chaque opération, puis retirez la meilleure pour tester le résultat.",
-                  "Check each net result, then take out one best close to see how much it mattered."), audit]
+                  "Check each net result, then take out one best close to see how much it mattered."), audit],
+        shock: [t("Si tout baisse ensemble, combien me reste-t-il ?", "What if my holdings fall together?"),
+                t("Comparez le solde affiché au montant récupérable après la vente de chaque ligne. Les achats sont déjà payés.",
+                  "Compare the displayed balance with net proceeds from selling each holding separately. Past purchases are already paid."), shock]
     };
     let active = "flows";
     const page = t("lab.html", "lab-en.html"), other = t("lab-en.html", "lab.html");
@@ -1406,6 +1510,87 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         link(ref, t("Méthode et limites", "Method and limits"), archive + "CADENCE.md");
     }
 
+    function shock() {
+        const row = rowFor(value("schedule"));
+        const positions = Array.from(get("holdings").children, line => ({
+            quantity: line.children[1].value, current: line.children[2].value, shocked: line.children[3].value
+        }));
+        const inputs = { cash: value("free-cash"), positions };
+        if (value("shock-cap") !== "") {
+            inputs.basis = value("shock-base");
+            inputs.loss_limit = value("shock-cap");
+        }
+        const r = checkShock(row, inputs);
+        const now = r.current, after = r.shocked;
+        const names = [t("Au cours actuel", "Current prices"), t("Après le choc", "After the shock")];
+        const unavailable = now.cash_shortfall > 0 || after.cash_shortfall > 0;
+        const explanation = [
+            [t("Solde affiché au départ", "Displayed starting balance"), cash(now.gross)],
+            [t("Baisse depuis ce solde", "Drop from displayed balance"), cash(r.displayed_loss)],
+            [t("Écart depuis le net actuel", "Loss from current net"), cash(r.liquidation_loss)]
+        ];
+        let summary = t("Écart de ", "Difference of ") + cash(r.displayed_loss) +
+            t(" avec le solde brut affiché. ", " from the displayed gross balance. ");
+        if (r.limit) {
+            const l = r.limit;
+            const basis = l.basis === "liquidation" ? t("net actuel", "current net") : t("brut affiché", "displayed gross");
+            explanation.push([t("Limite depuis le ", "Limit from ") + basis, cash(l.loss_limit)]);
+            summary = t("Depuis le ", "From ") + basis + t(", perte de ", ", loss of ") + cash(l.loss) + ". ";
+            if (l.loss < 0) summary = t("Le net augmente de ", "Net proceeds rise by ") + cash(-l.loss)
+                + t(" car les frais baissent. ", " because fees fall. ");
+            const ceiling = cash(l.loss_limit);
+            if (l.excess) summary += t("Limite de ", "The ") + ceiling
+                + t(" dépassée de ", " limit is exceeded by ") + cash(l.excess) + ".";
+            else if (l.remaining === 0) summary += t("Limite atteinte à ", "At the limit of ") + ceiling + ".";
+            else if (!unavailable) summary += cash(l.remaining)
+                + t(" avant la limite de ", " left before the limit of ") + ceiling + ".";
+        }
+        if (unavailable) summary = t("Solde théorique. Il manque des espèces si les débits passent en premier. ",
+            "Theoretical balance. Insufficient cash if debits settle first. ") + summary;
+        show(t("Reste après le choc et les frais", "Left after the shock and fees"), cash(after.net), summary,
+            [[t("Net actuel", "Current net"), now.net, cash(now.net)],
+             [t("Après choc", "Shocked net"), after.net, cash(after.net)],
+             [t("Titres à zéro", "Shares at zero"), r.cash, cash(r.cash)]], explanation);
+
+        const table = section(t("Deux reventes possibles, en euros", "Two alternative resales, in euros"),
+            [t("Hypothèse", "Scenario"), t("Brut avec espèces", "Gross with cash"), t("Courtage", "Brokerage"), "Net"],
+            [now, after].map((s, i) => [names[i], num(s.gross), num(s.commission), num(s.net)]));
+        note(table, t("Chaque scénario inclut une seule fois les ", "Each scenario includes the same ") + cash(r.cash)
+            + t(" d’espèces disponibles. Aucun achat passé à déduire. ", " of available cash once. Past purchases are already paid. ")
+            + cash(now.net) + " − " + cash(after.net) + " = " + cash(r.liquidation_loss)
+            + t(" depuis le net actuel. ", " from current net. ") + cash(now.gross) + " − " + cash(after.net)
+            + " = " + cash(r.displayed_loss) + t(" depuis le brut affiché.", " from displayed gross."));
+        if (r.positions.some(p => p.liquidation_loss < 0)) note(table, t(
+            "Une perte négative signifie que le courtage diminue plus que la valeur de la ligne. Vérifiez le palier ou l’absence de vente à zéro.",
+            "A negative loss means fees fell more than the holding’s value. Check the fee step or a zero write-off without a sale."));
+        const rows = r.positions.flatMap((position, i) => [position.current, position.shocked].map((side, j) => [
+            (i + 1) + " · " + names[j], count.format(position.quantity) + " × " + num(side.unit_price),
+            num(side.value), num(side.commission), num(side.credit),
+            j === 0 ? "—" : num(position.liquidation_loss)
+        ]));
+        const items = section(t("Combien pèse chaque ligne ?", "How much does each holding contribute?"),
+            [t("Ligne", "Holding"), t("Quantité × cours", "Shares × price"), t("Brut", "Gross"),
+             t("Courtage", "Brokerage"), t("Crédit", "Credit"), t("Perte depuis le net", "Loss from net")], rows);
+        note(items, t("Montants en euros. Le crédit vaut le brut moins le courtage. Un crédit négatif demande des espèces. Une ligne à zéro ne rapporte rien et ne déclenche aucune vente.",
+            "Amounts in euros. Credit equals gross less commission. Negative credit requires cash. Worthless holdings have no proceeds and no sale."));
+        if (now.cash_required || after.cash_required) {
+            const funding = section(t("Espèces à prévoir avant encaissements", "Cash needed before proceeds"),
+                [t("Hypothèse", "Scenario"), t("Débits", "Debits"), t("Manque au départ", "Starting shortfall"),
+                 t("Déficit final", "Final shortfall")],
+                [now, after].map((s, i) => [names[i], cash(s.cash_required), cash(s.cash_shortfall), cash(s.final_shortfall)]));
+            note(funding, t("Les débits sont déjà déduits du net. Le manque au départ suppose que tous les débits arrivent avant les encaissements.",
+                "Debits are already included in the net. The initial shortfall assumes all debits settle before any proceeds."));
+        }
+        const ref = evidence(
+            r.passive ? t("Comparaison instantanée. Le net courant conservé en espèces sans intérêt ni frais reste à ",
+                "Instant comparison. Current net held as cash without fees or interest stays at ") + cash(r.passive.capital) + "." :
+                t("Net courant négatif. Aucun capital positif à comparer.", "Current net is negative. No positive amount for a cash comparison."),
+            t("Choc fictif simultané. Actions entières en ligne au comptant. Un ordre de vente par ligne à cours positif. EUR/EUR au taux 1. Pas de 0,01 €. Fiscalité inconnue. TOB, autres taxes, écart de cotation et glissement exclus. La limite ne protège pas contre une perte plus grande.",
+              "Simultaneous fictional shock. Fully paid whole shares online. One sale for each positive-price holding. EUR/EUR at 1. €0.01 tick. Tax status unknown. Excludes Belgian transaction tax, other taxes, spread and slippage. A loss limit cannot prevent a larger loss."));
+        source(ref, row);
+        link(ref, t("Méthode et limites", "Method and limits"), archive + "SHOCK.md");
+    }
+
     function audit() {
         const currency = value("audit-currency");
         const delta = x => cash(x, currency, true), amount = x => cash(x, currency);
@@ -1483,6 +1668,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
                 t(" requis. Il manque ", " required. Shortfall ") + cash(d.shortfall) + ".";
         }
         const codes = {
+            positions: t("Indiquez de 1 à 12 lignes. Un prix après choc doit être compris entre zéro et le cours actuel.",
+                "Use 1 to 12 holdings. Each shocked price must be between zero and the current price."),
             ceiling: t("Vérifiez le budget et la perte tolérée. Chacun doit être positif ou nul, au centime, ou vide.",
                 "Check the budget and loss limit. Use a zero or positive amount to cents, or leave blank."),
             levels: t("Vérifiez les prix. L’objectif doit dépasser l’entrée. Le stop est sous l’entrée et le prix après gap est entre zéro et le stop.",
@@ -1530,7 +1717,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
             if (input.type === "checkbox") input.checked = input.defaultChecked;
         }
         for (const box of fields.querySelectorAll("details")) box.open = false;
-        if (active === "trade" || active === "cadence") get("schedule").value = book.example;
+        if (Object.hasOwn(selected, active)) get("schedule").value = book.example;
+        if (active === "shock") resetHoldings();
         if (active === "flows") get("flow-currency").value = "EUR";
         if (active === "audit") {
             get("audit-currency").value = "EUR";
@@ -1569,7 +1757,48 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         for (const [gross, costs] of list) addClose(gross, costs);
         cuts();
     }
-    const selected = { trade: book.example, cadence: book.example };
+    function updateHoldings() {
+        const size = get("holdings").children.length;
+        get("drop-line").disabled = size <= 1;
+        get("add-line").disabled = size >= 12;
+    }
+    function addHolding(quantity = "", current = "", shocked = "") {
+        const n = get("holdings").children.length + 1;
+        if (n > 12) return;
+        const line = el("div", undefined, "hold-line");
+        line.append(el("span", n));
+        for (const [label, raw, mode] of [[t("Quantité", "Shares"), quantity, "numeric"],
+                                          [t("Cours actuel", "Current price"), current, "decimal"],
+                                          [t("Après choc", "After shock"), shocked, "decimal"]]) {
+            const field = el("input");
+            field.type = "text";
+            field.autocomplete = "off";
+            field.inputMode = mode;
+            field.value = fr ? raw.replace(".", ",") : raw;
+            field.setAttribute("aria-label", label + t(" · ligne ", " · holding ") + n);
+            line.append(field);
+        }
+        get("holdings").append(line);
+        updateHoldings();
+    }
+    function resetHoldings() {
+        get("holdings").replaceChildren();
+        for (const values of book.holdings) addHolding(...values);
+        get("shock-base").value = "liquidation";
+    }
+    get("add-line").addEventListener("click", () => {
+        addHolding();
+        render();
+        get("holdings").lastElementChild.children[1].focus();
+    });
+    get("drop-line").addEventListener("click", () => {
+        const rows = get("holdings");
+        if (rows.children.length > 1) rows.lastElementChild.remove();
+        updateHoldings();
+        render();
+    });
+    resetHoldings();
+    const selected = { trade: book.example, cadence: book.example, shock: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
         active = Object.hasOwn(lessons, name) ? name : "flows";

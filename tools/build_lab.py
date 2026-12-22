@@ -9,6 +9,7 @@ from build_demo import ROOT, csp_hash, data, license_notice, load
 from common import VERSION
 from paper_audit import DEMO, calculate_audit
 from paper_flows import CURRENCIES
+from paper_shock import DEMO as SHOCK
 
 
 MARK = "<!-- Built by tools/build_lab.py from reviewed offline sources. -->"
@@ -18,6 +19,7 @@ PAGES = {"fr": "lab.html", "en": "lab-en.html"}
 def config():
     result = calculate_audit(DEMO)
     return dict(**data(), currencies=sorted(CURRENCIES),
+                holdings=[[str(p["quantity"]), p["current"], p["shocked"]] for p in SHOCK["positions"]],
                 audit=[[str(r["gross"]), str(r["costs"])] for r in result["rows"]])
 
 

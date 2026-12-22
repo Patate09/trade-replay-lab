@@ -19,7 +19,7 @@ function checkCadence(row, input) {
     return calculateWorkshopCharges(row, input, false);
 }
 
-function calculateWorkshopCharges(row, input, belgian, flatOnly) {
+function workshopPricing(row, belgian) {
     "use strict";
     const scale = 10000n; // micro-euros per cent
     const limit = 100000000000n; // €1 billion in cents
@@ -43,23 +43,6 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
         if (!value && (error !== "amounts" || match[1] !== "0")) fail(error);
         return value;
     }
-    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
-    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
-    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
-        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
-        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
-    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
-
-    const start = cents(input.unit_price, "price");
-    const months = belgian ? 1n : whole(input.months, "periods");
-    const block = belgian ? 1n : whole(input.group_months, "periods");
-    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
-    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
-    const units = count * months;
-    const entry = units * start;
-    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
-    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
-
     function band(upper, floor, rate) {
         if (!Number.isFinite(floor) || floor < 0 || !Number.isInteger(rate) || rate < 0 ||
             rate >= 10000 || (!floor && !rate)) fail("tariff");
@@ -99,6 +82,97 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
         if (!b) fail("range");
         return max(b.minimum, value * b.rate);
     }
+    return { fail, cents, whole, fee, max, ceil, euros, scale, limit, bands };
+}
+
+/* A simultaneous repricing of fictional positions already held.
+ * Compare two possible resales. Never add their fees or re-charge entry. */
+function checkShock(row, input) {
+    "use strict";
+    const { fail, cents, whole, fee, max, euros, scale, limit } = workshopPricing(row, false);
+    const exact = (obj, keys) => obj && typeof obj === "object" && !Array.isArray(obj) &&
+        Object.keys(obj).length === keys.length && keys.every(k => Object.hasOwn(obj, k));
+    const withLimit = exact(input, ["cash", "positions", "basis", "loss_limit"]);
+    if (!withLimit && !exact(input, ["cash", "positions"])) fail("input");
+    if (withLimit && !["liquidation", "displayed"].includes(input.basis)) fail("basis");
+    if (!Array.isArray(input.positions) || !input.positions.length || input.positions.length > 12) fail("positions");
+    const balance = raw => {
+        const amount = cents(raw, "amounts");
+        if (amount > limit) fail("range");
+        return amount * scale;
+    };
+    const cash = balance(input.cash);
+    function sale(units, tick) {
+        const centsValue = units * tick;
+        const commission = tick === 0n ? 0n : fee(centsValue);
+        const value = centsValue * scale;
+        const credit = value - commission;
+        return { unit_price: tick * scale, value, commission, credit, exit_debit: max(0n, -credit) };
+    }
+    const positions = [];
+    let total = cash;
+    for (const p of input.positions) {
+        if (!exact(p, ["quantity", "current", "shocked"])) fail("positions");
+        const units = whole(p.quantity, "quantity");
+        const price = cents(p.current, "price");
+        const stress = cents(p.shocked, "amounts");
+        if (stress > price) fail("positions");
+        total += units * price * scale;
+        if (total > limit * scale) fail("range");
+        const current = sale(units, price), shocked = sale(units, stress);
+        positions.push({ quantity: Number(units), current, shocked,
+            liquidation_loss: current.credit - shocked.credit, displayed_loss: current.value - shocked.credit });
+    }
+    function scenario(key) {
+        const sum = name => positions.reduce((acc, p) => acc + p[key][name], 0n);
+        const gross = cash + sum("value");
+        const commission = sum("commission"), net = gross - commission;
+        const required = sum("exit_debit");
+        return { gross, commission, net, cash_required: required,
+            cash_shortfall: max(0n, required - cash), final_shortfall: max(0n, -net) };
+    }
+    const current = scenario("current"), shocked = scenario("shocked");
+    const liquidation = current.net - shocked.net, displayed = current.gross - shocked.net;
+    let cap = null;
+    if (withLimit) {
+        const ceiling = balance(input.loss_limit);
+        const loss = input.basis === "liquidation" ? liquidation : displayed;
+        cap = { basis: input.basis, loss_limit: ceiling, loss,
+            excess: max(0n, loss - ceiling), remaining: max(0n, ceiling - max(0n, loss)) };
+    }
+    // Only money is stored as BigInt. Preserve all six micro-euro decimals up
+    // to the final display conversion, including on each side of a fee step.
+    function report(x) {
+        if (typeof x === "bigint") return euros(x);
+        if (Array.isArray(x)) return x.map(report);
+        if (!x || typeof x !== "object") return x;
+        return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, report(v)]));
+    }
+    return report({ cash, current, shocked, positions, liquidation_loss: liquidation, displayed_loss: displayed,
+        zero: { net: cash, liquidation_loss: current.net - cash, displayed_loss: current.gross - cash },
+        limit: cap, passive: current.net < 0n ? null : { capital: current.net, cash_net: 0n, final_cash: current.net } });
+}
+
+function calculateWorkshopCharges(row, input, belgian, flatOnly) {
+    "use strict";
+    const { fail, cents, whole, fee, max, ceil, euros, scale, limit, bands } = workshopPricing(row, belgian);
+    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
+    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
+    const fields = flatOnly ? ["quantity", "unit_price", "scope"] :
+        belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
+        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
+    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
+
+    const start = cents(input.unit_price, "price");
+    const months = belgian ? 1n : whole(input.months, "periods");
+    const block = belgian ? 1n : whole(input.group_months, "periods");
+    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
+    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
+    const units = count * months;
+    const entry = units * start;
+    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
+    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
+
     function tax(value) {
         if (!belgian) return 0n;
         // CDTD arts. 122–124, 204/2. One collection on each consideration.
@@ -311,4 +385,4 @@ function checkCoverage(base, exits, budget, lossLimit) {
     };
 }
 
-if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage };
+if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkBelgianFlat, checkCadence, checkCoverage, checkShock };
