@@ -1,5 +1,26 @@
 # Reproducing the checks
 
+## Skill 0.11.4
+
+**Test a new example after the [lesson](#skill-0113).** In a project with the skill active, try [one practice question](install.md#optional-practice) or [un exercice en français](install.md#exercice-sur-demande). Ask for a hint first. A request to practise should leave the solution hidden until the learner tries or explicitly asks for it. A regular calculation request should get the result directly. No participant data is needed.
+
+<details>
+<summary>Answer key and offline checks · Corrigé</summary>
+
+The [three inputs](../.agents/skills/trade-replay/references/BRIEF.md#try-a-different-example) use different numbers from the demo. They are fictional, fully paid cash cases in EUR at 1. In A and C, the price tick is €0.01 and each possible sale closes the whole holding. Compare commission only, excluding taxes, spread, FX and slippage. No loss limit, stop, target, gap price, passive savings rate or holding period is supplied for A or C.
+
+| Case | Check the calculation | What a correct explanation includes |
+|---|---|---|
+| A · Four shares | Debit 4 × 50 + 2 = €202. At €40, the gross loss is €40 and fees are €4. Break-even at €51 requires €44 more on a lot worth €160, or 27.5%. | €4 alone covers fees. The rest of the shortfall is the €40 decline. At €50.99 the net is −€0.04. A zero value with no sale or recovery loses €202. |
+| B · A €450 deposit | From 2 January to 27 February 2026, 1,430 − 1,000 − 450 = −€20. Check −€200 before and +€180 after the deposit on 30 January. | Costs are already reflected and separately unknown. Cash with the same deposit and dates, assuming no fees or interest, ends at €1,450. No savings product is implied. |
+| C · Two shares | Debit 2 × 495 + 5 = €995. A sale at €500 each returns €995 net of brokerage. At €500.01, €1,000.02 − €15 − €995 = −€9.98. | The fee depends on the total order. At €504.99 the net is −€0.02 and at €505 it is zero again. A zero value with no sale or recovery loses €995. |
+
+[A uses Saxo Belgium Bronze, Brussels](#skill-0113), online, effective 1 October 2025. [C uses Bolero Standard, Germany](#skill-0111), online, S101 January 2026, p. 2, exact start day unknown. Both catalogue entries were recorded on 21 December 2026, with no known expiry. [Source checks and limitations](../.agents/skills/trade-replay/references/FEES.md). No orders, advice or return predictions.
+
+[Regression tests](../tests/test_first_minute.py) read the three JSON objects as data and use fixed commands to compare the French and English launchers. The direct script is checked outside the project with Python's isolated mode and without site packages. The [archive checks](../tools/release_check.py) no longer insert the script directory on its behalf. Internal tests and role-play do not establish that people learn from the exercise or reuse it.
+
+</details>
+
 ## Skill 0.11.3
 
 **Switching from ten shares to two reduces the euro loss while raising the percentage needed to cover the same minimum fees.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) or [French](https://patate09.github.io/trade-replay-lab/lab.html#rebound) lesson. Switch to two shares and change language. The two-share exercise should remain selected. Only two predefined fictional cases can be opened. No input from a calculator, trading journal or file is used. **Print the four prices** produces the selected example alone.
