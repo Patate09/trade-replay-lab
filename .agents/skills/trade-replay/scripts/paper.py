@@ -3,79 +3,90 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
-from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from common import Problem, code, packed, strictly_json
+from common import RELEASE, Problem, fresh_folder, save, strictly_json
 from engine import verify_report
-from market import bar, rows, BAR_COLS
-from simulation import resolve, LABELS
 
 
-def decision(source, expected_id, action, out):
-    report = verify_report(strictly_json(source))
-    if report["id"] != expected_id:
+
+def redact(source, out):
+    """Construct a closed summary. No verbatim strings from input, dates, amounts, IDs or hashes."""
+    doc = verify_report(strictly_json(source))
+    plan = doc["sizing"]
+    target = plan["target_net"]
+    breached = {"cash", "exposure", "stop_budget", "daily_budget", "gap_budget",
+                "daily_gap_budget", "stress_budget", "liquidity"}.intersection(plan["blocks"])
+    result = {
+        "schema": "trade-summary/1", "version": RELEASE, "paper_only": True,
+        "synthetic": doc["synthetic"], "state": doc["state"],
+        "basis_status": "documented" if plan["basis"]["status"] == "documented" else "conditional",
+        "target_sign": "positive" if target > 0 else "negative" if target < 0 else "zero_at_precision",
+        "budget_status": ("exceeded" if breached else "unknown" if "stress_unpriced" in plan["blocks"]
+                          else "within_model"),
+    }
+    save(fresh_folder(out) / "summary.json", result)
+    return result
+
+
+def freshness(report, now=None):
+    now = now or datetime.now(timezone.utc)
+    local = ZoneInfo(report["timezone"])
+    cut = datetime.fromisoformat(report["date"] + "T" + report["at"]).replace(tzinfo=local)
+    delay = (now - cut).total_seconds()
+    if delay < 0 or (report["data"]["timing"] == "at_cut" and delay >= 300):
+        return "approval_expired"
+    basis = report["sizing"]["basis"]
+    if any(not item.get("next_review") or item["next_review"] <= now.date().isoformat()
+           for item in (basis["fees"], basis["tax"])):
+        return "approval_undated"
+    return None
+
+
+def decision(source, expected_id, action, out, *, hypothesis=None, invalidation=None, reason=None, replaces=None):
+    from engine import REASONS
+    from journal import record
+
+    report = strictly_json(source)
+    if not isinstance(report, dict) or report.get("id") != expected_id:
         raise Problem("Cette décision concerne un autre rapport")
     if action not in {"accept", "reject"}:
         raise Problem("Décision de simulation invalide")
-    if action == "accept" and report["state"] != "PAPER":
+    if action == "accept":
+        issue = freshness(report)
+        if issue:
+            raise Problem(REASONS[issue])
+    verify_report(report)
+    if action == "accept" and (
+        report["state"] != "PAPER" or report["version"] != RELEASE
+        or report["synthetic"] or report["blocks"] or report["cautions"]
+        or report["provenance"] != {"prices": "historical", "assumptions": "declared"}
+        or report["data"]["timing"] == "stale" or report["data"]["last_closed"] > report["at"]
+        or report["execution"]["capacity"] != "sufficient" or report["execution"]["unconfirmed"]
+        or report["execution"]["missed_target"]
+    ):
         raise Problem("Le scénario est bloqué ou demande une vérification")
-    record = {
-        "schema": "trade-decision/1",
-        "paper_only": True,
-        "id": report["id"],
-        "symbol": report["symbol"],
-        "action": action,
-        "time_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-    }
-    folder = Path(out)
-    folder.mkdir(parents=True, exist_ok=True)
-    file = folder / (expected_id + ".json")
-    try:
-        with file.open("x", encoding="utf-8") as f:
-            f.write(packed(record) + "\n")
-    except FileExistsError as err:
-        raise Problem("Décision déjà enregistrée") from err
-    return record
+    if action == "accept":
+        plan = report["sizing"]
+        quality = report["data"]["coverage"]
+        basis = plan["basis"]
+        if (basis["status"] != "documented" or plan["blocks"] or plan["cautions"]
+                or quality["calendar_status"] != "documented" or quality["missing_sessions"]
+                or quality["unexpected_sessions"] or quality["adjustment"] != "split_adjusted"
+                or report["evidence"]["status"] != "available"):
+            raise Problem("Hypothèses à revoir avant toute acceptation sur papier")
+        if (report["method"] != "orb" or report["execution"]["entry_volume_state"] != "sufficient"
+                or report["evidence"].get("halt_on_date") or report["data"]["source"] == "synthetic"
+                or report["funding"]["max_fill_quantity"] is None
+                or report["sizing"]["fees_checked_for"] != report["date"]
+                or any(basis[x].get("issues") for x in ("fees", "tax", "fx_entry", "fx_exit", "limits", "execution"))):
+            raise Problem("Plan non admissible pour une décision papier")
+    return record(out, report, action, hypothesis, invalidation, reason, replaces)
 
 
-def check_after(doc, path):
-    """Check subsequent completed bars without skipping a missing five-minute interval."""
-    from common import clock, minutes
+def check_after(doc, path, through=None):
+    """Observe a price touch and a separate no-limit exit. Neither is proof of execution."""
+    from journal import freeze
+    from tracking import unjournaled
 
-    verify_report(doc)
-    curve = doc["curve"]
-    times = curve["clock"]
-    start = len(curve["closes"])
-    if times[start - 1] != doc["at"] or times[-1] != doc["until"]:
-        raise Problem("Heures du rapport incohérentes")
-    expected = [clock(minutes(t) - 5) for t in times[start:]]
-    levels = doc["levels"]
-    selected = {}
-    for r in rows(path, BAR_COLS):
-        if code(r["symbol"]) != doc["symbol"] or r["date"] != doc["date"] or r["time"] not in expected:
-            continue
-        if r["time"] in selected:
-            raise Problem("Bougie dupliquée dans le suivi")
-        selected[r["time"]] = bar(*(r[k] for k in BAR_COLS[3:]))
-    for j, t in enumerate(expected):
-        if t not in selected:
-            if len(selected) > j:
-                raise Problem("Suivi interrompu par une bougie absente")
-            return {"status": "waiting", "next_bar": t, "paper_only": True}
-        b = selected[t]
-        hit = resolve(b.o, b.h, b.low, levels["stop"], levels["target"])
-        if hit or j == len(expected) - 1:
-            i, price = hit or (2, b.c)
-            from economics import Costs
-
-            c = Costs.from_dict(doc["costs"], doc["costs"]["quote"])
-            net = c.profit(levels["entry"], price, doc["sizing"]["quantity"], LABELS[i])
-            return {
-                "status": LABELS[i],
-                "bar_start": t,
-                "price": price,
-                "net": round(net, 6),
-                "base": c.base,
-                "paper_only": True,
-            }
-    raise Problem("Aucun créneau de suivi")
+    return unjournaled(freeze(verify_report(doc)), path, through)

@@ -7,7 +7,7 @@ from collections import Counter
 from pathlib import Path
 from statistics import median
 
-from common import RELEASE, Problem, code, csv_out, file_digest, iso, number, pretty_counter, rows, save
+from common import RELEASE, Problem, code, csv_out, file_digest, iso, new_file, number, pretty_counter, rows, save
 
 
 COLUMNS = [
@@ -17,6 +17,8 @@ COLUMNS = [
     "kind",
     "status",
     "reason",
+    "observed_date",
+    "freshness",
     "usd_reference",
     "market_cap_usd",
     "revenue_ttm_usd",
@@ -119,9 +121,14 @@ def raw_records(snapshot, extra, supplements):
             }
 
 
-def screen(snapshot, date, out, *, extra=(), sales=None, earnings=None, pe=None, watch=()):
+def screen(snapshot, date, out, *, extra=(), sales=None, earnings=None, pe=None, watch=(), through=None):
     """Account for every symbol, separate explicitly tagged stocks, preserve provider keys."""
     date = iso(date)
+    new_file(Path(out) / "coverage.json")
+    new_file(Path(out) / "universe.csv")
+    cutoff = iso(through) if through is not None else None
+    freshness = ("not_compared" if not cutoff else "as_of" if date == cutoff
+                 else "stale" if date < cutoff else "future")
     wanted = {code(x) for x in watch}
     supp = {
         k: companion(f, k)
@@ -133,6 +140,13 @@ def screen(snapshot, date, out, *, extra=(), sales=None, earnings=None, pe=None,
         if key in data:
             raise Problem(f"Symbole répété {key}. Utiliser un identifiant par place de cotation.")
         row["watch"] = int(key in wanted)
+        row.update(observed_date=date, freshness=freshness)
+        if freshness in ("stale", "future"):
+            row.update(status="excluded", reason="snapshot_" + freshness)
+            for name in ("usd_reference", "market_cap_usd", "revenue_ttm_usd", "earnings_ttm_usd",
+                         "pe_ttm", "price_to_sales"):
+                row[name] = None
+            row["flags"] = "snapshot_" + freshness
         data[key] = row
     if not data:
         raise Problem("Univers vide")
@@ -146,6 +160,10 @@ def screen(snapshot, date, out, *, extra=(), sales=None, earnings=None, pe=None,
         "version": RELEASE,
         "kind": "snapshot",
         "observed_date": date,
+        "through": cutoff,
+        "freshness": freshness,
+        "adjustment": "unknown",
+        "reference_only": True,
         "price_unit": "USD",
         "rows": len(data),
         "symbols": len(data),

@@ -1,0 +1,394 @@
+"""Rehearse a local upgrade on generated cases only. Never accept a journal as input."""
+
+from __future__ import annotations
+
+import argparse
+import contextlib
+import csv
+import hashlib
+import io
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from decimal import Decimal
+from pathlib import Path
+from zipfile import ZipFile
+
+import package
+
+
+# The immutable test fixtures below come from locally archived lab builds.
+# Never execute a different build based only on the checksum lying beside it.
+LEGACY = {
+    "0.4.0": "f505684bdc8d6aa06a25cefbf381ef60e9b46dc75f046296a30f060ae40f2641",
+    "0.5.0": "e7f397a8cb7c55b9d709cb3747279b9981bcedfc5faf07cd1bf412eca7aa542f",
+    "0.6.0": "473be1dc3ad1f5bb584e3835177056d3a83d1c9582e35fc0f8654d0756030841",
+    "0.7.0": "1df4243e09befe9128ce77ff22b30c2d78a509baf105344b7e330938d2a00edf",
+    "0.7.1": "7db0ceb62e8bb4dd9a34aa533c8e526f9ee7948027e23ffa68bedaf607c6b60b",
+    "0.7.2": "3741da605d8b40ad9a42d2d4afde4c93dca81f3c2c60bd82661157514765a069",
+    "0.7.3": "fa379895f8aa477b0b2f0753ad888d2b55bf03961a616844c76da313410bdc0c",
+}
+GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
+LAB, SINGLE = "trade-replay-lab", "trade-replay"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def verify_pair(folder, destination):
+    """Check all bytes before extraction, including exact names and a second independent build."""
+    files = package.contents()
+    allowed = {LAB: files, SINGLE: {k: files[(package.SKILL/k).as_posix()] for k in package.FILES}}
+    expected = {LAB+".zip", SINGLE+".zip", "SHA256SUMS.txt"}
+    require({p.name for p in folder.iterdir()} == expected, "Fichier de distribution absent ou inattendu")
+    with tempfile.TemporaryDirectory() as work:
+        twin = Path(work)/"rebuild"
+        with contextlib.redirect_stdout(io.StringIO()):
+            package.build(twin)
+        for name in sorted(expected):
+            path = folder/name
+            require(path.is_file() and path.resolve() == folder.resolve()/name
+                    and path.read_bytes() == (twin/name).read_bytes(), "Reconstruction différente ou fichier lié")
+        for stem, data in allowed.items():
+            with ZipFile(twin/(stem+".zip")) as z:
+                require(z.namelist() == [stem+"/"+k for k in sorted(data)] and z.testzip() is None,
+                        "Liste de fichiers ou intégrité incorrecte")
+                require(all(z.read(stem+"/"+k) == v for k, v in data.items()), "Sources différentes")
+        destination.mkdir(exist_ok=False)
+        for stem in allowed:
+            with ZipFile(twin/(stem+".zip")) as z:
+                z.extractall(destination)
+    return {k: len(v) for k, v in allowed.items()}
+
+
+def unpack_legacy(folder, version, destination):
+    require(version in LEGACY, "Version historique sans référence")
+    raw = (folder/(LAB+".zip")).read_bytes()
+    require(hashlib.sha256(raw).hexdigest() == LEGACY[version], "Archive historique non reconnue")
+    with ZipFile(io.BytesIO(raw)) as z:
+        names = z.namelist()
+        require(z.testzip() is None and len(set(names)) == len(names)
+                and all(n.startswith(LAB+"/") and "\\" not in n and ":" not in n
+                        and not {"", ".", ".."}.intersection(n.split("/")) for n in names),
+                "Contenu historique inattendu")
+        destination.mkdir(exist_ok=False)
+        z.extractall(destination)
+    return destination/LAB
+
+
+def compare_ledgers(before, after):
+    for doc in (before, after):
+        ids = [k for group in GROUPS for k in doc[group]]
+        decisions = [e["id"] for e in doc["history"] if e["action"] in ("accept", "reject")]
+        require(len(set(ids)) == len(ids) and sorted(ids) == sorted(decisions)
+                and doc["events"] == len(doc["history"]), "Dossier manquant ou dupliqué")
+    for key in before.keys() | after.keys():
+        if key != "version":
+            require(key in before and key in after and before[key] == after[key],
+                    "Écart à la réouverture du journal, champ "+key)
+    return len(ids)
+
+
+def verify_batch(symbols, rows, summary, paths):
+    n = len(symbols)
+    require(n and len(set(symbols)) == n and sorted(symbols) == sorted(r["symbol"] for r in rows),
+            "Lot incomplet ou instruments dupliqués")
+    require(summary["simulated"] == n and summary["paths"] == n*paths and summary["states"] == {"BLOCK": n}
+            and all(r["state"] == "BLOCK" and int(r["paths"]) == paths for r in rows),
+            "Effectifs du lot incorrects")
+    return n
+
+
+def run(root, *args, failure=None):
+    cmd = [sys.executable, "-B", "-s", "-E", "-X", "utf8", *map(str, args)]
+    result = subprocess.run(cmd, cwd=root, capture_output=True, encoding="utf-8", timeout=180)
+    if failure:
+        require(result.returncode and failure in result.stderr, "Refus attendu absent ou incorrect")
+    else:
+        require(result.returncode == 0, "Exécution locale échouée\n"+result.stderr[-1100:])
+    return result.stdout.strip()
+
+
+def cli(root, *args):
+    return json.loads(run(root, "replay.py", *args))
+
+
+def batch(root, work):
+    data = run(root, "tools/load_test.py", work, "--instruments", 25, "--days", 24, "--workers", 2)
+    summary = json.loads(data.splitlines()[-1])
+    with (work/"manifest.csv").open(encoding="utf-8-sig", newline="") as f:
+        names = [r["symbol"] for r in csv.DictReader(f)]
+    with (work/"output"/"results.csv").open(encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    require(summary["requested"] == len(names) == 25 and summary["unrequested_in_bars"] == 0,
+            "Manifeste du lot incomplet")
+    return dict(instruments=verify_batch(names, rows, summary, 10000), paths=summary["paths"], states=summary["states"],
+                seconds=summary["seconds"], days=summary["days"])
+
+
+# Run the corresponding archived test helper in a *separate* interpreter.
+# All dates, sources, balances, decisions, symbols and outcomes here are test data.
+CREATE_LEGACY = """
+import json, sys
+from pathlib import Path
+sys.path.insert(0,"tests")
+from test_p2 import eligible, invoke, write_json, NOTES, UP, DOWN, DAY, csv_file
+book = Path("../original")
+def add(symbol, action, seed=19, replaces=None):
+    doc = eligible(symbol, seed=seed, quantity=2)
+    path = write_json(Path("../"+symbol+".json"), doc)
+    opts = NOTES if action == "accept" else ["--reason","user_declined"]
+    rev = ["--replaces", replaces] if replaces else []
+    invoke("decide", "--report", path, "--id", doc["id"], "--action", action,
+           "--journal", book, *opts, *rev)
+    return doc["id"]
+void = add("VOID", "accept")
+invoke("cancel", "--id", void, "--journal", book, "--reason", "user_declined")
+prior = add("EDIT", "reject")
+add("EDIT", "reject", 27, prior)
+a = add("DONE", "accept")
+add("HELD", "accept")
+b = add("SKIP", "reject")
+bars = csv_file(Path("../closed.csv"), [("10:15", UP)], "DONE")
+invoke("track", "--id", a, "--journal", book, "--bars", bars, "--through", DAY+"T10:20")
+if sys.argv[1] != "0.4.0":
+    bars = csv_file(Path("../shadow.csv"), [("10:15", DOWN)], "SKIP")
+    invoke("replay-reject", "--journal", book, "--id", b, "--bars", bars,
+           "--through", DAY+"T10:20", "--record")
+print(json.dumps(invoke("ledger", "--journal", book)))
+"""
+
+
+def snapshot(folder):
+    return {f.name: f.read_bytes() for f in folder.iterdir()}
+
+
+def upgrade(current, legacy_dir, version, work, new_report):
+    old = unpack_legacy(legacy_dir/version, version, work)
+    before = json.loads(run(old, "-c", CREATE_LEGACY, version))
+    original, trial, restore = (work/k for k in ("original", "trial", "restored"))
+    raw = snapshot(original)
+    require(before["version"] == "trade-replay/"+version and all(before[k] for k in GROUPS),
+            "Ancienne version ou dossiers témoins absents")
+    shutil.copytree(original, trial)
+    opts = ("--journal", trial, "--expect-head", before["head"])
+    read = cli(current, "ledger", *opts)
+    # This pinned fixture has one gain and an affordable open line. Derive only
+    # the added fields, so any difference in a legacy value still fails the test.
+    balance = before["balance"]
+    require(balance["realized_loss"] == 0 and balance["daily_overshoot"] == 0
+            and balance["committed_risk"] <= balance["daily_remaining"], "Témoin de séance modifié")
+    expected = {**balance, "daily_limit": balance["daily_remaining"] - balance["committed_risk"],
+                "committed_overshoot": 0, "realized_overshoot": 0, "reserved_overshoot": 0,
+                "cash_limit": min(balance["cash_after_reserve"], balance["capital_ceiling"]),
+                "locked_count": 0, "locked_loss": 0, "locked_cash": 0, "prior_loss": 0}
+    n = compare_ledgers({**before, "balance": expected, "variants": [], "unresolved": []}, read)
+    require(n == 6, "Six dossiers témoins attendus")
+    annual = cli(current, "annual", "--year", "2025", *opts)
+    weekly = cli(current, "weekly", "--week", "2025-W10", *opts)
+    settled = cli(old, "ledger", "--journal", original, "--id", before["closed"][0])["entry"]["result"]["net"]
+    unknown = 0 if version in ("0.7.2", "0.7.3") else len(read["rejected"])
+    for view in (annual, weekly):
+        require(view["counts"]["total"] == n and all(view["counts"][k] == len(read[k]) for k in GROUPS)
+                and view["currencies"]["EUR"]["net"] == settled
+                and view["rejection_counts"]["unknown"] == (2 if version == "0.4.0" else 1),
+                "Bilan et journal de départ différents")
+        require(view["rejection_categories"].get("unknown", 0) == unknown
+                and view["counts"]["unresolved"] == view["variant_count"] == 0,
+                "Classement des anciens dossiers modifié")
+        require(all(row.get("method_evidence") is None for group in GROUPS for row in view[group]),
+                "Effectifs historiques inventés sur un ancien dossier")
+        for row in view["rejected"]:
+            context = row["decision_context"]
+            if unknown:
+                require(context["status"] == "legacy_unknown" and context["projection"] is None
+                        and row["budget_breach"] is None and not row["booked"],
+                        "Contexte d’un ancien refus reconstitué sans preuve")
+            else:
+                frozen = cli(old, "ledger", "--journal", original, "--id", row["id"])["entry"]["plan"]
+                require(context == frozen["decision_context"] and context["status"] == "known"
+                        and row["budget_breach"] is False and row["category"] == "voluntary" and not row["booked"],
+                        "Contexte de refus figé perdu à la relecture")
+    # These four failures must occur before any new event can enter the test ledger.
+    stale = work/"DONE.json"
+    old_id = before["closed"][0]
+    run(current, "replay.py", "check", "--report", stale, "--bars", work/"closed.csv",
+        "--through", "2025-03-03T10:20", failure="Version du rapport incompatible")
+    args = ("--action", "reject", "--reason", "user_declined", "--journal", trial)
+    run(current, "replay.py", "decide", "--report", stale, "--id", old_id, *args,
+        failure="Version du rapport incompatible")
+    report = json.loads(new_report.read_text(encoding="utf-8"))
+    run(current, "replay.py", "decide", "--report", new_report, "--id", old_id, *args,
+        failure="un autre rapport")
+    changed = work/"modified.json"
+    changed.write_text(json.dumps({**report, "symbol": "CHANGED"}), encoding="utf-8")
+    run(current, "replay.py", "decide", "--report", changed, "--id", report["id"], *args,
+        failure="invalide ou modifié")
+    require(snapshot(trial) == raw, "Lecture ou refus ayant modifié la copie")
+    command = ("decide", "--report", new_report, "--id", report["id"], *args)
+    cli(current, *command)
+    run(current, "replay.py", *command, failure="déjà enregistrée")
+    after = cli(current, "ledger", *opts)
+    require(after["history"][:-1] == before["history"] and after["events"] == before["events"]+1
+            and after["balance"] == read["balance"]
+            and all(after[k] == before[k]+([report["id"]] if k == "rejected" else []) for k in GROUPS),
+            "Ajout non isolé ou doublon")
+    # A rollback reopens a separate, unchanged backup. It never downgrades the written copy.
+    shutil.copytree(original, restore)
+    restored = cli(old, "ledger", "--journal", restore, "--expect-head", before["head"])
+    require(compare_ledgers(before, restored) == n and snapshot(original) == snapshot(restore) == raw,
+            "Sauvegarde ou retour arrière différent")
+    return dict(cases=n, events=before["events"], counts={k: len(read[k]) for k in GROUPS},
+                lost=0, duplicates=0, net_preserved=True, invalid_confirmations_blocked=4,
+                legacy_unknown_refusals=unknown, separate_new_decisions=1, restored=True)
+
+
+def check_extensions(current, single, work):
+    """Run the four offline entry points twice and compare every private output byte."""
+    scenarios = (
+        ("fee-review", "review", ("--as-of", "2026-12-21", "--demo")),
+        ("calendar", "calendar", ("--demo",)),
+        ("companies", "companies", ("--demo",)),
+        ("spot-demo", "spot", ()),
+    )
+    results = {}
+    for cmd, stem, args in scenarios:
+        expected = {stem+".json", stem+".html"}
+        if cmd == "companies":
+            expected.update(f"cards/{i:02}.html" for i in range(1, 11))
+        outputs = []
+        for root, launcher in ((current, "replay.py"), (single, "scripts/run.py")):
+            dest = work/root.name/cmd
+            doc = json.loads(run(root, launcher, cmd, *args, "--out", dest))
+            files = {f.relative_to(dest).as_posix(): f.read_bytes() for f in dest.rglob("*") if f.is_file()}
+            require(set(files) == expected and doc == json.loads(files[stem+".json"])
+                    and doc["paper_only"] and doc["synthetic"] and doc["private"], "Sortie privée inattendue")
+            outputs.append(files)
+            results[cmd] = doc
+        require(outputs[0] == outputs[1], "Rapports des extensions différents pour "+cmd)
+    review, events, companies, spot = (results[cmd] for cmd, _, _ in scenarios)
+    require(len(review["sources"]) == 37 and review["counts"]["affected"] == 1
+            and review["replays"][0]["delta_net"] == "-2" and not review["activated"], "Revue incorrecte")
+    require(events["status"] == "partial" and events["counts"]["scheduled"] == 1
+            and "17:02" not in json.dumps(events), "Publication future dans la démo")
+    require(companies["coverage"]["issuers"] == 10 and companies["coverage"]["metrics_available"] == 31
+            and not companies["expansion_approved"], "Couverture des fiches incorrecte")
+    require(Decimal(spot["target"]["net"]) == Decimal("-1.99")
+            and Decimal(spot["target"]["remaining_quantity"]) == Decimal(".09")
+            and Decimal(spot["gap"]["net"]) == Decimal("-23.8195"), "Sortie fractionnée incorrecte")
+    return dict(identical=True, commands=list(results), files=2*len(results)+len(companies["cards"]))
+
+
+PRIVATE_PROBES = """card.json report.html weekly.json annual.json bars.json study.json study.html
+review.json review.html companies.json companies.html cards/01.html spot.json spot.html calendar.json
+calendar.html pilot.json pilot.html failure.json reference.json avec/A.html sans/F.html""".split()
+
+
+def git_read(*args, data=None):
+    """Read local Git objects only. Never fetch missing objects from a partial clone."""
+    env = dict(os.environ, GIT_NO_LAZY_FETCH="1", GIT_ALLOW_PROTOCOL="", GIT_TERMINAL_PROMPT="0")
+    result = subprocess.run(["git", "--no-replace-objects", *args], cwd=package.ROOT,
+                            input=data, capture_output=True, timeout=60, env=env)
+    require(result.returncode == 0, "Contrôle Git local impossible. Vérifier la révision et le dépôt.")
+    return result.stdout
+
+
+def check_exclusions():
+    probes = {"audit-output/"+name for name in PRIVATE_PROBES}
+    report = git_read("check-ignore", "--no-index", "-v", "--", *sorted(probes), *package.contents())
+    rows = [line.partition("\t") for line in report.decode().splitlines()]
+    require({path for _, _, path in rows} == probes and all(rule.startswith(".gitignore:") for rule, _, _ in rows),
+            "Export privé non couvert par le dépôt ou source masquée par une règle Git")
+    return len(probes)
+
+
+def extract_revision(revision, destination):
+    """Read only regular blobs from a closed manifest. Verify every byte before creating files."""
+    require(re.fullmatch(r"HEAD|[0-9a-f]{7,64}", revision), "Utiliser HEAD ou un identifiant de commit local")
+    commit = git_read("rev-parse", "--verify", revision+"^{commit}").decode("ascii").strip()
+    require(re.fullmatch(r"[a-f0-9]{40}|[a-f0-9]{64}", commit), "Identifiant Git inattendu")
+    expected = package.contents()
+    objects = {}
+    for entry in git_read("ls-tree", "-r", "-l", "-z", commit).split(b"\0"):
+        if not entry:
+            continue
+        header, _, name = entry.partition(b"\t")
+        path = name.decode("utf-8")
+        mode, kind, oid, size = header.split()
+        require(path in expected and path not in objects and mode in (b"100644", b"100755")
+                and kind == b"blob" and size.isdigit() and int(size) <= 2*len(expected[path]),
+                "Chemin, type ou taille hors manifeste dans la révision Git")
+        objects[path] = (oid, int(size))
+    require(objects.keys() == expected.keys(), "Manifeste incomplet dans la révision Git")
+    request = b"".join(oid+b"\n" for oid, _ in objects.values())
+    stream = io.BytesIO(git_read("cat-file", "--batch", data=request))
+    files = {}
+    for path, (oid, size) in objects.items():
+        require(stream.readline().split() == [oid, b"blob", str(size).encode()], "Objet Git incohérent")
+        raw = stream.read(size)
+        # Match package.contents()'s UTF-8 universal-newline convention, including Windows checkouts.
+        normalized = raw.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
+        require(stream.read(1) == b"\n" and normalized == expected[path], "Source Git différente du paquet")
+        files[path] = normalized
+    require(not stream.read(1), "Contenu Git supplémentaire")
+    destination.mkdir(parents=True, exist_ok=False)
+    for name, content in files.items():
+        target = destination/name
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("xb") as f:
+            f.write(content)
+    return commit
+
+
+def check_revision(revision, archives, destination):
+    commit = extract_revision(revision, destination)
+    count = check_exclusions()
+    twin = destination.parent/"dist"
+    run(destination, "tools/package.py", "--out", twin)
+    require(snapshot(twin) == snapshot(archives), "Archives reconstruites depuis Git différentes")
+    return dict(commit=commit, private_paths=count, manifest_equal=True, identical_rebuild=True)
+
+
+def rehearse(archives, legacy_dir=None, revision=None):
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        clean = work/"install"
+        counts = verify_pair(archives.resolve(), clean)
+        current, single = clean/LAB, clean/SINGLE
+        source = None
+        if revision is not None:
+            current = work/"revision"/LAB
+            source = check_revision(revision, archives, current)
+        version = run(current, "replay.py", "--version")
+        require(run(single, "scripts/run.py", "--version") == version, "Versions distinctes")
+        outputs = []
+        for root, launcher in ((current, "replay.py"), (single, "scripts/run.py")):
+            folder = work/root.name
+            run(root, launcher, "demo", "--out", folder, "--tape")
+            outputs.append((folder/"report.json").read_bytes())
+        require(outputs[0] == outputs[1], "Rapports des archives différents")
+        result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True,
+                      extensions=check_extensions(current, single, work/"extensions"),
+                      batch=batch(current, work/"load"), legacy={}, legacy_checked=False)
+        if source:
+            result["revision"] = source
+        if legacy_dir:
+            for v in LEGACY:
+                result["legacy"][v] = upgrade(current, legacy_dir.resolve(), v, work/v, work/LAB/"report.json")
+            result["legacy_checked"] = True
+        return result
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--archives", type=Path, required=True)
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.3 archive folders, no live journals")
+    p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
+    arguments = p.parse_args()
+    print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

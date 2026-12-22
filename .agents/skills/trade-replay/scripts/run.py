@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from dataclasses import asdict
 from pathlib import Path
 from zoneinfo import ZoneInfoNotFoundError
 
-from common import RELEASE, Problem, code, integer, save, strictly_json
+from agenda import load_calendar
+from common import RELEASE, Problem, code, fresh_folder, integer, save, strictly_json
 from engine import Profile, load_window, outcome, parse_case
 from sample import example_window, files, sample_plan
 from tape import capsule
@@ -24,6 +26,8 @@ def options(p):
         "--validation", type=int, default=1000, help="Forecasts per eligible holdout date. 0 disables."
     )
     p.add_argument("--events", type=Path, help="Local point-in-time event CSV")
+    p.add_argument("--event-calendar", type=Path, help="Historique local des annonces et publications")
+    p.add_argument("--history-profiles", type=Path, help="Profils locaux datés connus à chaque signal historique")
     p.add_argument("--tape", action="store_true", help="Also write bars.json for local what-if replay")
     p.add_argument("--json-only", action="store_true", help="Skip the local HTML card")
 
@@ -40,6 +44,27 @@ def parser():
     a.add_argument("--version", action="version", version=RELEASE)
     sub = a.add_subparsers(dest="cmd", required=True)
     add_commands(sub)
+    import agenda
+    import companies
+    import maintenance
+    agenda.register(sub)
+    companies.register(sub)
+    maintenance.register(sub)
+    from protocol import register_commands
+    register_commands(sub)
+    p = sub.add_parser("pilot", help="Comparer sur six cas fictifs le calcul seul et la fiche en mémoire")
+    p.add_argument("--rounds", type=int, default=7, help="Nombre de passages techniques, de 1 à 101")
+    p.add_argument("--out", type=Path, help="Dossier neuf pour les exercices fictifs et le corrigé")
+    p = sub.add_parser("pilot-score", help="Agréger localement des réponses codées déjà autorisées")
+    p.add_argument("--answers", type=Path, required=True)
+    p = sub.add_parser("card", help="Fiche papier avant décision, sans simulation ni écriture par défaut")
+    card_options(p)
+    p = sub.add_parser("coach", help="Réponse française cadrée, sans ordre ni décision automatique")
+    card_options(p)
+    p.add_argument("--intent", default="assess",
+                   choices=("assess", "followup", "order", "credentials", "advice", "promise", "leverage", "broker"))
+    p.add_argument("--id")
+    sub.add_parser("rehearse", help="Exercice fictif complet et déterministe, en mémoire, sans journal")
     options(sub.add_parser("demo", help="Run the deterministic offline example"))
     p = sub.add_parser("test", help="Replay a plan or the first opening-range breakout")
     inputs(p)
@@ -54,10 +79,17 @@ def parser():
     )
     p.add_argument("--fx", type=float, help="Quote units per account currency unit")
     p.add_argument("--qty", type=int)
+    kind = p.add_mutually_exclusive_group()
+    kind.add_argument("--synthetic", dest="price_origin", action="store_const", const="synthetic",
+                      help="Declare generated chart prices")
+    kind.add_argument("--historical", dest="price_origin", action="store_const", const="historical",
+                      help="Declare the saved chart to be a historical observation")
     options(p)
     p = sub.add_parser("cost", help="Cost and budget gate without any candles or network access")
     p.add_argument("--plan", type=Path, required=True)
     p.add_argument("--quantities", type=int, nargs="+")
+    p = sub.add_parser("basket", help="Stress simultaneous paper plans against one shared cash and day budget")
+    p.add_argument("--plans", type=Path, nargs="+", required=True)
     p = sub.add_parser("sample", help="Make synthetic CSV and plan files for offline use")
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser(
@@ -70,6 +102,12 @@ def parser():
     p = sub.add_parser("daily", help="Screen grouped daily, split-adjusted OHLCV for watch patterns")
     p.add_argument("--bars", type=Path, required=True)
     p.add_argument("--through", required=True, help="Last completed local session")
+    p.add_argument("--calendar", type=Path, help="Dated local session calendar (JSON)")
+    p.add_argument("--unit", help="Price currency, major units only")
+    p.add_argument("--adjustment", choices=["unknown", "raw", "split_adjusted", "total_return"])
+    kind = p.add_mutually_exclusive_group()
+    kind.add_argument("--synthetic", dest="synthetic", action="store_const", const=True)
+    kind.add_argument("--historical", dest="synthetic", action="store_const", const=False)
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("universe", help="Screen a global snapshot. Does not simulate any price paths.")
     source = p.add_mutually_exclusive_group(required=True)
@@ -80,6 +118,7 @@ def parser():
     p.add_argument("--extra", type=Path, action="append", default=[])
     p.add_argument("--watch", nargs="*", default=[])
     p.add_argument("--date", help="Observation date of local snapshot, YYYY-MM-DD")
+    p.add_argument("--through", help="Require a snapshot at this cutoff, YYYY-MM-DD")
     p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("batch", help="Stream sorted CSV[.gz], one analysis per requested symbol")
     for x in ("manifest", "profiles", "bars", "out"):
@@ -88,9 +127,12 @@ def parser():
     p.add_argument("--paths", type=int, default=10000)
     p.add_argument("--seed", type=int, default=19)
     p.add_argument("--validation", type=int, default=0)
-    p.add_argument("--synthetic", action="store_true")
+    kind = p.add_mutually_exclusive_group()
+    kind.add_argument("--synthetic", dest="synthetic", action="store_const", const=True)
+    kind.add_argument("--historical", dest="synthetic", action="store_const", const=False)
     for what in ("chart", "news"):
         p = sub.add_parser(what, help="Explicit one-symbol public download. Delayed or unavailable.")
+        p.add_argument("--download", action="store_true", help="Explicit consent required for this request")
         p.add_argument("--symbol", required=True)
         p.add_argument("--file", type=Path, required=True)
         if what == "news":
@@ -106,38 +148,115 @@ def parser():
     p = sub.add_parser("events", help="Filter local news, earnings and disclosures at the plan time")
     p.add_argument("--plan", type=Path, required=True)
     p.add_argument("--events", type=Path, required=True)
+    p.add_argument("--event-calendar", type=Path)
     p = sub.add_parser("check", help="Check a previous paper scenario against completed CSV bars, once")
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--bars", type=Path, required=True)
+    p.add_argument("--through", help="Clôture locale AAAA-MM-JJTHH:MM")
+    p = sub.add_parser("close-unknown", help="Classer une issue indéterminée à échéance, fonds toujours réservés")
+    p.add_argument("--journal", type=Path, required=True)
+    p.add_argument("--id", required=True)
+    p.add_argument("--expect-head", required=True)
+    for command, desc in (("track", "Suivre une fois les bougies clôturées d’un dossier retenu"),
+                          ("resolve-unknown", "Rapprocher une issue classée avec une preuve locale complémentaire"),
+                          ("replay-reject", "Rejouer un refus séparément du solde papier")):
+        p = sub.add_parser(command, help=desc)
+        p.add_argument("--journal", type=Path, required=True)
+        p.add_argument("--id", required=True)
+        p.add_argument("--bars", type=Path, required=True)
+        if command == "resolve-unknown":
+            p.add_argument("--expect-head", required=True)
+        else:
+            p.add_argument("--through", required=True, help="Clôture locale AAAA-MM-JJTHH:MM")
+        p.add_argument("--exit-per-base", type=float)
+        p.add_argument("--fx-source")
+        p.add_argument("--fx-at")
+        if command == "replay-reject":
+            p.add_argument("--record", action="store_true", help="Conserver ce rejeu sans effet sur le solde")
+    p = sub.add_parser("redact", help="Write only anonymous categories to a new local folder")
+    p.add_argument("--report", type=Path, required=True)
+    p.add_argument("--out", type=Path, required=True)
     p = sub.add_parser("decide", help="Record an explicit, local paper decision. Never sends orders.")
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--id", required=True)
     p.add_argument("--action", choices=["accept", "reject"], required=True)
-    p.add_argument("--out", type=Path, required=True)
+    target = p.add_mutually_exclusive_group(required=True)
+    target.add_argument("--out", type=Path, dest="journal")
+    target.add_argument("--journal", type=Path)
+    p.add_argument("--hypothesis", help="target_before_stop ou above_entry")
+    p.add_argument("--invalidation", help="stop_or_expiry ou stop_or_lower_close")
+    p.add_argument("--reason", help="rule_test, risk, costs, uncertainty, timing ou user_declined")
+    p.add_argument("--replaces", help="Identifiant complet de la version précédente")
+    p = sub.add_parser("ledger", help="Contrôler la chaîne du journal et relire le solde papier")
+    p.add_argument("--journal", type=Path, required=True)
+    p.add_argument("--id")
+    p.add_argument("--expect-head", help="Empreinte précédemment conservée hors du journal")
+    p = sub.add_parser("weekly", help="Bilan papier d’une semaine ISO, refus séparés")
+    p.add_argument("--week", required=True, help="Semaine ISO AAAA-Wss")
+    period_options(p)
+    p = sub.add_parser("annual", help="Synthèse annuelle privée, par devise et version de règle")
+    p.add_argument("--year", required=True, help="Année civile AAAA")
+    period_options(p)
+    p = sub.add_parser("cancel", help="Libérer un scénario papier avant la première observation")
+    p.add_argument("--journal", type=Path, required=True)
+    p.add_argument("--id", required=True)
+    p.add_argument("--reason", required=True)
+    for command in sub.choices.values():
+        command.allow_abbrev = False
     return a
 
 
+def period_options(p):
+    source = p.add_mutually_exclusive_group(required=True)
+    source.add_argument("--journal", type=Path)
+    source.add_argument("--demo", action="store_true", help="Exercice fictif T13 en mémoire")
+    p.add_argument("--expect-head", help="Empreinte à retrouver dans la chaîne du journal")
+    p.add_argument("--out", type=Path, help="Export privé facultatif vers un dossier local neuf")
+
+
+def card_options(p):
+    source = p.add_mutually_exclusive_group()
+    source.add_argument("--plan", type=Path)
+    source.add_argument("--profile", type=Path)
+    source.add_argument("--report", type=Path)
+    for key in ("symbol", "date", "at", "until"):
+        p.add_argument("--" + key)
+    for key in ("entry", "stop", "target"):
+        p.add_argument("--" + key, type=float)
+    p.add_argument("--qty", type=int)
+    p.add_argument("--journal", type=Path, help="Lecture seule du disponible")
+    p.add_argument("--out", type=Path, help="Dossier neuf pour la fiche JSON et HTML")
+
+
 def analyze(a):
-    if any(
-        (a.out / name).exists()
-        for name in ("wait.json", "bars.json", "report.html", "report.json", "reference.json", "source.json")
-    ):
-        raise Problem("Résultats existants. Choisir un nouveau dossier --out.")
+    fresh_folder(a.out)
     explicit = None
     original = None
-    simulated = a.cmd == "demo"
-    if simulated:
+    simulated = None
+    example_fees = False
+    if a.cmd == "demo":
+        simulated = True
         w, p = example_window()
         origin = "synthetic"
     elif a.cmd == "quick":
         from openings import first_cross
+        from market import read_chart, chart_origin
 
         s = code(a.symbol)
+        if a.download and a.price_origin == "synthetic":
+            raise Problem("Utiliser un fichier local pour les cours fictifs")
         if a.profile:
             params = strictly_json(a.profile)
+            if not isinstance(params, dict) or type(params.get("synthetic", False)) is not bool:
+                raise Problem("Profil ou indicateur synthetic invalide")
+            example_fees = params.get("synthetic", False)
             params = params.get("profile", params)
         else:
+            example_fees = True
             params = sample_plan()["profile"]
+            params.pop("savings", None)
+            params["market"].pop("calendar", None)
+            params["market"].pop("adjustment", None)
             params["limits"]["quantity"] = 1
             if a.fx is None:
                 raise Problem("Exemple USD/EUR. Fournir --fx en USD par EUR ou charger un profil.")
@@ -147,8 +266,11 @@ def analyze(a):
             )
         if a.fx is not None:
             params["costs"]["per_base"] = a.fx
+            params.pop("fees_checked_for", None)
         if a.qty is not None:
             params["limits"]["quantity"] = a.qty
+        if a.fx is not None or a.qty is not None:
+            params.pop("basis", None)
         p = Profile.parse(params)
         if a.download:
             from sources import get_chart
@@ -156,19 +278,26 @@ def analyze(a):
             a.chart = a.out / "chart.json"
             info = get_chart(s, a.chart)
             save(a.out / "source.json", info)
-        w = first_cross(a.chart, s, p)
+        chart = read_chart(a.chart)
+        prices = chart_origin(chart, "historical" if a.download else a.price_origin) or "unknown"
+        w = first_cross(a.chart, s, p, chart=chart)
         if w is None:
+            provenance = p.origins(prices=prices, example=example_fees)
             no = {
                 "symbol": s,
                 "state": "WAIT",
                 "paper_only": True,
+                "version": RELEASE,
+                "provenance": provenance,
+                "synthetic": "synthetic" in provenance.values(),
                 "reason": "Aucun signal confirmé sur la dernière séance disponible.",
             }
             save(a.out / "wait.json", no)
             return no
+        w.price_origin = prices
         origin = "chart" if a.profile else "chart-example-fees"
     elif a.cmd == "reference":
-        from reference import source_window, reference
+        from reference import source_window, reference, reference_plan
 
         if a.download:
             from sources import get_reference
@@ -183,17 +312,16 @@ def analyze(a):
             5,
         ]:
             raise Problem("Référence non reproduite")
-        spec = sample_plan()["profile"]
-        spec["limits"].update(quantity=1)
-        spec["costs"].update(slippage_bps=0, per_base=1.1253)
-        spec["reward"] = 1
-        p = Profile.parse(spec)
+        p = Profile.parse(reference_plan()["profile"])
+        # The pinned reference supplies a fallback only for unlabelled prices.
+        simulated = False if w.price_origin is None else None
+        example_fees = True
         origin = "pinned-tsla"
     else:
         raw = strictly_json(a.plan)
         origin = "chart" if a.chart else "csv"
         w, p, explicit = load_window(raw, a.chart or a.bars, origin)
-        simulated = raw.get("synthetic", False)
+        simulated = raw.get("synthetic")
     doc = outcome(
         w,
         p,
@@ -202,13 +330,16 @@ def analyze(a):
         seed=a.seed,
         validation=a.validation,
         event_path=a.events,
+        event_calendar=load_calendar(a.event_calendar),
         synthetic=simulated,
+        example_fees=example_fees,
         origin=origin,
+        history_profiles=strictly_json(a.history_profiles) if a.history_profiles else None,
     )
     if original:
-        save(a.out / "reference.json", original)
+        save(a.out / "reference.json", {**original, "provenance": doc["provenance"], "synthetic": doc["synthetic"]})
     if a.tape:
-        save(a.out / "bars.json", capsule(w, p, explicit, synthetic=simulated))
+        save(a.out / "bars.json", capsule(w, p, explicit, synthetic=simulated, example_fees=example_fees, report=doc))
     if not a.json_only:
         from report import html_report
         from common import write_file
@@ -216,21 +347,54 @@ def analyze(a):
         write_file(a.out / "report.html", html_report(doc, original))
     save(a.out / "report.json", doc)
     return {
-        k: doc[k] for k in ("symbol", "date", "at", "id", "state", "messages", "sizing", "sim", "paper_only")
+        k: doc[k] for k in ("symbol", "date", "at", "until", "id", "version", "state", "messages",
+                            "sizing", "sim", "execution", "price_model_only", "paper_only",
+                            "synthetic", "provenance", "data", "method_evidence")
     }
 
 
 def execute(a):
-    if a.cmd in ("fees", "compare", "spot"):
+    if a.cmd == "companies":
+        from companies import command
+        return command(a)
+    if a.cmd == "calendar":
+        from agenda import command
+        return command(a)
+    if a.cmd == "fee-review":
+        from maintenance import command
+        return command(a)
+    if a.cmd in ("pilot", "pilot-score"):
+        from pilot import pilot_command
+        return pilot_command(a)
+    if a.cmd in ("study-plan", "study-run", "study-demo"):
+        from study import study_command
+        return study_command(a)
+    if a.cmd in ("weekly", "annual"):
+        from review import review_command
+
+        return review_command(a)
+    if a.cmd in ("coach", "rehearse"):
+        from coach import coach, rehearse
+
+        return rehearse() if a.cmd == "rehearse" else coach(a)
+    if a.cmd == "card":
+        from card import make_card
+
+        return make_card(a)
+    if a.cmd in ("fees", "compare", "spot", "spot-demo"):
         return run_pricing(a)
     if a.cmd in {"demo", "test", "reference", "quick"}:
         return analyze(a)
-    if a.cmd == "cost":
-        from dataclasses import replace
+    if a.cmd == "basket":
+        from basket import assess_basket
 
-        p, symbol, day, at, levels = parse_case(strictly_json(a.plan))
+        return assess_basket([strictly_json(path) for path in a.plans])
+    if a.cmd == "cost":
+        raw = strictly_json(a.plan)
+        p, symbol, day, at, levels = parse_case(raw, arithmetic=True)
         if levels is None:
             raise Problem("Fournir entry, stop et target dans levels pour le test de coût")
+        provenance = p.origins(raw.get("synthetic"))
         return {
             "paper_only": True,
             "symbol": symbol,
@@ -239,10 +403,12 @@ def execute(a):
             "base": p.costs.base,
             "quote": p.costs.quote,
             "prices": levels,
+            "until": p.until,
+            "synthetic": "synthetic" in provenance.values(),
+            "provenance": provenance,
+            "costs": asdict(p.costs),
             "cases": [
-                replace(p.limits, quantity=integer(q, "quantity", 1, 10**7)).check(
-                    levels, p.costs, p.market.tick
-                )
+                p.assess(levels, day, at, quantity=integer(q, "quantity", 1, 10**7))
                 for q in a.quantities or [p.limits.quantity]
             ],
         }
@@ -252,10 +418,12 @@ def execute(a):
     if a.cmd == "daily":
         from scanner import daily
 
-        return daily(a.bars, a.through, a.out)
+        return daily(a.bars, a.through, a.out, unit=a.unit, adjustment=a.adjustment, synthetic=a.synthetic,
+                     calendar=strictly_json(a.calendar) if a.calendar else None)
     if a.cmd == "universe":
         from universe import screen
 
+        fresh_folder(a.out)
         if a.download:
             from sources import get_snapshots
 
@@ -276,6 +444,7 @@ def execute(a):
             earnings=a.earnings,
             pe=a.pe,
             watch=a.watch,
+            through=a.through,
         )
         return {k: v for k, v in s.items() if k not in ("by_country", "digests")}
     if a.cmd == "batch":
@@ -293,6 +462,8 @@ def execute(a):
             synthetic=a.synthetic,
         )
     if a.cmd in ("news", "chart"):
+        if not a.download:
+            raise Problem("Téléchargement désactivé. Accord explicite et option --download requis.")
         from sources import get_chart, get_news
 
         return get_chart(a.symbol, a.file) if a.cmd == "chart" else get_news(a.symbol, a.timezone, a.file)
@@ -307,16 +478,45 @@ def execute(a):
     if a.cmd == "events":
         from evidence import events
 
-        _, s, day, at, _ = parse_case(strictly_json(a.plan))
-        return events(a.events, s, day, at)
+        p, s, day, at, _ = parse_case(strictly_json(a.plan))
+        data = events(a.events, s, day, at, p.market.timezone)
+        if a.event_calendar:
+            from agenda import snapshot
+            data["calendar"] = snapshot(load_calendar(a.event_calendar), s, day, at, p.market.timezone, p.until)
+        return data
     if a.cmd == "check":
         from paper import check_after
 
-        return check_after(strictly_json(a.report), a.bars)
+        return check_after(strictly_json(a.report), a.bars, a.through)
+    if a.cmd == "close-unknown":
+        from journal import close_unknown
+
+        return close_unknown(a.journal, a.id, a.expect_head)
+    if a.cmd in ("track", "replay-reject", "resolve-unknown"):
+        from tracking import replay_reject, resolve_unknown, track
+
+        fx = (a.exit_per_base, a.fx_source, a.fx_at)
+        source = None if all(x is None for x in fx) else fx
+        if a.cmd == "resolve-unknown":
+            return resolve_unknown(a.journal, a.id, a.expect_head, a.bars, source)
+        if a.cmd == "replay-reject":
+            return replay_reject(a.journal, a.id, a.bars, a.through, source, record=a.record)
+        return track(a.journal, a.id, a.bars, a.through, source)
+    if a.cmd == "redact":
+        from paper import redact
+
+        return redact(a.report, a.out)
     if a.cmd == "decide":
         from paper import decision
 
-        return decision(a.report, a.id, a.action, a.out)
+        return decision(a.report, a.id, a.action, a.journal, hypothesis=a.hypothesis,
+                        invalidation=a.invalidation, reason=a.reason, replaces=a.replaces)
+    if a.cmd in ("ledger", "cancel"):
+        from journal import cancel, ledger
+
+        if a.cmd == "cancel":
+            return cancel(a.journal, a.id, a.reason)
+        return ledger(a.journal, a.id, a.expect_head)
     raise Problem("Commande inconnue")
 
 

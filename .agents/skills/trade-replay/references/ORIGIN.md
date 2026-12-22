@@ -34,3 +34,7 @@ The original rule found 33 historical entries, including 13 targets, 15 stops an
 This uses a hypothetical EUR account with the Belgian Bronze illustration, one USD minimum and 8 bp per side, 35 bp tax per side with a €1,600 ceiling, 25 bp FX per side, no slippage and a fixed 1.1253 USD/EUR from the 16 October [ECB file](https://www.ecb.europa.eu/stats/eurofxref/eurofxref-hist.zip). See [fee assumptions](FEES.md). The limit break-even is **$370.59**. The stop result is −€10.84. A sale 5% below the stop would lose €26.66. The block mean was −€5.45.
 
 This example is selected and historical. It asks what the exit would yield if filled. It does not assert a real fill, establish an individual tax bill, or estimate future Tesla returns. Even a perfectly simulated target touch cannot repair negative economics. Increasing size also increases exposure.
+
+### Offline budget check
+
+The continuous stress gives 358.32 × 0.95 = 340.404 USD. At the lower quoted tick of 340.40 USD the one-share loss is €26.67. The original €26.66 continuous figure remains in the output. The budget test covers this lower tick, the stop and any intervening commission steps. For the fictional €35 per-position cap, two shares would lose €51.56 there and three would lose €76.44. The latter also exceeds the €60 daily budget. The stop alone would have admitted three shares. No whole quantity meets the €1,250 exposure cap, the gap budget and a positive net target together.

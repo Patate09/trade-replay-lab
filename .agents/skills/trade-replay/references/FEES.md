@@ -1,6 +1,36 @@
 # Comparing costs
 
-**Does a profitable gross move survive the round trip?** Test with your tariff before running a simulation. All amounts are estimates. Check the original source for the account entity, plan, instrument, exchange, routing, eligibility, turnover, taxes and date. This is a fixed catalogue checked on 21 December 2026. A current web page can differ from this snapshot.
+**Does a profitable gross move survive the round trip?** Test with your tariff before running a simulation. All amounts are estimates. Check the original source for the account entity, plan, instrument, exchange, routing, eligibility, turnover, taxes and date. The fixed catalogue carries an inherited consultation date of 21 December 2026. A current web page can differ from this snapshot.
+
+### Dates and source limits in 0.7.4
+
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2 and 0.7.3 on 21 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. Rereading a saved report does not extend its review window.
+
+Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
+
+```text
+2be4f875e045da34175f1e1c88a09bb5e749da7fab7098b8fe962154a25f6dac
+```
+
+This is the SHA-256 of the UTF-8 compact JSON produced by `common.packed` with sorted keys. Compare it with the local source records before interpreting a change. It identifies this copy only. Human checks of the provider, publication date, scope, exclusions and terms remain necessary. The default internal policy places 22 families with spot schedules on the 20 January 2027 list and 15 other families on the 21 March 2027 list.
+
+The [dated history](VALIDATION.md) accepts a complete CUSTOM cost declaration known on each signal date. Never copy a catalogue row into the past without independent evidence. The six fictional pilot cases use flat EUR commissions only, EUR/EUR at 1, no tax on transactions and no modeled personal tax. These are arithmetic exercises. The local example savings assumption is 2% for 3 March 2025 and has no current rate status.
+
+| Field in each family | Reading |
+|---|---|
+| `url`, `scope`, `note`, `excluded` | Original reference, instrument and fee scope, exceptions and examples of charges outside the quote. Model separate levies and FX explicitly. |
+| `consulted_on`, `consultation_basis` | Inherited catalogue date. A later consultation cannot establish what was known at an earlier cut. |
+| `effective_from`, `effective_until` | Inclusive bounds only where documented. A null value means unknown. The Saxo Belgium note identifies 2025-10-01. The other 36 start dates and all end dates are unknown. |
+| `version`, `snapshot_version` | Source edition where identified. Bolero S101 is dated January 2026 without an exact day. The local snapshot identifier belongs to the project. |
+| `next_review` | Local review reminder of 2027-03-21, 90 calendar days after the catalogue date. This is a maintenance assumption. It certifies no expiry date and runs no scheduled action. |
+
+The FICT card uses local illustrative inputs only. Its 8 basis points, USD 1 minimum per side and 25 basis points of FX conversion match the stored SAXO-BE-NASDAQ-BRONZE example. The printed start date of 1 October 2025 is **after** the fictitious 3 March 2025 session. This comparison cannot validate those inputs for that date. The tax of 35 basis points per side, EUR 1,600 cap, fixed conversion of 1.10 USD per EUR and execution drag are independent hypotheses. Personal tax is outside the model. The card must preserve this distinction.
+
+Read `schedule.issues` and `basis` before using a number. The engine checks effective dates against the paper session and review dates against the local day of evaluation. An unknown date, incomplete scope, expired or future terms, overdue review, synthetic example or unconfirmed tax jurisdiction precludes a documented assessment. Presets remain conditional even with an effective date. `compare --write-plan` removes earlier attestations. `spot --date YYYY-MM-DD` records the comparison date and always returns REVIEW. Without the date the scenario is undated. No external lookup occurs.
+
+For a private local diff use [fee-review](EXTENSIONS.md). The internal 30-day cadence for sources with spot tiers brings their first review to 2027-01-20. Other sources default to 90 days. The earlier of the cadence, an explicit review and a known end date wins. A review date is an internal reminder. The example doubles a minimum on a copy only. A change to fees, FX, scope, tiers or dates needs a human recheck of all affected plans.
+
+The [T13 review](REVIEW.md) uses a separate, deliberately invented flat EUR 0.50 per side, EUR/EUR, no transaction taxes and no other costs. No tariff or tax jurisdiction is assigned. Period statements preserve the sources frozen in each decision. Never apply the latest catalogue retrospectively. The yearly summary is a fictional simulation with no personal tax calculation.
 
 ### Find an equity tariff
 
@@ -21,9 +51,19 @@ Use `--fx-bps 0` only if no FX markup is appropriate for the scenario, e.g. pre-
 - Lightyear EU, Nordnet FI and SE, XTB International, Swissquote CH, Zerodha and eligible online US retail schedules each have a restricted scope. Verify market data surcharges, minimum order, balance and monthly allowances. Check if a quoted price uses subunits. Convert UK pence into pounds and adjust the tick before applying a GBP schedule.
 - `--write-plan` creates a new file with the chosen terms and retains the original market profile. It does not change exchange or currency automatically. A catalogue plan receives a review flag during replay. If an assigned price has changed, create a custom profile and document the reason.
 
+Both engines check a named `tariff` against the installed catalogue. Quote currency, proportional rates on both sides, minimum, caps, fixed fee, per-share charge and every commission band must match. Unknown keys and conflicting terms are rejected. Use `CUSTOM` for explicitly documented alternative assumptions. Currency conversion and transaction levies remain separate inputs. A named preset cannot inherit a prior `fees_checked_for` confirmation.
+
+Two regression examples use the catalogue dated 21 December 2026. Its Saxo Belgium source note cites 1 October 2025, pp. 2–3 and 5. The Nasdaq Bronze illustration uses 8 bp with a USD 1 minimum per side and a separate 25 bp FX markup. This schedule postdates the fictional March 2025 demo. The Bolero S101 note cites January 2026, p. 2. In the German equity example, brokerage moves from EUR 5 at EUR 1,000 to EUR 15 immediately above that consideration. Both examples verify arithmetic against stored terms. Their applicability to another date or account remains unverified.
+
 ### Units, sides and taxes
 
-Use basis points. One bp is 0.01%. For example, 0.08% is **8 bp**. `per_base` is units of quote per one account currency unit. The order model assumes a single execution per side, the same FX rate both ways and full fills. Adverse `slippage_bps` applies on entry, stop and time exit. The target assumes an executed limit at its price. No unfilled order model.
+Use basis points. One bp is 0.01%. For example, 0.08% is **8 bp**. `per_base` gives quote units per account currency unit on entry. `exit_per_base` defaults to the same value and is a hypothetical rate in the same units on sale. Both rates must be 1 for matching currencies. All brokerage minima, caps and fee tiers denominated in quote currency still use each leg's quote consideration. The tax ceiling stays in account currency.
+
+Enter the full bid-ask spread as `spread_bps` when starting from midpoint prices. Execution drag is `(slippage_bps + spread_bps / 2) / 10000`. It increases the entry price and reduces stop and time-exit prices. Keep the spread at zero if already included in the assumed fills or slippage. Entering both without separating them double-counts the spread. An executed limit target fills at its price. The separate missed-limit diagnostic keeps only stop and timed exits. No queue, partial-fill, variable-spread or market-impact model is inferred.
+
+The [stress matrix](METHOD.md) separates +25 bp of entry slippage from +25 bp on both market legs. Multiply the exit conversion rate by 1.0025 for the FX-only and combined shocks. Limit sales do not receive market slippage. Reprice the affected legs including every commission step and cap. Same-currency scenarios omit FX shocks. If the stressed entry exceeds the last known commission band, affected sensitivity fields are null and the budget is blocked. A target that becomes nonpositive in isolation or under the combination gets a caution.
+
+An unconfirmed fee date triggers review. Use `profile.fees_checked_for` only after independently checking the applicable terms for the scenario date. A catalogue date is a snapshot date. The tool flags a different observation date and preserves the source and limitations during comparison. Changing a tariff removes the previous confirmation. Catalogue presets always require review.
 
 Per side, on the post-slippage consideration, the broker commission is the greater of `minimum_quote` and the sum of proportional `commission_bps` and `per_share_quote` times quantity. Optional `sell_bps` replaces the proportional rate on sale. Positive `maximum_quote` and `maximum_bps` cap the commission. Finally `fixed_quote` is added. A tiered schedule instead uses `brackets` as ascending triples of inclusive upper value in quote currency, floor in quote and rate in bp. Fees cannot decrease at the boundary. The first viable tick is found separately inside each interval.
 
@@ -41,4 +81,6 @@ python scripts/run.py spot --tariff CUSTOM --quote USDT --entry 100 --exit 102 -
 
 Each code refers to an explicit tier, **not** a volume recommendation. Check the pair and country on the linked schedule. A posted order that adds liquidity is a maker, and an immediately matched order is a taker, even if it is a limit. The default assumes taker on both sides. Partial matches can mix roles. Use a weighted custom rate if known. Negative maker rates model explicit rebates only.
 
-Results are decimal strings in the quote asset. `--extra` is an optional additional round-trip cost in the same unit. Slippage is adverse on both sides. The buy and sell quantities are equal. A fee paid in the asset acquired can reduce sellable units. Withdrawal, conversion, tax, funding, blockchain fees and minimum quantities are not inferred. No leverage, derivative pricing or 24/7 candle replay. Generic profiles do not certify legal availability, custodial safety or service quality.
+[Fractional spot arithmetic](EXTENSIONS.md) handles `--buy-fee-asset` and `--sell-fee-asset` independently. Defaults use quote fees and the same quantity on each side. Base fees require `--quantity-step`. State the symbol with `--base-asset` when known. Set `--min-quantity` and `--min-notional` for each leg's checks. Missing constraints are unmodeled. `--extra` is an additional round-trip cost in quote units. Slippage is adverse on both sides.
+
+`buy_fee` and `sell_fee` use the respective fee assets. Their quote equivalents use the scenario exit price for fees in the base asset. `net` measures cash only. `remaining_quantity` stays in inventory. `remaining_value` is its indicative value at the exit price. `friction` includes that non-cash difference. Use `costs_excluding_residual` to isolate modeled charges and slippage. Report all three separately. Use decimal strings with up to 18 fractional places. The first break-even tick must also satisfy the exit minimum. Withdrawal, conversion, personal tax, fee rounding and blockchain fees are never inferred. No leverage, derivative pricing or 24/7 candle replay.

@@ -47,6 +47,21 @@ class Presets(Local):
                         self.assertGreaterEqual(c.profit(55, p, n, mode), -1e-8)
                         self.assertLess(c.profit(55, p - 0.01, n, mode), -1e-8)
 
+    def test_break_even_under_different_exit_rates_and_spread(self):
+        for row in catalogue()["equity"]:
+            quote = row["quote"]
+            base = "USD" if quote == "EUR" else "EUR"
+            for ratio in (.99, 1, 1.01):
+                source = Costs(base, quote, 1.1, 0, 0, 35, 1600, 25, 3,
+                               exit_per_base=ratio * 1.1, spread_bps=14)
+                costs = apply_equity(source, row["id"], 25)
+                for qty in (1, 5, 20, 50):
+                    for mode in ("target", "stop"):
+                        with self.subTest(id=row["id"], ratio=ratio, qty=qty, mode=mode):
+                            x = costs.break_even(55, qty, .01, mode == "target")
+                            self.assertGreaterEqual(costs.profit(55, x, qty, mode), -1e-8)
+                            self.assertLess(costs.profit(55, x - .01, qty, mode), -1e-8)
+
     def test_legacy_plan_and_bronze_same_economics(self):
         c = apply_equity(self.base, "saxo-be-nasdaq-bronze")
         self.assertEqual(self.base, replace(c, tariff="CUSTOM"))

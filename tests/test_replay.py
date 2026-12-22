@@ -57,7 +57,12 @@ class CostsAndRisk(Local):
                     if self.f.amount(364.18, q, True) <= lim.ceiling
                     and -self.f.profit(364.18, 358.32, q, "stop") <= min(risk, 42)
                 ]
-                self.assertEqual(found["affordable_with_risk"], max(possible, default=0))
+                self.assertEqual(found["affordable_at_stop"], max(possible, default=0))
+                stressed = [
+                    q for q in possible
+                    if -self.f.profit(364.18, 358.32 * .95, q, "stop") <= min(risk, 42)
+                ]
+                self.assertEqual(found["affordable_with_risk"], max(stressed, default=0))
 
     def test_cash_exposure_and_risk_separate(self):
         stats = Limits(850, 760, 25, 2, 8, 1).check(self.prices, self.f, 0.01)
@@ -203,18 +208,22 @@ class Replay(Local):
             state = seed + 1
             for _ in range(800):
                 p, s, t = self.plan
+                anchor, scale = p, 1
                 found = None
                 for i in range(k + 1, last + 1, length):
                     state = state * 48271 % 2147483647
                     session = self.w.prior[(state * len(self.w.prior)) // 2147483647][1]
                     prev = session[i - 1].c
+                    if prev != anchor:
+                        scale = p / prev
                     for b in session[i : min(last + 1, i + length)]:
-                        found = resolve(p * (b.o / prev), p * (b.h / prev), p * (b.low / prev), s, t)
+                        found = resolve(b.o * scale, b.h * scale, b.low * scale, s, t)
                         if found:
                             break
                     if found:
                         break
-                    p *= b.c / prev
+                    anchor = b.c
+                    p = scale * anchor
                 expected.append(found or (2, p))
             self.assertEqual(results, expected)
 
@@ -227,7 +236,9 @@ class Replay(Local):
         self.assertEqual(sum(a["intact"]["counts"].values()), len(self.w.prior))
         self.assertLessEqual(a["sim"]["positive_net"], a["sim"]["positive_gross"])
         self.assertEqual(a["id"], verify_report(a)["id"])
-        self.assertNotIn("cash", json.dumps(a["sizing"].keys().__str__()))
+        # A financing shortfall is shown in private results. No input balance is stored.
+        self.assertNotIn('"cash":', json.dumps(a["sizing"]))
+        self.assertNotIn('"reserve":', json.dumps(a["sizing"]))
         self.assertTrue(a["paper_only"])
 
     def test_inconsistent_manual_entry_rejected(self):

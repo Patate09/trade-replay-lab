@@ -133,7 +133,7 @@ class ScanAndForecast(Local):
             + "".join(f"FICT,2025-03-{i:02},100,101,99,100,1\n" for i in range(1, 26))
             + "FICT,2025-03-26,100,140,99,130,100\n"
         )
-        self.assertEqual(daily(p, "2025-03-25", self.d)["status"], {"NONE": 1})
+        self.assertEqual(daily(p, "2025-03-25", self.d / "out")["status"], {"NONE": 1})
 
     def test_paired_score_is_date_clustered(self):
         cases = [dict(date="2025-01-10", predicted=0.7, baseline=0.5, observed=1) for _ in range(3)]
