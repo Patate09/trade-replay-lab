@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-gSEY9rxvkg02kutF+MInZh7YdONWmvg94Lw+740kGEI='; style-src 'sha256-YphzHkifH1kXmjRakxf9dK+kbp0rD7jIWuKey0qiGF8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YAw/NL/pYg/wQUwvZK6/npK/ApVppzO6Af4X0ZnlOLk='; style-src 'sha256-xyU3JgU2zDV7rOJ25ElCYD7dMn0e/UMOdEPouDOHRD8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -35,15 +35,19 @@ SOFTWARE.
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23103f38'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
   <style>
 :root {
-    --ink: #122f29;
-    --green: #103f38;
-    --link: #12604f;
-    --soft: #52675f;
-    --line: #d3ded5;
-    --lime: #d0f29e;
+    color-scheme: light;
+    --ink: #162f2b;
+    --deep: #103f38;
+    --green: #10594b;
+    --muted: #4a605b;
+    --line: #cdd8d2;
+    --bg: #faf9f5;
     --paper: #fff;
-    --bg: #f5f6ef;
-    --radius: 1.35rem;
+    --pale: #ebf3ee;
+    --lime: #d3efb1;
+    --rust: #8b381f;
+    --focus: #0868b1;
+    --radius: .4rem;
     color: var(--ink);
     background-color: var(--bg);
     font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
@@ -52,60 +56,155 @@ SOFTWARE.
 * { box-sizing: border-box }
 [hidden] { display: none !important }
 body, h1, h2, h3, p, dl, dd, dt { margin: 0 }
-a { color: var(--link); text-underline-offset: .22em; text-decoration-thickness: 1px }
-a:hover { color: #002c27; text-decoration-thickness: 2px }
+a { color: var(--green); text-underline-offset: .21em; text-decoration-thickness: 1px }
+a:hover { color: var(--ink); text-decoration-thickness: 2px }
 button, select, input { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
+button, select, summary, input[type="checkbox"] { cursor: pointer }
+button, select, input { border: 1px solid #99aea5; border-radius: var(--radius) }
+button { font-weight: 620 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+input:focus, select:focus { border-color: var(--green) }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--rust); background: #fff3ea }
+.skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: var(--paper); z-index: 3 }
+.skip:focus { top: .25rem }
+.wrap { width: min(1120px, 92%); margin-inline: auto }
+header { background: var(--paper); border-bottom: 1px solid var(--line) }
+.top, .brand, .save {
+    display: flex; align-items: center; gap: .55rem;
+}
+.top { min-height: 4.25rem; gap: 1.65rem; flex-wrap: wrap; padding-block: .5rem }
+.brand { margin-right: auto; font-size: 1.16rem; font-weight: 720; letter-spacing: -.035em }
+.brand svg { width: 2rem; height: 2rem }
+.top a { font-size: .94rem; font-weight: 620; padding-block: .55rem }
+.save { gap: .4rem; text-decoration: none }
+.save:hover { text-decoration: underline }
+.picker { display: none }
+.tabs {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+}
+.tabs a {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 560; font-size: .96rem; line-height: 1.28; text-align: center;
+    color: var(--muted); text-decoration: none; padding: 1rem .25rem;
+    border-bottom: 3px solid transparent;
+}
+.tabs a:hover { background: var(--pale); color: var(--ink) }
+.tabs a[aria-current] { color: var(--green); font-weight: 710; border-color: currentColor }
+.tabs a:focus-visible { outline-offset: -3px }
+.intro { padding: clamp(1.35rem, 3vw, 2.45rem) 0 1.55rem }
+h1 {
+    font: 500 clamp(2.2rem, 3.65vw, 3.25rem)/1.12 Georgia, "Times New Roman", serif;
+    letter-spacing: -.037em; text-wrap: balance;
+}
+.intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
+#offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.jump { display: none }
+#answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
+#answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
+#answer .warning { background: #fff1e0; color: #773119; font-weight: 610; margin-top: 1rem; padding: .8rem 1rem; border-radius: .2rem }
+@media screen and (min-width: 961px) {
+    @supports selector(:has(a)) {
+        .tabs:has([aria-current]) a { border-bottom: 0 }
+        .tabs:has(:nth-child(2)[aria-current]) { --tab: 1 }
+        .tabs:has(:nth-child(3)[aria-current]) { --tab: 2 }
+        .tabs:has(:nth-child(4)[aria-current]) { --tab: 3 }
+        .tabs:has(:nth-child(5)[aria-current]) { --tab: 4 }
+        .tabs:has(:nth-child(6)[aria-current]) { --tab: 5 }
+        .tabs:has([aria-current])::after {
+            content: ""; grid-column: 1; grid-row: 2;
+            border-bottom: 3px solid var(--green);
+            transform: translateX(calc(var(--tab, 0) * 100%));
+        }
+    }
+}
+@media screen and (max-width: 960px) {
+    .picker {
+        width: 100%; display: flex; justify-content: space-between; align-items: center;
+        gap: 1rem; min-height: 3rem; padding: .55rem 0;
+        border: 0; border-radius: 0; border-bottom: 1px solid var(--line);
+        background: transparent; color: var(--green); text-align: left;
+    }
+    .picker span + span { font-size: .92rem; font-weight: 550; white-space: nowrap }
+    .picker span + span::after {
+        content: ""; display: inline-block; width: .48rem; height: .48rem;
+        border: solid currentColor; border-width: 0 2px 2px 0;
+        transform: translateY(-.16rem) rotate(45deg); margin: 0 .25rem 0 .7rem;
+    }
+    .picker[aria-expanded=true] span + span::after { transform: translateY(.1rem) rotate(225deg) }
+    .picker:not([hidden])[aria-expanded=false] + .tabs { display: none }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--paper) }
+    .tabs a { min-height: 3rem; font-size: .92rem; text-align: left; justify-content: flex-start; padding: .72rem; border: 0 }
+    .tabs a[aria-current] { background: var(--pale); text-decoration: underline; text-decoration-thickness: 2px }
+}
+@media (max-width: 775px) {
+    .wrap { width: min(91%, 580px) }
+    .top { min-height: 3.6rem; gap: .85rem; padding-block: .35rem }
+    .brand { font-size: 1rem; gap: .42rem }
+    .brand svg { width: 1.75rem; height: 1.75rem }
+    .top a { font-size: .88rem; padding-block: .72rem }
+    .intro { padding: 1.3rem 0 1.12rem }
+    h1 { font-size: clamp(1.86rem, 7.6vw, 2.5rem); line-height: 1.13 }
+    .intro p { font-size: .96rem; margin-top: .55rem }
+    .jump { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .6rem; font-weight: 620 }
+    .save { min-width: 2.75rem; justify-content: center }
+    .save span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .save svg { width: 1.18rem; height: 1.18rem }
+    .picker { font-size: .96rem }
+}
+@media (max-width: 355px) {
+    .top { gap: .4rem }
+    .picker { gap: .5rem }
+    .picker span + span, .tabs a { font-size: .875rem }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    /* Only the control that changed moves. Calculated prices never interpolate. */
+    .tabs::after { transition: transform 165ms ease-out }
+    .picker span + span::after { transition: transform 130ms ease-out }
+    .picker[aria-expanded=true] + .tabs, details[open] > :not(summary) {
+        animation: unfold 135ms ease-out;
+    }
+    @keyframes unfold { from { transform: translateY(-.24rem) } to { transform: translateY(0) } }
+}
+@media (forced-colors: active) {
+    .tabs a[aria-current], button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
+    #answer:focus-visible { outline-color: Highlight }
+}
+@media print {
+    .picker, .tabs, .save, .jump, #language, .skip { display: none }
+    #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
+}
+
+:root { --link: var(--green); --soft: var(--muted) }
+.section-top, .edit-row, .share, footer .wrap {
+    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
+}
+.disclaimer { font-size: .94rem }
+.disclaimer::before { content: "· "; margin-inline: .24rem }
 select, input[type="text"] {
-    width: 100%; border: 1px solid #aebfb4; border-radius: .62rem;
+    width: 100%;
     min-height: 2.85rem; padding: .5rem .76rem; font-weight: 580;
 }
 input[type="text"] { font-size: 1.08rem }
 select { text-overflow: ellipsis }
 label { display: block; font-size: .9rem; font-weight: 650; margin: .91rem 0 .28rem }
-button, select, summary, input[type="checkbox"] { cursor: pointer }
 button:disabled { opacity: .46; cursor: default }
-:focus-visible { outline: 3px solid #216ebe; outline-offset: 3px }
-input:focus, select:focus { border-color: var(--link) }
 input[type="checkbox"] { margin: .12em 0; width: 1.22rem; height: 1.22rem; accent-color: var(--green); flex: none }
 summary { color: var(--link); font-weight: 660; padding: .72rem 0 .25rem }
 details { margin-top: .75rem; border-top: 1px solid var(--line) }
-.skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: white; z-index: 3 }
-.skip:focus { top: .25rem }
-.wrap { width: min(1120px, 92%); margin-inline: auto }
-header { background: #fdfdf9; border-bottom: 1px solid var(--line) }
-.top, .brand, .save, .section-top, .edit-row, .share, footer .wrap {
-    display: flex; align-items: center; gap: .75rem; flex-wrap: wrap;
-}
-.top { min-height: 4.45rem; padding-block: .8rem; gap: 1.5rem }
-.brand { font-size: 1.14rem; letter-spacing: -.04em; font-weight: 720; gap: .6rem; margin-right: auto }
-.top a { font-size: .91rem; font-weight: 650 }
-.save { gap: .4rem; border: 1px solid var(--line); padding: .47rem .85rem; border-radius: 2rem; text-decoration: none }
-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .5rem; margin-top: 1.5rem }
-nav a {
-    display: flex; align-items: center; justify-content: center; gap: .7rem;
-    padding: .72rem .5rem; font-size: .96rem; font-weight: 650; text-decoration: none;
-    color: var(--green); border: 1px solid var(--line); border-radius: .85rem; background: #fcfcf8;
-}
-nav a span { font-size: .76rem; color: #55766a; font-weight: 600 }
-nav a:hover, .save:hover { background: #ebf1e7; border-color: #9fb6a8 }
-nav a[aria-current] { background: var(--green); color: white; border-color: var(--green) }
-nav a[aria-current] span { color: var(--lime) }
-.intro { padding: clamp(1.45rem, 3vw, 2.6rem) 0 1.66rem }
-.eyebrow, #out-title { font-size: .75rem; font-weight: 740; text-transform: uppercase; letter-spacing: .1em; color: var(--link) }
-h1 {
-    font-family: Georgia, "Times New Roman", serif; font-weight: 500;
-    font-size: clamp(2.1rem, 3.8vw, 3.4rem); line-height: 1.09; letter-spacing: -.045em;
-    margin: .45rem 0 .72rem; text-wrap: balance;
-}
-#subtitle { font-size: 1.06rem; color: var(--soft); text-wrap: pretty }
-h2, h3 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; letter-spacing: -.027em }
+h2, h3 { font-size: 1.24rem; font-weight: 700; line-height: 1.3; letter-spacing: -.025em }
 h3 { font-size: 1.12rem }
-.workspace { display: grid; grid-template-columns: minmax(0, .87fr) minmax(0, 1.17fr); gap: 1.3rem; align-items: start }
+.workspace {
+    display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr);
+    grid-template-areas: "editor answer" "editor details"; grid-template-rows: auto 1fr;
+    column-gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start;
+}
 .pane, .hero {
     border: 1px solid var(--line); border-radius: var(--radius); min-width: 0;
-    background: var(--paper); padding: clamp(1.25rem, 2.7vw, 2rem);
-    box-shadow: 0 5px 16px #28493c05;
+    background: var(--paper); padding: clamp(1.3rem, 2.3vw, 2rem);
 }
+#editor { grid-area: editor }
+#trade-alert { margin-top: .9rem; padding: .8rem 1rem; border-left: 3px solid var(--rust); background: #fff3ea; color: var(--rust) }
 .section-top, .edit-row, .share { justify-content: space-between }
 .quiet { color: var(--link); border: none; padding: .25rem 0; font-size: .89rem; font-weight: 650; text-decoration: underline; text-underline-offset: .18rem }
 .quiet:hover:enabled { color: var(--ink) }
@@ -113,45 +212,49 @@ h3 { font-size: 1.12rem }
 .pair > * { min-width: 0 }
 .date { display: flex; align-items: center; gap: .8rem; font-size: .81rem; font-weight: 660; color: var(--link); margin: 1.35rem 0 -.28rem }
 .date::after { content: ""; height: 1px; background: var(--line); flex-grow: 1 }
-.date span { background: #edf4e9; padding: .18rem .54rem; border-radius: .35rem }
+.date span { font-size: .94rem; font-weight: 650 }
 .hint, .note { color: var(--soft); font-size: .9rem; margin-top: .52rem; text-wrap: pretty; overflow-wrap: anywhere }
-.hint { font-size: .84rem; line-height: 1.43 }
+.hint { font-size: .91rem; line-height: 1.47 }
 #edit-note { margin-top: 1.05rem }
 .risk-switch { display: flex; align-items: center; gap: .55rem; margin-top: 1.15rem; color: var(--link); cursor: pointer }
-.tax { background: #f3f5ef; margin: 1rem -.3rem 0; padding: 1rem; border-radius: .9rem }
+.tax { background: #f3f5ef; margin: 1rem -.3rem 0; padding: 1rem; border-radius: var(--radius) }
 .tax label { margin: 0; display: flex; gap: .6rem; cursor: pointer }
 .audit-line { display: grid; grid-template-columns: 1.55rem 1fr 1fr; align-items: center; gap: .6rem; margin-block: .6rem }
 .audit-line strong, .audit-line span { font-size: .85rem }
 .hold-line { display: grid; grid-template-columns: 1.35rem .85fr 1.13fr 1.13fr; align-items: center; gap: .45rem; margin-block: .62rem }
 .hold-line strong, .hold-line span { font-size: .82rem; line-height: 1.25; overflow-wrap: anywhere }
 .hold-line input[type="text"] { padding-inline: .5rem; font-size: 1rem }
-.jump { display: none }
-.results { min-width: 0 }
-.hero { background: var(--green); border-color: var(--green); color: #fff; padding: clamp(1.5rem, 3vw, 2.35rem) }
-#out-title { color: var(--lime); letter-spacing: .10em; font-weight: 680; line-height: 1.45 }
+.hero {
+    grid-area: answer; padding: clamp(1.5rem, 2.65vw, 2.25rem);
+    background: var(--deep); border-color: var(--deep); color: white;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+#out-title { color: #e0ece7; font-size: 1.12rem; font-weight: 580; letter-spacing: 0 }
 #number {
-    font-size: clamp(3.2rem, 6.2vw, 5.3rem); font-weight: 640; letter-spacing: -.056em;
+    font-size: clamp(3rem, 5vw, 4.65rem); font-weight: 640; letter-spacing: -.05em;
     line-height: 1.06; margin: .6rem 0 .83rem; overflow-wrap: anywhere;
 }
 #number.mid { font-size: clamp(2.1rem, 4vw, 3.3rem) }
 #number.small { font-size: clamp(1.72rem, 3vw, 2.4rem) }
-#conclusion { color: #ecf5ed; font-size: 1.04rem; text-wrap: pretty; overflow-wrap: anywhere }
-#picture { display: grid; gap: .7rem; border-top: 1px solid #41655d; padding-top: 1.4rem; margin-top: 1.5rem }
-.bar { display: grid; grid-template-columns: minmax(6.6rem, 1.12fr) minmax(2.5rem, 1.7fr) minmax(6.5rem, 1.16fr); align-items: center; gap: 1rem; font-size: .88rem; color: #e3f0e9 }
+#conclusion { color: #ecf5ed; font-size: 1.1rem; text-wrap: pretty; overflow-wrap: anywhere }
+#picture { display: grid; gap: .7rem; border-top: 1px solid #41655d; padding-top: 1.12rem; margin-top: 1.2rem }
+.bar { display: grid; grid-template-columns: minmax(8.8rem, 1.35fr) minmax(2rem, 1.42fr) minmax(6.5rem, 1fr); align-items: center; gap: 1rem; font-size: .93rem; color: #e3f0e9 }
+.bar span { overflow-wrap: anywhere }
 .bar strong { color: white; font-size: .98rem; text-align: right; overflow-wrap: anywhere }
 meter { width: 100%; height: .85rem; background: transparent; border: none; accent-color: var(--lime) }
-meter::-webkit-meter-bar { background: #3a655b; border: 0; border-radius: 1rem; height: .54rem }
-meter::-webkit-meter-optimum-value { background: var(--lime); border-radius: 1rem }
+meter::-webkit-meter-bar { background: #3a655b; border: 0; border-radius: .12rem; height: .54rem }
+meter::-webkit-meter-optimum-value { background: var(--lime); border-radius: .12rem }
 meter.loss::-webkit-meter-optimum-value { background: #ffb89a }
 meter::-moz-meter-bar { background: var(--lime) }
 meter.loss::-moz-meter-bar { background: #ffb89a }
-#ledger { margin-top: 1rem; padding-block: 1.35rem }
+#ledger { grid-area: details; border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding-block: 1.35rem }
 dl > div { display: flex; gap: .8rem; justify-content: space-between; align-items: baseline; padding-block: .46rem }
 dl > div + div { border-top: 1px solid #e8eee8 }
 dt { color: var(--soft); font-size: .94rem }
 dd { font-weight: 680; text-align: right; overflow-wrap: anywhere }
 #ledger p:first-of-type { margin-top: .87rem }
-.incomplete .hero { background: #fff4e8; border-color: #deb6a0 }
+.incomplete #answer:focus-visible { outline-color: var(--focus) }
+.incomplete .hero { border-radius: var(--radius); background: #fff4e8; border-color: #deb6a0 }
 .incomplete #out-title, .incomplete #conclusion { color: #7d3321 }
 .incomplete #picture, .incomplete #number { display: none }
 .incomplete #conclusion { margin-top: .8rem }
@@ -164,9 +267,9 @@ details .group { margin-top: .9rem }
 table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
 th, td { padding: .67rem .6rem; border-bottom: 1px solid #e6ece6; white-space: nowrap }
 th { font-weight: 600 }
-thead { color: #45635a; font-size: .82rem; background: #f0f5ee }
+thead { color: #45635a; font-size: .82rem; background: var(--pale) }
 th:first-child { text-align: left; white-space: normal }
-.skill-bridge { background: white; border: 1px solid var(--line); padding: .8rem 1.3rem; border-radius: 1rem; margin-top: 1.1rem }
+.skill-bridge { margin-top: 1.5rem; border-block: 1px solid var(--line); padding: .8rem 0 }
 .skill-bridge summary { padding: .42rem 0 }
 .skill-bridge p, .skill-bridge > a { display: block; margin: .7rem 0; font-size: .93rem; overflow-wrap: anywhere }
 .skill-bridge blockquote { margin: .9rem 0; padding: 1rem; border-left: 4px solid var(--green); background: #f2f7ef; color: var(--green); font-weight: 580 }
@@ -174,83 +277,56 @@ th:first-child { text-align: left; white-space: normal }
 .share { padding: 1.8rem .35rem; gap: 1.25rem }
 .share h2 { font-size: 1.08rem }
 .share p, footer .wrap { font-size: .88rem; color: var(--soft); margin-top: .25rem }
-.share a { background: var(--lime); padding: .72rem 1.12rem; font-weight: 650; color: var(--green); border-radius: .72rem; text-decoration: none }
-.share a:hover { background: #bbdf86 }
+.share a { font-weight: 650; padding-block: .72rem }
 footer { border-top: 1px solid var(--line); padding-block: 1.2rem 2rem }
 footer .wrap { gap: 1.45rem }
 footer p { margin-right: auto }
-@media (max-width: 920px) {
-    .wrap { width: 94% }
-    .workspace { grid-template-columns: minmax(0, .95fr) minmax(0, 1fr); gap: .85rem }
-    nav a { gap: .38rem; font-size: .87rem }
-    .bar { grid-template-columns: 1fr minmax(4rem, 1fr); gap: .16rem .6rem }
-    .bar meter { grid-row: 2; grid-column: 1 / -1 }
-    .bar strong { font-size: .92rem }
-    #picture { gap: .48rem }
+@media (max-width: 980px) {
+    .workspace { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); column-gap: 1rem }
     .pair { gap: .65rem }
     footer .wrap { gap: .9rem }
 }
-@media (max-width: 760px) {
-    .wrap { width: min(91%, 570px) }
-    .workspace { display: flex; flex-direction: column; gap: .9rem; align-items: stretch }
-    .results { display: contents }
-    .hero { order: -1 }
-    .pane, .hero { padding: 1.25rem; border-radius: 1.1rem }
-    #number { font-size: clamp(2.85rem, 12vw, 4.1rem) }
-    #ledger, .explanation { margin-top: 0 }
-    .explanation { margin-top: .9rem }
-    .top { gap: 1rem; min-height: 3.8rem }
-    .brand { font-size: 1rem; gap: .5rem; flex-wrap: nowrap }
-    .brand svg { width: 27px; height: 27px }
-    .top a { font-size: .84rem }
-    .save { border: 0; padding: 0; gap: .25rem }
-    nav { grid-template-columns: 1fr 1fr; margin-top: .9rem; gap: .38rem }
-    nav a:last-child { grid-column: 1 / -1 }
-    nav a { justify-content: flex-start; padding: .68rem; min-height: 2.85rem; gap: .5rem; font-size: .87rem; line-height: 1.21; border-radius: .65rem }
-    .intro { padding: 1.35rem 0 1.14rem }
-    h1 { font-size: clamp(2rem, 7.7vw, 2.65rem); margin: .52rem 0 }
-    .eyebrow { font-size: .66rem; letter-spacing: .06em }
-    #subtitle, #conclusion { font-size: .97rem }
-    #picture { gap: .38rem; padding-top: .87rem; margin-top: .91rem }
-    .jump { display: inline-block; font-weight: 620; margin-top: .85rem; font-size: .92rem }
-    .share { padding: 1.4rem .24rem; gap: .85rem }
+@media (max-width: 980px) and (min-width: 776px), (max-width: 520px) {
+    .bar { grid-template-columns: 1fr minmax(4rem, 1fr); gap: .08rem .6rem }
+    .bar meter { grid-row: 2; grid-column: 1 / -1 }
+    .bar strong { font-size: .97rem }
+    #picture { gap: .5rem }
+}
+@media screen and (max-width: 775px) {
+    .workspace { display: flex; flex-direction: column; gap: .94rem; align-items: stretch }
+    .pane, .hero { padding: 1.24rem; border-radius: var(--radius) }
+    #out-title { font-size: 1rem }
+    #number { font-size: clamp(2.85rem, 12vw, 3.6rem); margin: .3rem 0 .6rem }
+    #ledger { border-top: 1px solid var(--line); border-radius: var(--radius) }
+    .explanation { margin-top: .94rem }
+    .disclaimer { display: block; margin-top: .4rem; font-size: .9rem }
+    .disclaimer::before { content: none }
+    #conclusion { font-size: 1.05rem }
+    #picture { padding-top: .85rem; margin-top: .9rem }
+    .share { padding: 1.25rem 0; gap: .25rem }
     footer p { flex: 1 1 100% }
     footer .wrap { gap: .7rem }
-    .quiet { min-height: 2.5rem }
-    th, td { padding: .52rem .45rem; font-size: .87rem }
+    .quiet { min-height: 2.75rem }
+    th, td { padding: .55rem .45rem; font-size: .9rem }
     th:first-child { min-width: 5rem }
-    table { font-size: .88rem }
 }
 @media (max-width: 440px) {
-    .top { gap: .5rem }
-    .save svg { display: none }
-    .brand { font-size: .95rem; gap: .33rem }
-    .top a { font-size: .8rem }
-    .top { padding-block: .72rem }
     .section-top { gap: .28rem }
-    label { font-size: .84rem }
-    nav a { font-size: .83rem; padding: .58rem .54rem }
     .pair { gap: .56rem }
-    .pane, .hero { padding: 1.1rem }
-    .bar { font-size: .83rem }
-    .eyebrow { font-size: .64rem }
+    .pane, .hero { padding: 1.07rem }
 }
 @media (max-width: 360px) {
-    .brand { flex: 1 1 100% }
-    .top { justify-content: space-between }
-    nav a span { display: none }
     .hold-line { grid-template-columns: 1rem .86fr 1.16fr 1.16fr; gap: .3rem }
-    .hold-line strong { font-size: .76rem }
+    .hold-line strong { font-size: .85rem }
     .hold-line input[type="text"] { padding-inline: .25rem }
     .section-top { justify-content: start; gap: 0 .6rem }
     .pair { grid-template-columns: 1fr; gap: 0 }
-    th, td { font-size: .79rem }
 }
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
 .worksheet-tools a { font-size: .91rem }
-.worksheet-tools button { background: var(--green); color: white; font-weight: 650; border: 0; border-radius: .75rem; padding: .8rem 1rem; margin-left: auto }
-.sheet { padding: clamp(1.1rem, 3vw, 2.4rem); background: white; border: 1px solid var(--line); border-radius: 1.35rem }
+.worksheet-tools button { background: var(--green); color: white; font-weight: 650; border: 0; border-radius: var(--radius); padding: .8rem 1rem; margin-left: auto }
+.sheet { padding: clamp(1.1rem, 3vw, 2.4rem); background: white; border: 1px solid var(--line); border-radius: var(--radius) }
 .sheet-brand { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; border-bottom: 2px solid currentColor; padding-bottom: .45rem; color: var(--green) }
 .sheet-brand span { font-size: .92em }
 .sheet h1 { font-size: clamp(1.9rem, 3.5vw, 2.55rem); margin-block: .7rem .4rem }
@@ -285,9 +361,9 @@ footer p { margin-right: auto }
 }
 @media print {
     :root { background: white; font-size: 11pt }
-    nav, .save, #language, .quiet, .jump, .share, .skip, .skill-bridge { display: none }
+    .quiet, .share, .skill-bridge { display: none }
     .workspace { display: block }
-    .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem; box-shadow: none }
+    .hero, .pane { background: white; color: black; border: 1px solid #999; padding: 1rem; margin-top: .75rem }
     #conclusion, #out-title, .bar, .bar strong, a { color: black }
     #number { font-size: 2.2rem }
     .scroll { overflow: visible }
@@ -304,30 +380,33 @@ footer p { margin-right: auto }
     <div class="wrap top">
       <div class="brand">
         <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-          <rect width="32" height="32" rx="8" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
+          <rect width="32" height="32" rx="5" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
         </svg>
         Trade Replay Lab
       </div>
       <a id="language" lang="en" hreflang="en" href="./lab-en.html">English</a>
       <a class="save" id="save-page" href="./lab.html" download="lab.html">
         <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
-        Hors ligne
+        <span>Garder hors ligne</span>
       </a>
     </div>
   </header>
   <main class="wrap">
     <p id="offline-hint" class="note" hidden>Ces exercices fonctionnent dans ce fichier seul. Pour les liens facultatifs, placez lab-en.html (anglais) et index.html (calcul rapide) à côté de lab.html.</p>
-    <nav id="switcher" aria-label="Choisir un exercice">
-      <a href="#flows"><span>01</span>Versements</a>
-      <a href="#trade"><span>02</span>Frais et risque</a>
-      <a href="#cadence"><span>03</span>Achats réguliers</a>
-      <a href="#audit"><span>04</span>Série de résultats</a>
-      <a href="#shock"><span>05</span>Portefeuille</a>
+    <button id="picker" class="picker" type="button" aria-expanded="false" aria-controls="switcher" hidden>
+      <span id="selection"></span><span>Changer d’exercice</span>
+    </button>
+    <nav class="tabs" id="switcher" aria-label="Choisir un exercice">
+      <a href="./index.html">Calcul rapide</a>
+      <a href="#flows">Versements</a>
+      <a href="#trade">Stop, gap et TOB</a>
+      <a href="#cadence">Achats réguliers</a>
+      <a href="#audit">Série de résultats</a>
+      <a href="#shock">Portefeuille</a>
     </nav>
     <div class="intro" id="intro">
-      <p class="eyebrow">Simulation expérimentale · Sans conseil financier</p>
       <h1 id="question" tabindex="-1">Mon compte a augmenté. Ai-je gagné de l’argent ?</h1>
-      <p id="subtitle">Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.</p>
+      <p><span id="subtitle">Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.</span> <span class="disclaimer">Simulation expérimentale. Sans conseil financier.</span></p>
     </div>
     <noscript>
       <section class="pane explanation">
@@ -382,12 +461,21 @@ footer p { margin-right: auto }
     </article>
     <div id="workshop" hidden>
       <div class="workspace">
+        <section class="hero" id="answer" tabindex="-1" aria-labelledby="out-title">
+          <div role="status" aria-live="polite" aria-atomic="true">
+            <h2 id="out-title"></h2>
+            <p id="number"></p>
+            <p id="conclusion"></p>
+            <p id="threshold-warning" class="warning" hidden></p>
+            <div id="picture"></div>
+          </div>
+        </section>
         <section id="editor" class="pane" aria-labelledby="inputs-title">
           <div class="section-top">
             <h2 id="inputs-title">Chiffres fictifs</h2>
             <button type="button" class="quiet" id="reset">Rétablir l’exemple</button>
           </div>
-          <p class="hint">Modifiez les chiffres pour refaire le calcul. Ne saisissez aucune donnée personnelle.</p>
+          <p class="hint">Le résultat se met à jour à chaque saisie. Utilisez des chiffres fictifs.</p>
           <div id="tariffs" hidden>
             <label for="schedule">Courtage en ligne · tarif et place</label>
             <select id="schedule" autocomplete="off"></select>
@@ -409,6 +497,7 @@ footer p { margin-right: auto }
             <input id="closing" value="1430" type="text" inputmode="decimal" autocomplete="off">
           </div>
           <div id="fields-trade" hidden>
+            <p id="trade-alert" role="alert" hidden></p>
             <div class="pair">
               <div><label for="quantity">Actions entières</label><input id="quantity" value="10" type="text" inputmode="numeric" autocomplete="off"></div>
               <div><label for="price">Prix unitaire (€)</label><input id="price" value="50" type="text" inputmode="decimal" autocomplete="off"></div>
@@ -486,17 +575,7 @@ footer p { margin-right: auto }
           <p class="hint" id="edit-note">Deux décimales au plus, point ou virgule, sans séparateur de milliers.</p>
           <a id="jump-answer" class="jump" href="#answer">Voir le résultat ↑</a>
         </section>
-        <section class="results" aria-labelledby="out-title">
-          <div class="hero" id="answer" tabindex="-1">
-            <div role="status" aria-live="polite" aria-atomic="true">
-              <h2 id="out-title"></h2>
-              <p id="number"></p>
-              <p id="conclusion"></p>
-            </div>
-            <div id="picture" aria-hidden="true"></div>
-          </div>
-          <div id="ledger" class="pane"></div>
-        </section>
+        <div id="ledger" class="pane"></div>
       </div>
       <section id="detail" class="pane explanation" aria-label="Vérification"></section>
       <details class="skill-bridge" id="reproduce">
@@ -519,7 +598,6 @@ footer p { margin-right: auto }
   <footer>
     <div class="wrap">
       <p>Calcul local · Aucun ordre réel · Sans collecte des montants<br>Trade Replay Lab · 0.11.0</p>
-      <a href="./index.html">Calcul rapide</a>
       <a href="#worksheet">Fiche à imprimer</a>
       <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">Code et tests ↗</a>
     </div>
@@ -1277,8 +1355,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
                 t("Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.",
                   "A deposit changes the balance. Take it out of the calculation to measure the result."), flows],
         trade: [t("À quel prix est-ce que je récupère ma mise ?", "What price covers all the costs I entered?"),
-                t("Vérifiez le seuil, puis comparez un stop à une sortie plus basse après un saut de prix.",
-                  "Check the first break-even price and the cost of a fill below a stop."), trade],
+                t("Un stop peut être franchi sans vente à ce prix. Comparez les pertes possibles.",
+                  "A stop can fill below its trigger price. Compare the two losses."), trade],
         cadence: [t("Combien coûtent mes achats réguliers ?", "What do regular purchases cost me?"),
                   t("Même budget, même cours et même revente. Seul le calendrier des achats change.",
                     "Same cash, price and final sale. Only the purchase dates change."), cadence],
@@ -1352,6 +1430,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         for (const [label, amount, formatted] of bars) {
             const bar = el("div", undefined, "bar");
             const gauge = el("meter");
+            gauge.setAttribute("aria-hidden", "true");
             gauge.min = 0;
             gauge.max = scale;
             gauge.value = Math.abs(amount);
@@ -1372,7 +1451,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         Athens: "Athènes", "BME Spain": "Espagne (BME)" };
     function rowFor(id) { return book.rows.find(r => r.id === id); }
     function label(row) {
-        return book.sources[row.source].provider + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
+        return ((fr && row.source === "SAXO-BE") ? "Saxo Belgique" : book.sources[row.source].provider) + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
     }
     function pricing(row) {
         const { commission_bps: bps, minimum_quote: min, brackets } = row.fee;
@@ -1447,53 +1526,101 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         link(ref, t("Méthode et limites", "Method and limits"), archive + "FLOWS.md");
     }
 
+    // Preserve each field's existing instructions, including the scope of TOB.
+    const tradeDescriptions = new Map();
+    function tradeAlert(fields, message) {
+        set("trade-alert", message);
+        get("trade-alert").hidden = false;
+        for (const id of fields) {
+            const field = get(id), previous = field.getAttribute("aria-describedby");
+            tradeDescriptions.set(field, previous);
+            field.setAttribute("aria-invalid", "true");
+            field.setAttribute("aria-describedby", previous ? previous + " trade-alert" : "trade-alert");
+        }
+    }
+
+    function tradeAmount(id) {
+        try {
+            return insightMath().cents(value(id));
+        } catch (error) {
+            if (error.message !== "amount") throw error;
+            return null;
+        }
+    }
+
     function trade() {
         const row = rowFor(value("schedule"));
         const quantity = value("quantity"), price = value("price"), taxed = get("tob").checked;
-        const target = value("target"), stop = value("stop"), gap = value("gap");
-        const risk = get("risk").checked;
         if (!/^[1-9]\d{0,8}$/.test(quantity)) throw new Error("quantity");
-        const { cents } = insightMath();
-        const p = cents(price);
+        const p = tradeAmount("price");
         if (!p) throw new Error("price");
-        if (risk) {
-            const x = cents(target), y = cents(stop), z = cents(gap);
-            if (!(x > p && p > y && y > z && z > 0n)) throw new Error("levels");
-        }
-        let base, exits, odds;
-        if (taxed) {
-            if (row.market !== "Brussels") throw new Error("scope");
-            const purchase = { quantity, unit_price: price, scope: true };
-            ({ base, exits, two_outcomes: odds } = risk
-                ? checkBelgian(row, { ...purchase, target, stop, gap })
-                : checkBelgianFlat(row, purchase));
-        } else {
-            base = checkFees(row, quantity, price);
-            const test = exit => checkFees(row, quantity, price, { exit });
-            exits = { flat: test(price) };
-            if (risk) {
-                Object.assign(exits, { target: test(target), stop: test(stop), gap: test(gap) });
-                const gain = exits.target.net, loss = -exits.stop.net;
-                const rate = gain > 0 ? loss / (gain + loss) : null;
-                odds = { gain, loss, rate };
+        if (taxed && row.market !== "Brussels") throw new Error("scope");
+
+        // Validate the purchase and the requested tax treatment independently.
+        // A bad optional exit must never select a cheaper tax regime.
+        const purchase = { quantity, unit_price: price, scope: true };
+        const test = exit => checkFees(row, quantity, price, { exit });
+        const { base, exits } = taxed ? checkBelgianFlat(row, purchase)
+            : { base: checkFees(row, quantity, price), exits: { flat: test(price) } };
+        const requested = get("risk").checked, issues = {};
+        let odds;
+        if (requested) {
+            const x = tradeAmount("target"), y = tradeAmount("stop"), z = tradeAmount("gap");
+            if (!x || x <= p) issues.target = t("L’objectif doit dépasser le prix d’achat.", "Target must exceed the entry price.");
+            if (!y || y >= p) issues.stop = t("Le stop doit être positif et inférieur au prix d’achat.",
+                "Stop must be positive and below the entry price.");
+            if (!z || (y && z >= y)) issues.gap = t("Le prix après gap doit être positif et inférieur au stop.",
+                "Gap fill must be positive and below the stop.");
+            if (!Object.keys(issues).length) {
+                const target = value("target"), stop = value("stop"), gap = value("gap");
+                try {
+                    if (taxed) {
+                        const result = checkBelgian(row, { ...purchase, target, stop, gap });
+                        Object.assign(exits, result.exits);
+                        odds = result.two_outcomes;
+                    } else {
+                        Object.assign(exits, { target: test(target), stop: test(stop), gap: test(gap) });
+                        const gain = exits.target.net, loss = -exits.stop.net;
+                        odds = { gain, loss, rate: gain > 0 ? loss / (gain + loss) : null };
+                    }
+                } catch (error) {
+                    // The purchase fits. Only the higher target can exceed its tariff.
+                    if (error.message !== "range") throw error;
+                    issues.target = t("L’objectif dépasse les limites du calcul ou du barème.",
+                        "Target exceeds the calculation or fee schedule limits.");
+                }
             }
         }
+        const risk = requested && !Object.keys(issues).length;
+        for (const id of ["funds", "cap"]) {
+            if (value(id) !== "" && tradeAmount(id) === null) {
+                issues[id] = (id === "funds" ? t("Disponible", "Available cash") : t("Perte tolérée", "Loss limit")) +
+                    t(" · Entrez un montant positif ou nul au centime, ou laissez vide.",
+                      " · Enter a nonnegative amount to cents, or leave blank.");
+            }
+        }
+        const invalid = Object.keys(issues);
+        const pause = requested && !risk
+            ? t("Objectif, stop, gap et contrôle du budget suspendus.", "Target, stop, gap and budget checks paused.")
+            : invalid.length ? t("Contrôle du budget et de la perte tolérée suspendu.", "Budget and loss limit checks paused.") : "";
+        if (pause) tradeAlert(invalid, pause + " " + Object.values(issues).join(" "));
         const { flat, target: up, stop: down, gap: miss } = exits;
-        const bars = risk ? [[t("Objectif", "Target"), up.net, euro(up.net)],
-                      [t("Au stop", "At stop"), down.net, euro(down.net)],
-                      [t("Après gap", "After gap"), miss.net, euro(miss.net)]] :
+        const bars = risk ? [[t("Objectif à ", "Target at ") + cash(up.unit_price), up.net, euro(up.net)],
+                      [t("Stop à ", "Stop at ") + cash(down.unit_price), down.net, euro(down.net)],
+                      [t("Après gap à ", "After gap at ") + cash(miss.unit_price), miss.net, euro(miss.net)]] :
                      [[t("Même prix", "Flat"), flat.net, euro(flat.net)],
                       [t("Pas précédent", "Prior tick"), base.previous_tick.net, euro(base.previous_tick.net)],
                       [t("Au seuil", "At threshold"), base.at_break_even.net, euro(base.at_break_even.net)]];
-        const title = taxed ? t("Seuil avec courtage et TOB", "Break-even with brokerage and TOB")
-            : t("Seuil du courtage seul", "Brokerage-only break-even");
+        const title = taxed ? t("Seuil par action avec courtage et TOB", "Break-even per share with brokerage and TOB")
+            : t("Seuil par action, courtage seul", "Break-even per share, brokerage only");
         show(title, cash(base.break_even_price),
             pct(base.rise_pct, true) + t(" de hausse, soit ", " rise, or ") + euro(base.rise_eur) +
-            t(" au total. À prix inchangé, ", " in total. Unchanged, ") + euro(flat.net) + ".",
+            t(" au total. À prix inchangé, ", " in total. Unchanged, ") + euro(flat.net) + "." + (pause ? " " + pause : ""),
             bars, [[t("Débit à l’achat", "Entry debit"), cash(base.debit)],
                    [t("Crédit à prix inchangé", "Unchanged sale credit"), cash(base.unchanged_credit)],
                    [t("À zéro sans revente", "At zero without a sale"), euro(base.zero_value_net)]]);
-        const cover = checkCoverage(base, exits, value("funds"), value("cap"));
+        // Keep a warning about negative sale proceeds even with a paused budget.
+        const cover = checkCoverage(base, exits, pause ? "" : value("funds"), pause ? "" : value("cap"));
         const labels = { flat: t("Inchangé", "Flat"), target: t("Objectif", "Target"), stop: "Stop", gap: "Gap" };
         const items = obj => Object.entries(obj).map(([k, x]) => labels[k] + " " + cash(x)).join(" · ");
         if (Object.keys(cover.extra).length) note(ledger,
@@ -1514,8 +1641,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         }
         if (risk) note(ledger, t("Le stop est un seuil de déclenchement. La perte après ce gap peut encore être dépassée.",
             "A stop is a trigger. The loss can exceed this gap scenario."));
-        if (base.later_loss) note(ledger, t("Attention, le net repasse sous zéro à ",
-            "Caution, net falls below zero again at ") + cash(base.later_loss.unit_price) + " (" + euro(base.later_loss.net) + ").");
+        if (base.later_loss) {
+            const later = base.later_loss;
+            set("threshold-warning", t("Le net repasse sous zéro à ", "Net falls below zero again at ") +
+                cash(later.unit_price) + " (" + euro(later.net) + ").");
+            get("threshold-warning").hidden = false;
+        }
         const rows = [[t("Inchangé", "Flat"), flat], [t("Centime précédent", "Prior cent"), base.previous_tick],
                       [t("Point mort", "Break-even"), base.at_break_even]];
         if (risk) rows.push([t("Objectif", "Target"), up], ["Stop", down], ["Gap", miss]);
@@ -1788,21 +1919,41 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     function clear() {
         for (const id of ["picture", "ledger", "detail"]) get(id).replaceChildren();
         for (const id of ["out-title", "number", "conclusion"]) set(id, "");
+        for (const id of ["threshold-warning", "trade-alert"]) {
+            get(id).hidden = true;
+            set(id, "");
+        }
+        for (const [field, previous] of tradeDescriptions) {
+            field.removeAttribute("aria-invalid");
+            if (previous === null) field.removeAttribute("aria-describedby");
+            else field.setAttribute("aria-describedby", previous);
+        }
+        tradeDescriptions.clear();
     }
     function render() {
         clear();
         get("workshop").classList.remove("incomplete");
         get("levels").hidden = !get("risk").checked;
-        set("terms", pricing(rowFor(value("schedule"))));
         detail.hidden = ledger.hidden = false;
         try {
+            const row = rowFor(value("schedule"));
+            set("terms", row && row.fee ? pricing(row) : "");
+            if (active === "trade" && !row?.fee) throw new Error("tariff");
             lessons[active][2]();
         } catch (error) {
             clear();
             detail.hidden = ledger.hidden = true;
             get("workshop").classList.add("incomplete");
             set("out-title", t("Calcul suspendu", "Calculation paused"));
-            set("conclusion", errorText(error));
+            let message = errorText(error);
+            if (active === "trade") {
+                const fields = { quantity: ["quantity"], price: ["price"], tariff: ["schedule"],
+                    scope: ["schedule", "tob"], range: ["quantity", "price"] };
+                if (error.message === "price") message = t("Indiquez un prix d’achat positif, au centime.",
+                    "Enter a positive purchase price to cents.");
+                tradeAlert(fields[error.message] || [], message);
+            }
+            set("conclusion", message);
         }
     }
     function resetInputs() {
@@ -1944,11 +2095,13 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         const [title, subtitle] = lessons[active];
         examplePrompt(active);
         set("question", title);
+        document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
             const id = link.hash.slice(1);
+            if (!Object.hasOwn(lessons, id)) continue;
             get("fields-" + id).hidden = id !== active;
             if (id === active) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");
@@ -2005,6 +2158,41 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     bindJump("jump-answer", "answer");
     window.addEventListener("hashchange", navigate);
     navigate();
+}());
+
+/* Run after the page controller has selected the current exercise. The
+   ordinary links remain available if scripting is turned off. */
+(function () {
+    "use strict";
+    const toggle = document.getElementById("picker");
+    const nav = document.getElementById("switcher");
+    const label = document.getElementById("selection");
+    const open = () => toggle.getAttribute("aria-expanded") === "true";
+    const expand = state => toggle.setAttribute("aria-expanded", String(state));
+    function reflectRoute() {
+        const link = nav.querySelector("a[aria-current]");
+        toggle.hidden = nav.hidden || !link;
+        label.textContent = toggle.hidden ? "" : link.textContent;
+        expand(false);
+    }
+    reflectRoute();
+    window.addEventListener("hashchange", reflectRoute);
+    toggle.addEventListener("click", () => expand(!open()));
+    function escape(event) {
+        if (event.key === "Escape" && open()) {
+            expand(false);
+            toggle.focus();
+        }
+    }
+    toggle.addEventListener("keydown", escape);
+    nav.addEventListener("keydown", escape);
+    nav.addEventListener("click", event => {
+        if (!open() || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey || event.button !== 0 || !event.target.closest("a")) return;
+        expand(false);
+        // Keep keyboard focus on a visible control when its links collapse.
+        toggle.focus({ preventScroll: true });
+    });
 }());
 </script>
 </body>

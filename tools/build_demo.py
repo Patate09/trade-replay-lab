@@ -69,8 +69,8 @@ def csp_hash(text):
 def render():
     template = load("template.html")
     catalog = json.dumps(data(), sort_keys=True, ensure_ascii=True, separators=(",", ":")).replace("<", "\\u003c")
-    script = "\n" + load("fees.js") + "\n\n" + load("page.js").replace("/*DATA*/null", catalog) + "\n"
-    style = "\n" + load("style.css") + "\n"
+    script = "\n" + load("fees.js") + "\n\n" + load("page.js").replace("/*DATA*/null", catalog) + "\n\n" + load("navigation.js") + "\n"
+    style = "\n" + load("layout.css") + "\n\n" + load("style.css") + "\n"
     if "</script" in script.lower() or "</style" in style.lower() or catalog not in script:
         raise ValueError("Unexpected content in embedded resources")
     values = {"@@MARK@@": MARK + "\n" + license_notice(), "@@SCRIPT@@": script, "@@STYLE@@": style,

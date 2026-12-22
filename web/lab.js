@@ -36,8 +36,8 @@
                 t("Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.",
                   "A deposit changes the balance. Take it out of the calculation to measure the result."), flows],
         trade: [t("À quel prix est-ce que je récupère ma mise ?", "What price covers all the costs I entered?"),
-                t("Vérifiez le seuil, puis comparez un stop à une sortie plus basse après un saut de prix.",
-                  "Check the first break-even price and the cost of a fill below a stop."), trade],
+                t("Un stop peut être franchi sans vente à ce prix. Comparez les pertes possibles.",
+                  "A stop can fill below its trigger price. Compare the two losses."), trade],
         cadence: [t("Combien coûtent mes achats réguliers ?", "What do regular purchases cost me?"),
                   t("Même budget, même cours et même revente. Seul le calendrier des achats change.",
                     "Same cash, price and final sale. Only the purchase dates change."), cadence],
@@ -111,6 +111,7 @@
         for (const [label, amount, formatted] of bars) {
             const bar = el("div", undefined, "bar");
             const gauge = el("meter");
+            gauge.setAttribute("aria-hidden", "true");
             gauge.min = 0;
             gauge.max = scale;
             gauge.value = Math.abs(amount);
@@ -131,7 +132,7 @@
         Athens: "Athènes", "BME Spain": "Espagne (BME)" };
     function rowFor(id) { return book.rows.find(r => r.id === id); }
     function label(row) {
-        return book.sources[row.source].provider + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
+        return ((fr && row.source === "SAXO-BE") ? "Saxo Belgique" : book.sources[row.source].provider) + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
     }
     function pricing(row) {
         const { commission_bps: bps, minimum_quote: min, brackets } = row.fee;
@@ -206,53 +207,101 @@
         link(ref, t("Méthode et limites", "Method and limits"), archive + "FLOWS.md");
     }
 
+    // Preserve each field's existing instructions, including the scope of TOB.
+    const tradeDescriptions = new Map();
+    function tradeAlert(fields, message) {
+        set("trade-alert", message);
+        get("trade-alert").hidden = false;
+        for (const id of fields) {
+            const field = get(id), previous = field.getAttribute("aria-describedby");
+            tradeDescriptions.set(field, previous);
+            field.setAttribute("aria-invalid", "true");
+            field.setAttribute("aria-describedby", previous ? previous + " trade-alert" : "trade-alert");
+        }
+    }
+
+    function tradeAmount(id) {
+        try {
+            return insightMath().cents(value(id));
+        } catch (error) {
+            if (error.message !== "amount") throw error;
+            return null;
+        }
+    }
+
     function trade() {
         const row = rowFor(value("schedule"));
         const quantity = value("quantity"), price = value("price"), taxed = get("tob").checked;
-        const target = value("target"), stop = value("stop"), gap = value("gap");
-        const risk = get("risk").checked;
         if (!/^[1-9]\d{0,8}$/.test(quantity)) throw new Error("quantity");
-        const { cents } = insightMath();
-        const p = cents(price);
+        const p = tradeAmount("price");
         if (!p) throw new Error("price");
-        if (risk) {
-            const x = cents(target), y = cents(stop), z = cents(gap);
-            if (!(x > p && p > y && y > z && z > 0n)) throw new Error("levels");
-        }
-        let base, exits, odds;
-        if (taxed) {
-            if (row.market !== "Brussels") throw new Error("scope");
-            const purchase = { quantity, unit_price: price, scope: true };
-            ({ base, exits, two_outcomes: odds } = risk
-                ? checkBelgian(row, { ...purchase, target, stop, gap })
-                : checkBelgianFlat(row, purchase));
-        } else {
-            base = checkFees(row, quantity, price);
-            const test = exit => checkFees(row, quantity, price, { exit });
-            exits = { flat: test(price) };
-            if (risk) {
-                Object.assign(exits, { target: test(target), stop: test(stop), gap: test(gap) });
-                const gain = exits.target.net, loss = -exits.stop.net;
-                const rate = gain > 0 ? loss / (gain + loss) : null;
-                odds = { gain, loss, rate };
+        if (taxed && row.market !== "Brussels") throw new Error("scope");
+
+        // Validate the purchase and the requested tax treatment independently.
+        // A bad optional exit must never select a cheaper tax regime.
+        const purchase = { quantity, unit_price: price, scope: true };
+        const test = exit => checkFees(row, quantity, price, { exit });
+        const { base, exits } = taxed ? checkBelgianFlat(row, purchase)
+            : { base: checkFees(row, quantity, price), exits: { flat: test(price) } };
+        const requested = get("risk").checked, issues = {};
+        let odds;
+        if (requested) {
+            const x = tradeAmount("target"), y = tradeAmount("stop"), z = tradeAmount("gap");
+            if (!x || x <= p) issues.target = t("L’objectif doit dépasser le prix d’achat.", "Target must exceed the entry price.");
+            if (!y || y >= p) issues.stop = t("Le stop doit être positif et inférieur au prix d’achat.",
+                "Stop must be positive and below the entry price.");
+            if (!z || (y && z >= y)) issues.gap = t("Le prix après gap doit être positif et inférieur au stop.",
+                "Gap fill must be positive and below the stop.");
+            if (!Object.keys(issues).length) {
+                const target = value("target"), stop = value("stop"), gap = value("gap");
+                try {
+                    if (taxed) {
+                        const result = checkBelgian(row, { ...purchase, target, stop, gap });
+                        Object.assign(exits, result.exits);
+                        odds = result.two_outcomes;
+                    } else {
+                        Object.assign(exits, { target: test(target), stop: test(stop), gap: test(gap) });
+                        const gain = exits.target.net, loss = -exits.stop.net;
+                        odds = { gain, loss, rate: gain > 0 ? loss / (gain + loss) : null };
+                    }
+                } catch (error) {
+                    // The purchase fits. Only the higher target can exceed its tariff.
+                    if (error.message !== "range") throw error;
+                    issues.target = t("L’objectif dépasse les limites du calcul ou du barème.",
+                        "Target exceeds the calculation or fee schedule limits.");
+                }
             }
         }
+        const risk = requested && !Object.keys(issues).length;
+        for (const id of ["funds", "cap"]) {
+            if (value(id) !== "" && tradeAmount(id) === null) {
+                issues[id] = (id === "funds" ? t("Disponible", "Available cash") : t("Perte tolérée", "Loss limit")) +
+                    t(" · Entrez un montant positif ou nul au centime, ou laissez vide.",
+                      " · Enter a nonnegative amount to cents, or leave blank.");
+            }
+        }
+        const invalid = Object.keys(issues);
+        const pause = requested && !risk
+            ? t("Objectif, stop, gap et contrôle du budget suspendus.", "Target, stop, gap and budget checks paused.")
+            : invalid.length ? t("Contrôle du budget et de la perte tolérée suspendu.", "Budget and loss limit checks paused.") : "";
+        if (pause) tradeAlert(invalid, pause + " " + Object.values(issues).join(" "));
         const { flat, target: up, stop: down, gap: miss } = exits;
-        const bars = risk ? [[t("Objectif", "Target"), up.net, euro(up.net)],
-                      [t("Au stop", "At stop"), down.net, euro(down.net)],
-                      [t("Après gap", "After gap"), miss.net, euro(miss.net)]] :
+        const bars = risk ? [[t("Objectif à ", "Target at ") + cash(up.unit_price), up.net, euro(up.net)],
+                      [t("Stop à ", "Stop at ") + cash(down.unit_price), down.net, euro(down.net)],
+                      [t("Après gap à ", "After gap at ") + cash(miss.unit_price), miss.net, euro(miss.net)]] :
                      [[t("Même prix", "Flat"), flat.net, euro(flat.net)],
                       [t("Pas précédent", "Prior tick"), base.previous_tick.net, euro(base.previous_tick.net)],
                       [t("Au seuil", "At threshold"), base.at_break_even.net, euro(base.at_break_even.net)]];
-        const title = taxed ? t("Seuil avec courtage et TOB", "Break-even with brokerage and TOB")
-            : t("Seuil du courtage seul", "Brokerage-only break-even");
+        const title = taxed ? t("Seuil par action avec courtage et TOB", "Break-even per share with brokerage and TOB")
+            : t("Seuil par action, courtage seul", "Break-even per share, brokerage only");
         show(title, cash(base.break_even_price),
             pct(base.rise_pct, true) + t(" de hausse, soit ", " rise, or ") + euro(base.rise_eur) +
-            t(" au total. À prix inchangé, ", " in total. Unchanged, ") + euro(flat.net) + ".",
+            t(" au total. À prix inchangé, ", " in total. Unchanged, ") + euro(flat.net) + "." + (pause ? " " + pause : ""),
             bars, [[t("Débit à l’achat", "Entry debit"), cash(base.debit)],
                    [t("Crédit à prix inchangé", "Unchanged sale credit"), cash(base.unchanged_credit)],
                    [t("À zéro sans revente", "At zero without a sale"), euro(base.zero_value_net)]]);
-        const cover = checkCoverage(base, exits, value("funds"), value("cap"));
+        // Keep a warning about negative sale proceeds even with a paused budget.
+        const cover = checkCoverage(base, exits, pause ? "" : value("funds"), pause ? "" : value("cap"));
         const labels = { flat: t("Inchangé", "Flat"), target: t("Objectif", "Target"), stop: "Stop", gap: "Gap" };
         const items = obj => Object.entries(obj).map(([k, x]) => labels[k] + " " + cash(x)).join(" · ");
         if (Object.keys(cover.extra).length) note(ledger,
@@ -273,8 +322,12 @@
         }
         if (risk) note(ledger, t("Le stop est un seuil de déclenchement. La perte après ce gap peut encore être dépassée.",
             "A stop is a trigger. The loss can exceed this gap scenario."));
-        if (base.later_loss) note(ledger, t("Attention, le net repasse sous zéro à ",
-            "Caution, net falls below zero again at ") + cash(base.later_loss.unit_price) + " (" + euro(base.later_loss.net) + ").");
+        if (base.later_loss) {
+            const later = base.later_loss;
+            set("threshold-warning", t("Le net repasse sous zéro à ", "Net falls below zero again at ") +
+                cash(later.unit_price) + " (" + euro(later.net) + ").");
+            get("threshold-warning").hidden = false;
+        }
         const rows = [[t("Inchangé", "Flat"), flat], [t("Centime précédent", "Prior cent"), base.previous_tick],
                       [t("Point mort", "Break-even"), base.at_break_even]];
         if (risk) rows.push([t("Objectif", "Target"), up], ["Stop", down], ["Gap", miss]);
@@ -547,21 +600,41 @@
     function clear() {
         for (const id of ["picture", "ledger", "detail"]) get(id).replaceChildren();
         for (const id of ["out-title", "number", "conclusion"]) set(id, "");
+        for (const id of ["threshold-warning", "trade-alert"]) {
+            get(id).hidden = true;
+            set(id, "");
+        }
+        for (const [field, previous] of tradeDescriptions) {
+            field.removeAttribute("aria-invalid");
+            if (previous === null) field.removeAttribute("aria-describedby");
+            else field.setAttribute("aria-describedby", previous);
+        }
+        tradeDescriptions.clear();
     }
     function render() {
         clear();
         get("workshop").classList.remove("incomplete");
         get("levels").hidden = !get("risk").checked;
-        set("terms", pricing(rowFor(value("schedule"))));
         detail.hidden = ledger.hidden = false;
         try {
+            const row = rowFor(value("schedule"));
+            set("terms", row && row.fee ? pricing(row) : "");
+            if (active === "trade" && !row?.fee) throw new Error("tariff");
             lessons[active][2]();
         } catch (error) {
             clear();
             detail.hidden = ledger.hidden = true;
             get("workshop").classList.add("incomplete");
             set("out-title", t("Calcul suspendu", "Calculation paused"));
-            set("conclusion", errorText(error));
+            let message = errorText(error);
+            if (active === "trade") {
+                const fields = { quantity: ["quantity"], price: ["price"], tariff: ["schedule"],
+                    scope: ["schedule", "tob"], range: ["quantity", "price"] };
+                if (error.message === "price") message = t("Indiquez un prix d’achat positif, au centime.",
+                    "Enter a positive purchase price to cents.");
+                tradeAlert(fields[error.message] || [], message);
+            }
+            set("conclusion", message);
         }
     }
     function resetInputs() {
@@ -703,11 +776,13 @@
         const [title, subtitle] = lessons[active];
         examplePrompt(active);
         set("question", title);
+        document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
             const id = link.hash.slice(1);
+            if (!Object.hasOwn(lessons, id)) continue;
             get("fields-" + id).hidden = id !== active;
             if (id === active) link.setAttribute("aria-current", "page");
             else link.removeAttribute("aria-current");

@@ -261,14 +261,16 @@
         const loss = display(r.unchanged_net);
         const level = display(r.break_even_price ?? r.break_even_value);
         const increase = percentage(r.rise_pct) + " (" + change(r.rise_eur) + " au total)";
+        put("out-title", r.unchanged_net < 0 ? "Perte à prix inchangé" : "Net à prix inchangé");
         put("flat", loss);
         get("flat").classList.toggle("long", loss.length > 11);
         put("context", (byUnits ? r.quantity.toLocaleString("fr-FR") + " × " + display(r.unit_price)
-            : display(r.gross_entry) + " hors frais") + " · " + (here[row.market] || row.market));
+            : display(r.gross_entry) + " hors frais") + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
         const strong = document.createElement("strong");
         strong.textContent = increase;
-        get("verdict").replaceChildren("Pour couvrir le courtage seul, le seuil est de " + level
-            + (byUnits ? " par action" : " pour toute la ligne (théorique)") + ", soit ", strong, ".");
+        get("verdict").replaceChildren(
+            (byUnits ? "Le courtage est couvert à " + level + " par action" : "Le premier seuil théorique est de " + level + " au total"),
+            ", soit ", strong, ".");
         put("debit", display(r.debit));
         put("debit-note", display(r.gross_entry) + " + " + display(r.entry_commission));
         put("credit-label", r.unchanged_credit < 0 ? "Solde de la revente" : "Je récupère à la revente");
@@ -280,6 +282,7 @@
             + " par action. Résultat au seuil : " + change(r.at_break_even.net) + "."
             : "Sans quantité ni prix unitaire, le seuil est calculé sur l’ensemble de la position.");
         get("later").hidden = !r.later_loss;
+        put("later", "");
         if (r.later_loss) {
             const jump = r.later_loss;
             put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
@@ -334,9 +337,12 @@
             get("no-result").hidden = false;
             get("breakdown").hidden = get("math").hidden = get("quiz").hidden = true;
             for (const button of samples) button.setAttribute("aria-pressed", "false");
+            put("out-title", "Calcul suspendu");
             put("context", "");
             put("flat", "—");
-            put("verdict", "Calcul suspendu");
+            put("verdict", get("error").textContent);
+            get("later").hidden = true;
+            put("later", "");
             put("feedback", "");
         }
         explore();
@@ -419,6 +425,11 @@
             }
         }
         mode(false);
+    });
+    get("jump-answer").addEventListener("click", event => {
+        event.preventDefault();
+        get("answer").focus({ preventScroll: true });
+        get("answer").scrollIntoView({ block: "start" });
     });
     get("download").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("download").hidden;

@@ -36,8 +36,9 @@ def render(lang):
         raise ValueError("Expected one embedded data tag")
     scripts = [load(name) for name in ("fees.js", "charges.js", "insights.js")]
     scripts.append(controller.replace("/*DATA*/null", catalog))
+    scripts.append(load("navigation.js"))
     script = "\n" + "\n\n".join(scripts) + "\n"
-    style = "\n" + load("lab.css") + "\n"
+    style = "\n" + load("layout.css") + "\n\n" + load("lab.css") + "\n"
     if "</script" in script.lower() or "</style" in style.lower():
         raise ValueError("Unexpected content in embedded resources")
     values = {"MARK": MARK + "\n" + license_notice(), "LANG": lang, "VERSION": VERSION, "SCRIPT": script, "STYLE": style,

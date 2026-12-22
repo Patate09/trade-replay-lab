@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@JS_HASH@@'; style-src '@@CSS_HASH@@'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#113d34">
+  <meta name="theme-color" content="#103f38">
   <meta name="description" content="Vérifiez ce que coûtent l’achat et la revente de quelques actions fictives, même à prix inchangé. Démo expérimentale en euros, sans compte ni conseil financier.">
   <title>Vérifier mes frais de courtage · Trade Replay Lab</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23113d34'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
@@ -15,36 +15,36 @@
 <body>
   <a class="skip" href="#main">Aller au calcul</a>
   <header>
-    <div class="wrap bar">
+    <div class="wrap top">
       <div class="brand">
-        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#113d34"/>
-          <path d="M10 12h16M10 18h10M10 24h16" stroke="#d2ef9b" stroke-width="2.8" stroke-linecap="round"/>
-          <circle cx="25" cy="18" r="1.7" fill="#d2ef9b"/>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="5" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
         </svg>
         Trade Replay Lab
       </div>
-      <span class="badge">Expérimental</span>
-      <a class="offline" title="Garder une copie hors ligne" id="download" href="./index.html" download="index.html">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <a id="language" lang="en" hreflang="en" href="./lab-en.html#trade">English</a>
+      <a class="save" id="download" title="Garder une copie hors ligne" href="./index.html" download="index.html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
         <span>Garder hors ligne</span>
       </a>
     </div>
   </header>
   <main class="wrap" id="main">
     <p id="offline-hint" hidden>Ce calcul fonctionne seul. Pour ouvrir les autres exercices hors ligne, placez les fichiers facultatifs lab.html et lab-en.html à côté de ce fichier index.html.</p>
-    <nav class="lab-links" aria-label="Autres exercices sur papier">
-      <a href="./lab.html#trade">Stop, gap et TOB</a>
+    <button id="picker" class="picker" type="button" aria-expanded="false" aria-controls="switcher" hidden>
+      <span id="selection">Calcul rapide</span><span>Changer d’exercice</span>
+    </button>
+    <nav id="switcher" class="tabs" aria-label="Exercices sur papier">
+      <a href="#main" aria-current="page">Calcul rapide</a>
       <a href="./lab.html#flows">Versements</a>
+      <a href="./lab.html#trade">Stop, gap et TOB</a>
       <a href="./lab.html#cadence">Achats réguliers</a>
       <a href="./lab.html#audit">Série de résultats</a>
-      <a href="./lab.html#shock">Choc de portefeuille</a>
-      <a href="./lab-en.html#trade" lang="en" hreflang="en">English</a>
+      <a href="./lab.html#shock">Portefeuille</a>
     </nav>
     <div class="intro">
-      <p class="kicker">Vérificateur de frais avant achat</p>
       <h1>Si je revends au même prix, <em>je perds combien&nbsp;?</em></h1>
-      <p>Achat fictif en euros, sans conseil financier. Seul le courtage à l’achat et à la revente est inclus. Taxes et autres frais exclus.</p>
+      <p>Exemple expérimental en euros, sans conseil financier. Courtage aller-retour seul. Taxes et autres frais exclus.</p>
     </div>
     <noscript>
       <section class="notice">
@@ -55,6 +55,15 @@
     </noscript>
     <div id="app" hidden>
       <div class="columns">
+        <section class="result-head" id="answer" tabindex="-1" aria-labelledby="out-title">
+          <div role="status" aria-atomic="true">
+            <h2 id="out-title">Perte à prix inchangé</h2>
+            <p class="hero-number" id="flat"></p>
+            <p id="verdict"></p>
+            <p id="later" class="warning" hidden></p>
+            <p id="context" class="context"></p>
+          </div>
+        </section>
         <section class="card inputs" aria-labelledby="input-title">
           <div class="row heading">
             <h2 id="input-title">Mon exemple</h2>
@@ -91,35 +100,20 @@
           <p class="note"><a id="source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
           <p id="warning" class="warning" hidden></p>
           <p id="error" role="alert" hidden></p>
+          <a id="jump-answer" class="jump" href="#answer">Revoir le résultat ↑</a>
         </section>
-        <section class="card result" aria-label="Résultat du calcul">
-          <div class="result-head" role="status" aria-atomic="true">
-            <svg class="rings" viewBox="0 0 280 250" aria-hidden="true">
-              <g fill="none" stroke="currentColor" stroke-width="1.1">
-                <circle cx="240" cy="50" r="47"/><circle cx="240" cy="50" r="72"/>
-                <circle cx="240" cy="50" r="97"/><circle cx="240" cy="50" r="122"/>
-                <circle cx="240" cy="50" r="147"/><circle cx="240" cy="50" r="172"/>
-              </g>
-            </svg>
-            <div class="kicker">Perte à prix inchangé</div>
-            <p id="context" class="context"></p>
-            <p class="hero-number" id="flat"></p>
-            <p id="verdict"></p>
+        <div id="breakdown" class="detail">
+          <div class="journey">
+            <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
+            <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
+            <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
           </div>
-          <div id="breakdown" class="detail">
-            <div class="journey">
-              <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
-              <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
-              <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
-            </div>
-            <div class="rule"></div>
-            <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
-            <p id="move" class="note"></p>
-            <p id="later" class="warning" hidden></p>
-            <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
-          </div>
-          <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
-        </section>
+          <div class="rule"></div>
+          <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
+          <p id="move" class="note"></p>
+          <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
+        </div>
+        <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
       </div>
       <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
       <details id="scenario">
@@ -163,7 +157,7 @@
           <p id="formula"></p>
           <p id="fee-rule"></p>
           <p id="step"></p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Comparer les reventes">
             <table>
               <caption>Comparaison des prix de revente fictifs</caption>
               <thead><tr><th id="price-label" scope="col">Prix</th><th scope="col">Brut</th><th scope="col">Frais</th><th scope="col">Net</th></tr></thead>
@@ -193,7 +187,7 @@
     <section class="card" id="defi" tabindex="-1" aria-labelledby="defi-title" hidden>
       <div>
         <div class="row">
-          <p class="kicker">Défi sur papier</p>
+          <p class="challenge-label">Défi sur papier</p>
           <a id="defi-link" href="#defi">Ouvrir le défi seul</a>
         </div>
         <div id="defi-title" role="heading" aria-level="2">Le cours monte de 1 %. Est-ce que je gagne ?</div>

@@ -26,105 +26,209 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UWK7Ijz3CZjGASw7EvQGEqUQe/xFNK0bLQVD5XGAia0='; style-src 'sha256-Q9i6l+u6Be23tmpvu8RtSySjO9rKjHtcX1DSv1mwO1w='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xb+6JYBUQ7jMLkzGlP3ugP0lzpylolHspzBjuqh3U3o='; style-src 'sha256-X5m0Ss4qNx4sHTmjDjnU1/k6a5exbJlVLmmu2CIQfGI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#113d34">
+  <meta name="theme-color" content="#103f38">
   <meta name="description" content="Vérifiez ce que coûtent l’achat et la revente de quelques actions fictives, même à prix inchangé. Démo expérimentale en euros, sans compte ni conseil financier.">
   <title>Vérifier mes frais de courtage · Trade Replay Lab</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23113d34'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
   <style>
 :root {
     color-scheme: light;
-    --ink: #132f29;
-    --deep: #113d34;
-    --green: #176450;
-    --muted: #4a655e;
-    --line: #d7e1d8;
-    --bg: #f5f6ef;
-    --lime: #d2ef9b;
+    --ink: #162f2b;
+    --deep: #103f38;
+    --green: #10594b;
+    --muted: #4a605b;
+    --line: #cdd8d2;
+    --bg: #faf9f5;
     --paper: #fff;
-    --rust: #873716;
-    --focus: #126fbb;
-    font: 16px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    --pale: #ebf3ee;
+    --lime: #d3efb1;
+    --rust: #8b381f;
+    --focus: #0868b1;
+    --radius: .4rem;
     color: var(--ink);
     background-color: var(--bg);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
     font-variant-numeric: tabular-nums;
 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body, h1, h2, p { margin: 0 }
-a { color: var(--green); text-underline-offset: .2em; text-decoration-thickness: 1px }
-a:hover { color: var(--ink) }
-button, input, select { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
-button, select, summary { cursor: pointer }
-button, select, input { border: 1px solid var(--line); border-radius: .65rem }
-button { font-weight: 600 }
-button:hover { background-color: #edf4e7 }
+body, h1, h2, h3, p, dl, dd, dt { margin: 0 }
+a { color: var(--green); text-underline-offset: .21em; text-decoration-thickness: 1px }
+a:hover { color: var(--ink); text-decoration-thickness: 2px }
+button, select, input { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
+button, select, summary, input[type="checkbox"] { cursor: pointer }
+button, select, input { border: 1px solid #99aea5; border-radius: var(--radius) }
+button { font-weight: 620 }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
 input:focus, select:focus { border-color: var(--green) }
-input[aria-invalid="true"] { border-color: #b94d26; background: #fff6f1 }
-.skip { position: absolute; top: -10em; left: 1rem; padding: 1rem; background: #fff; z-index: 3 }
+input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--rust); background: #fff3ea }
+.skip { position: absolute; top: -10rem; left: 1rem; padding: 1rem; background: var(--paper); z-index: 3 }
 .skip:focus { top: .25rem }
-.wrap { width: min(1110px, 91%); margin-inline: auto }
-header { border-bottom: 1px solid var(--line); background: #fcfcf7 }
-.bar, .brand, .offline, .row, .reset, .presets, .caption, .risk, footer { display: flex; align-items: center }
-.bar { min-height: 72px; gap: 1rem }
-.brand { font-size: 1.15rem; letter-spacing: -.04em; font-weight: 720; gap: .65rem }
-.badge { color: #675124; background: #f9edca; border: 1px solid #ecdfb7; font-weight: 620; font-size: .75rem; border-radius: 2rem; padding: .2rem .65rem }
-.offline { margin-left: auto; font-size: .9rem; font-weight: 600; gap: .45rem; text-decoration: none; padding: .5rem 0 }
-.offline:hover { text-decoration: underline }
-.lab-links { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem 1.5rem; padding: 1.05rem 0 .1rem; font-size: .91rem; font-weight: 620 }
-.lab-links a:last-child { margin-left: auto }
-.lab-links a { text-decoration-color: #9eb4a8 }
-.lab-links a:hover { text-decoration-color: var(--green) }
-.intro { padding: clamp(1.75rem, 3.2vw, 3rem) 0 1.7rem }
-.kicker { font-size: .75rem; font-weight: 750; color: var(--green); letter-spacing: .12em; text-transform: uppercase }
-h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(2.15rem, 3.85vw, 3.3rem); line-height: 1.1; letter-spacing: -.044em; margin: .52rem 0 .7rem; text-wrap: balance }
-h1 em { color: var(--green); margin-left: .05em }
-.intro p:last-child { color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
-.columns { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem }
-.card, .notice { border-radius: 1.3rem; background: var(--paper); box-shadow: 0 5px 16px #28493c06; border: 1px solid var(--line); min-width: 0 }
+.wrap { width: min(1120px, 92%); margin-inline: auto }
+header { background: var(--paper); border-bottom: 1px solid var(--line) }
+.top, .brand, .save {
+    display: flex; align-items: center; gap: .55rem;
+}
+.top { min-height: 4.25rem; gap: 1.65rem; flex-wrap: wrap; padding-block: .5rem }
+.brand { margin-right: auto; font-size: 1.16rem; font-weight: 720; letter-spacing: -.035em }
+.brand svg { width: 2rem; height: 2rem }
+.top a { font-size: .94rem; font-weight: 620; padding-block: .55rem }
+.save { gap: .4rem; text-decoration: none }
+.save:hover { text-decoration: underline }
+.picker { display: none }
+.tabs {
+    display: grid; grid-template-columns: repeat(6, minmax(0, 1fr));
+    border-bottom: 1px solid var(--line);
+}
+.tabs a {
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 560; font-size: .96rem; line-height: 1.28; text-align: center;
+    color: var(--muted); text-decoration: none; padding: 1rem .25rem;
+    border-bottom: 3px solid transparent;
+}
+.tabs a:hover { background: var(--pale); color: var(--ink) }
+.tabs a[aria-current] { color: var(--green); font-weight: 710; border-color: currentColor }
+.tabs a:focus-visible { outline-offset: -3px }
+.intro { padding: clamp(1.35rem, 3vw, 2.45rem) 0 1.55rem }
+h1 {
+    font: 500 clamp(2.2rem, 3.65vw, 3.25rem)/1.12 Georgia, "Times New Roman", serif;
+    letter-spacing: -.037em; text-wrap: balance;
+}
+.intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
+#offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.jump { display: none }
+#answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
+#answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
+#answer .warning { background: #fff1e0; color: #773119; font-weight: 610; margin-top: 1rem; padding: .8rem 1rem; border-radius: .2rem }
+@media screen and (min-width: 961px) {
+    @supports selector(:has(a)) {
+        .tabs:has([aria-current]) a { border-bottom: 0 }
+        .tabs:has(:nth-child(2)[aria-current]) { --tab: 1 }
+        .tabs:has(:nth-child(3)[aria-current]) { --tab: 2 }
+        .tabs:has(:nth-child(4)[aria-current]) { --tab: 3 }
+        .tabs:has(:nth-child(5)[aria-current]) { --tab: 4 }
+        .tabs:has(:nth-child(6)[aria-current]) { --tab: 5 }
+        .tabs:has([aria-current])::after {
+            content: ""; grid-column: 1; grid-row: 2;
+            border-bottom: 3px solid var(--green);
+            transform: translateX(calc(var(--tab, 0) * 100%));
+        }
+    }
+}
+@media screen and (max-width: 960px) {
+    .picker {
+        width: 100%; display: flex; justify-content: space-between; align-items: center;
+        gap: 1rem; min-height: 3rem; padding: .55rem 0;
+        border: 0; border-radius: 0; border-bottom: 1px solid var(--line);
+        background: transparent; color: var(--green); text-align: left;
+    }
+    .picker span + span { font-size: .92rem; font-weight: 550; white-space: nowrap }
+    .picker span + span::after {
+        content: ""; display: inline-block; width: .48rem; height: .48rem;
+        border: solid currentColor; border-width: 0 2px 2px 0;
+        transform: translateY(-.16rem) rotate(45deg); margin: 0 .25rem 0 .7rem;
+    }
+    .picker[aria-expanded=true] span + span::after { transform: translateY(.1rem) rotate(225deg) }
+    .picker:not([hidden])[aria-expanded=false] + .tabs { display: none }
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); background: var(--paper) }
+    .tabs a { min-height: 3rem; font-size: .92rem; text-align: left; justify-content: flex-start; padding: .72rem; border: 0 }
+    .tabs a[aria-current] { background: var(--pale); text-decoration: underline; text-decoration-thickness: 2px }
+}
+@media (max-width: 775px) {
+    .wrap { width: min(91%, 580px) }
+    .top { min-height: 3.6rem; gap: .85rem; padding-block: .35rem }
+    .brand { font-size: 1rem; gap: .42rem }
+    .brand svg { width: 1.75rem; height: 1.75rem }
+    .top a { font-size: .88rem; padding-block: .72rem }
+    .intro { padding: 1.3rem 0 1.12rem }
+    h1 { font-size: clamp(1.86rem, 7.6vw, 2.5rem); line-height: 1.13 }
+    .intro p { font-size: .96rem; margin-top: .55rem }
+    .jump { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .6rem; font-weight: 620 }
+    .save { min-width: 2.75rem; justify-content: center }
+    .save span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .save svg { width: 1.18rem; height: 1.18rem }
+    .picker { font-size: .96rem }
+}
+@media (max-width: 355px) {
+    .top { gap: .4rem }
+    .picker { gap: .5rem }
+    .picker span + span, .tabs a { font-size: .875rem }
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+    /* Only the control that changed moves. Calculated prices never interpolate. */
+    .tabs::after { transition: transform 165ms ease-out }
+    .picker span + span::after { transition: transform 130ms ease-out }
+    .picker[aria-expanded=true] + .tabs, details[open] > :not(summary) {
+        animation: unfold 135ms ease-out;
+    }
+    @keyframes unfold { from { transform: translateY(-.24rem) } to { transform: translateY(0) } }
+}
+@media (forced-colors: active) {
+    .tabs a[aria-current], button[aria-pressed=true] { outline: 2px solid Highlight; outline-offset: -4px }
+    #answer:focus-visible { outline-color: Highlight }
+}
+@media print {
+    .picker, .tabs, .save, .jump, #language, .skip { display: none }
+    #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
+}
+
+button:hover { background-color: var(--pale) }
+.row, .reset, .presets, .caption, .risk, footer { display: flex; align-items: center }
+h1 em { color: var(--green); display: inline-block; max-width: 100% }
+.columns {
+    display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr);
+    grid-template-areas: "editor answer" "editor details"; grid-template-rows: auto 1fr;
+    column-gap: clamp(1.25rem, 3vw, 2.5rem); align-items: start;
+}
+.card, .notice, .detail { background: var(--paper); min-width: 0 }
 .inputs, .detail, .notice { padding: clamp(1.3rem, 2.3vw, 2rem) }
+.inputs, .notice, #defi { border: 1px solid var(--line); border-radius: var(--radius) }
+.inputs { grid-area: editor }
+.challenge-label { font-weight: 620; color: var(--green) }
 h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -.03em }
 .heading { margin: 0 0 1.05rem }
 .row { justify-content: space-between; gap: .4rem; flex-wrap: wrap }
-.reset { border: none; gap: .35rem; padding: .4rem .3rem; color: var(--green); font-size: .85rem }
-.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eef2eb; border-radius: .75rem; padding: 4px; margin-bottom: 1.06rem }
+.reset { border: none; text-decoration: underline; text-underline-offset: .2em; gap: .35rem; padding: .4rem .3rem; color: var(--green); font-size: .85rem }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--pale); border-radius: var(--radius); padding: 4px; margin-bottom: 1.06rem }
 .switch button { font-size: .91rem; line-height: 1.2; border: 0; background: transparent; padding: .65rem .25rem; color: var(--muted) }
-.switch button[aria-pressed="true"] { color: var(--paper); background: var(--deep); box-shadow: 0 1px 5px #0f332413 }
+.switch button[aria-pressed="true"] { color: var(--paper); background: var(--deep); border-radius: .25rem }
 .switch button[aria-pressed="false"]:hover { background: #e2ebdf }
 .fields { display: grid; grid-template-columns: minmax(0, .82fr) auto minmax(0, 1fr); align-items: end; gap: .85rem }
 .times { color: var(--muted); font-size: 1.28rem; line-height: 3rem }
 label { display: block; font-size: .88rem; font-weight: 630; line-height: 1.3 }
-input, select { display: block; width: 100%; margin-top: .42rem; padding: .65rem .85rem; border-color: #becfc5; font-variant-numeric: tabular-nums }
+input, select { display: block; width: 100%; margin-top: .42rem; padding: .65rem .85rem; font-variant-numeric: tabular-nums }
 input { font-size: 1.24rem; height: 3rem; letter-spacing: -.018em }
 .with-euro { display: block; position: relative }
 .with-euro input { padding-right: 2rem }
 .with-euro span { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.02rem; color: var(--muted); pointer-events: none }
 .presets { margin: .85rem 0 0; font-size: .84rem; gap: .52rem; flex-wrap: wrap; color: var(--muted) }
-.presets button { padding: .32rem .64rem; font-size: .85rem; border-radius: 2rem; color: var(--green); min-height: 2.05rem }
+.presets button { padding: .32rem .64rem; font-size: .85rem; border-radius: var(--radius); color: var(--green); min-height: 2.4rem }
 .presets [aria-pressed=true], .choices [aria-pressed=true] { border-color: #76a08b; background: #e8f4dc; color: var(--deep) }
 select { font-size: 1rem; font-weight: 500; height: 2.78rem; padding-left: .72rem }
 .inputs label + label { margin-top: .85rem }
 .rule { height: 1px; background: var(--line); margin: 1.15rem 0 }
-.note, .caption, footer { font-size: .865rem; color: var(--muted) }
+.note, .caption, footer { font-size: .91rem; color: var(--muted) }
 .note { margin-top: .72rem; line-height: 1.48; text-wrap: pretty }
 .charge { margin-top: .9rem; color: var(--ink); font-size: .9rem; font-weight: 570; text-wrap: pretty }
 .charge + .note { margin-top: .38rem }
 .note + .note { margin-top: .3rem }
 .warning, #error { background: #fff4e3; color: #7a3a12; padding: .7rem .85rem; margin-top: .65rem; border-radius: .55rem; font-size: .88rem }
 #error { color: #832e19; background: #ffede6 }
-.result { overflow: hidden; display: flex; flex-direction: column }
-.result-head { position: relative; overflow: hidden; background: var(--deep); color: var(--paper); padding: clamp(1.5rem, 2.5vw, 2.15rem); display: grid; align-content: center; flex: 1 }
-.context { color: #daebdf; font-size: .92rem; margin-top: .24rem; position: relative; overflow-wrap: anywhere }
-.result-head .kicker { color: var(--lime); position: relative }
-.rings { position: absolute; top: -6px; right: -8px; width: 49%; height: auto; color: #cdf6be30; pointer-events: none }
-.hero-number { font-weight: 580; letter-spacing: -.055em; font-size: clamp(3rem, 5vw, 4.65rem); line-height: 1.18; margin: .42rem 0 .65rem; position: relative; overflow-wrap: anywhere }
-.hero-number.long { font-size: clamp(1.65rem, 3.1vw, 2.85rem) }
-#verdict { color: #f5f9ef; position: relative; font-size: 1.11rem; line-height: 1.45; text-wrap: pretty }
-#verdict strong { color: var(--lime); font-weight: 650; display: inline-block; max-width: 100%; overflow-wrap: anywhere }
-.detail { padding: clamp(1.3rem, 2.4vw, 2rem); overflow-wrap: anywhere }
+.result-head {
+    grid-area: answer; padding: clamp(1.5rem, 2.65vw, 2.25rem);
+    background: var(--deep); color: var(--paper); min-width: 0;
+    border-radius: var(--radius) var(--radius) 0 0;
+}
+#out-title { color: #e0ece7; font-size: 1.12rem; font-weight: 580; letter-spacing: 0 }
+.hero-number { font-weight: 640; letter-spacing: -.05em; font-size: clamp(3rem, 5vw, 4.65rem); line-height: 1.1; margin: .45rem 0 .8rem }
+.hero-number.long { font-size: clamp(1.7rem, 3.1vw, 2.85rem) }
+#verdict { font-size: 1.12rem; text-wrap: pretty; line-height: 1.5 }
+#verdict strong { color: var(--lime); font-weight: 680 }
+.context:not(:empty) { color: #d7e9e1; font-size: .95rem; padding-top: 1rem; margin-top: 1.15rem; border-top: 1px solid #4f746b }
+.detail { grid-area: details; overflow-wrap: anywhere; border: 1px solid var(--line); border-top: 0; border-radius: 0 0 var(--radius) var(--radius) }
 .journey { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: .8rem; color: var(--muted); font-size: .92rem }
 .journey > div:last-child { text-align: right }
 .journey svg { color: #709687 }
@@ -133,9 +237,9 @@ select { font-size: 1rem; font-weight: 500; height: 2.78rem; padding-left: .72re
 .level p { font-size: 1rem; font-weight: 550 }
 .level strong { color: var(--green); font-size: 1.4rem; letter-spacing: -.018em }
 #move { margin-top: .15rem }
-.risk { align-items: start; gap: .65rem; border-radius: .8rem; padding: .9rem 1rem; background: #fff1e5; color: var(--rust); font-size: .92rem; margin-top: 1.15rem }
+.risk { align-items: start; gap: .65rem; border-radius: var(--radius); padding: .9rem 1rem; background: #fff1e5; color: var(--rust); font-size: .92rem; margin-top: 1.15rem }
 .risk svg, .caption svg { flex: 0 0 auto; margin-top: .08rem }
-.caption { gap: .46rem; margin: 1rem 0 1.4rem; justify-content: center; align-items: start }
+.caption { gap: .46rem; margin: 1rem 0 1.4rem; align-items: start }
 details { border-top: 1px solid #c8d6ca }
 summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem .05rem; font-weight: 630; font-size: 1.02rem; color: var(--ink); list-style: none }
 summary::-webkit-details-marker { display: none }
@@ -158,17 +262,17 @@ details[open] summary::after { content: "−" }
 #scenario-net[data-loss=true] { color: var(--rust) }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
-.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); margin-top: 1rem }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin-top: 1rem }
 table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
-caption { text-align: left; font-weight: 650; padding: .8rem 1rem; background: #e7f1df }
+caption { text-align: left; font-weight: 650; padding: .8rem 1rem; background: var(--pale) }
 th, td { padding: .62rem 1rem; border-top: 1px solid var(--line); white-space: nowrap }
 th:first-child, td:first-child { text-align: left }
 td:last-child { font-weight: 650 }
 .choices { display: flex; flex-wrap: wrap; gap: .65rem; margin: .8rem 0 }
-.choices button { min-height: 2.7rem; padding: .4rem .85rem }
+.choices button { min-height: 2.8rem; padding: .4rem .85rem }
 #defi { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: center; gap: clamp(1.25rem, 4vw, 3rem); margin: .6rem 0 1.7rem; padding: clamp(1.15rem, 3vw, 2rem); scroll-margin-top: 1rem; overflow-wrap: anywhere }
 #defi a { font-size: .85rem }
-.defi-price { display: flex; align-items: center; justify-content: space-between; gap: .55rem; background: var(--deep); color: #d7eddf; font-size: .8rem; border-radius: .85rem; padding: 1.15rem; margin: 1.2rem 0 }
+.defi-price { display: flex; align-items: center; justify-content: space-between; gap: .55rem; background: var(--deep); color: #d7eddf; font-size: .8rem; border-radius: var(--radius); padding: 1.15rem; margin: 1.2rem 0 }
 .defi-price strong { display: block; color: white; font-size: clamp(1.05rem,2.1vw,1.5rem); letter-spacing: -.025em }
 .defi-arrow { color: var(--lime); font-size: 1.5rem }
 @media screen {
@@ -181,50 +285,37 @@ td:last-child { font-weight: 650 }
 #defi-title { margin: .6rem 0; text-wrap: balance; font-size: 1.3rem; line-height: 1.3; letter-spacing: -.03em; font-weight: 700 }
 #defi-choices { display: grid; gap: .65rem }
 #defi button { min-height: 2.8rem; padding: .55rem 1rem; border-color: #9ab9a8; color: var(--deep) }
-#defi-result { padding: 1.15rem; background: #edf4e7; border-radius: .85rem; font-size: .94rem }
+#defi-result { padding: 1.15rem; background: var(--pale); border-radius: var(--radius); font-size: .94rem }
 #defi-feedback { font-size: 1.14rem; font-weight: 700; margin: 0; line-height: 1.3; letter-spacing: -.02em }
 #defi-result p { margin-top: .55rem }
 #defi-again { margin-top: .9rem }
 footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1.5rem 0 2.2rem; border-top: 1px solid #c8d6ca }
 @media (max-width: 980px) {
-    .columns { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: .85rem }
+    .columns { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); column-gap: 1rem }
     .journey svg { width: 1.6rem }
     .journey strong { font-size: 1.36rem }
     .journey { gap: .4rem }
     .fields { gap: .52rem }
 }
-@media (max-width: 775px) {
-    .wrap { max-width: 580px }
-    .bar { min-height: 60px; gap: .62rem }
-    .columns { display: flex; flex-direction: column; gap: .85rem }
-    .intro { padding: 1.35rem 0 }
-    .lab-links { gap: .58rem 1rem; font-size: .82rem; padding: .8rem 0 0 }
-    .lab-links a:last-child { margin-left: 0 }
-    .intro p:last-child { font-size: .95rem }
-    .brand { font-size: 1rem; gap: .45rem }
-    .brand svg { width: 30px }
-    .badge { font-size: .69rem; padding: .2rem .5rem }
-    h1 { font-size: clamp(1.88rem, 6.5vw, 2.55rem); margin: .4rem 0 .65rem }
-    .hero-number { font-size: 3.45rem }
-    .result { display: contents }
-    .result-head { order: -1; padding: 1.25rem 1.35rem; border-radius: 1.2rem }
-    .detail { background: white; border-radius: 1.2rem; border: 1px solid var(--line) }
-    .hero-number { margin: .2rem 0 .45rem }
-    #verdict { font-size: 1.03rem }
+@media screen and (max-width: 775px) {
+    .columns { display: flex; flex-direction: column; gap: .94rem }
+    .inputs, .result-head, .detail { width: 100%; padding: 1.24rem; border-radius: var(--radius) }
+    .detail { border-top: 1px solid var(--line) }
+    .result-head { padding: 1.25rem 1.4rem }
+    .hero-number { font-size: 3.2rem; margin: .3rem 0 .55rem }
+    #out-title { font-size: 1rem }
+    #verdict { font-size: 1.06rem }
+    .context:not(:empty) { font-size: .92rem; padding-top: .75rem; margin-top: .85rem }
     .level strong { font-size: 1.3rem }
     .caption { font-size: .8rem }
-    .inputs, .detail { padding: 1.15rem }
-    .kicker { font-size: .69rem }
     .heading { margin-bottom: .72rem }
     .switch { margin-bottom: .8rem }
-    .switch button, .presets button { min-height: 2.55rem }
+    .switch button, .presets button { min-height: 2.75rem }
     .presets { gap: .42rem; margin-top: .72rem }
     .rule { margin: .9rem 0 }
     input { font-size: 1.07rem; padding-left: .65rem }
     .journey strong { font-size: 1.32rem }
     .journey p, .journey small { font-size: .83rem }
-    .offline span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
-    .offline { padding: .58rem }
     th, td { font-size: .81rem; padding: .58rem .42rem }
     .table-wrap { margin-inline: -.15rem }
     #defi, .scenario-grid { grid-template-columns: minmax(0, 1fr) }
@@ -236,7 +327,6 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
 }
 @media (max-width: 385px) {
     .wrap { width: 93% }
-    .bar { gap: .36rem }
     .inputs, .detail, .result-head { padding: 1rem }
     .heading h2 { font-size: 1.13rem }
     .switch button, label { font-size: .82rem }
@@ -247,9 +337,9 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .lab-links, .offline, .reset, .presets, .rings, #quiz, #defi, #scenario, .caption { display: none }
-    .result-head, .hero-number, .result-head .kicker, #verdict, #verdict strong { background: white; color: black }
-    body { font-size: 11pt; background: white }
+    .reset, .presets, #quiz, #defi, #scenario, .caption { display: none }
+    .result-head, .hero-number, #out-title, .context:not(:empty), #verdict, #verdict strong { background: white; color: black }
+    :root, body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }
     .columns { display: grid; grid-template-columns: 41% 56%; gap: 2% }
     .card { break-inside: avoid }
@@ -259,36 +349,36 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
 <body>
   <a class="skip" href="#main">Aller au calcul</a>
   <header>
-    <div class="wrap bar">
+    <div class="wrap top">
       <div class="brand">
-        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
-          <rect width="36" height="36" rx="10" fill="#113d34"/>
-          <path d="M10 12h16M10 18h10M10 24h16" stroke="#d2ef9b" stroke-width="2.8" stroke-linecap="round"/>
-          <circle cx="25" cy="18" r="1.7" fill="#d2ef9b"/>
+        <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="5" fill="#103f38"/><path d="M8 11h16M8 16h10M8 21h16" stroke="#d2ef9b" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="16" r="1.7" fill="#d2ef9b"/>
         </svg>
         Trade Replay Lab
       </div>
-      <span class="badge">Expérimental</span>
-      <a class="offline" title="Garder une copie hors ligne" id="download" href="./index.html" download="index.html">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+      <a id="language" lang="en" hreflang="en" href="./lab-en.html#trade">English</a>
+      <a class="save" id="download" title="Garder une copie hors ligne" href="./index.html" download="index.html">
+        <svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M10 1v12m-5-5 5 5 5-5M2 14v4h16v-4"/></svg>
         <span>Garder hors ligne</span>
       </a>
     </div>
   </header>
   <main class="wrap" id="main">
     <p id="offline-hint" hidden>Ce calcul fonctionne seul. Pour ouvrir les autres exercices hors ligne, placez les fichiers facultatifs lab.html et lab-en.html à côté de ce fichier index.html.</p>
-    <nav class="lab-links" aria-label="Autres exercices sur papier">
-      <a href="./lab.html#trade">Stop, gap et TOB</a>
+    <button id="picker" class="picker" type="button" aria-expanded="false" aria-controls="switcher" hidden>
+      <span id="selection">Calcul rapide</span><span>Changer d’exercice</span>
+    </button>
+    <nav id="switcher" class="tabs" aria-label="Exercices sur papier">
+      <a href="#main" aria-current="page">Calcul rapide</a>
       <a href="./lab.html#flows">Versements</a>
+      <a href="./lab.html#trade">Stop, gap et TOB</a>
       <a href="./lab.html#cadence">Achats réguliers</a>
       <a href="./lab.html#audit">Série de résultats</a>
-      <a href="./lab.html#shock">Choc de portefeuille</a>
-      <a href="./lab-en.html#trade" lang="en" hreflang="en">English</a>
+      <a href="./lab.html#shock">Portefeuille</a>
     </nav>
     <div class="intro">
-      <p class="kicker">Vérificateur de frais avant achat</p>
       <h1>Si je revends au même prix, <em>je perds combien&nbsp;?</em></h1>
-      <p>Achat fictif en euros, sans conseil financier. Seul le courtage à l’achat et à la revente est inclus. Taxes et autres frais exclus.</p>
+      <p>Exemple expérimental en euros, sans conseil financier. Courtage aller-retour seul. Taxes et autres frais exclus.</p>
     </div>
     <noscript>
       <section class="notice">
@@ -299,6 +389,15 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     </noscript>
     <div id="app" hidden>
       <div class="columns">
+        <section class="result-head" id="answer" tabindex="-1" aria-labelledby="out-title">
+          <div role="status" aria-atomic="true">
+            <h2 id="out-title">Perte à prix inchangé</h2>
+            <p class="hero-number" id="flat"></p>
+            <p id="verdict"></p>
+            <p id="later" class="warning" hidden></p>
+            <p id="context" class="context"></p>
+          </div>
+        </section>
         <section class="card inputs" aria-labelledby="input-title">
           <div class="row heading">
             <h2 id="input-title">Mon exemple</h2>
@@ -335,35 +434,20 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
           <p class="note"><a id="source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
           <p id="warning" class="warning" hidden></p>
           <p id="error" role="alert" hidden></p>
+          <a id="jump-answer" class="jump" href="#answer">Revoir le résultat ↑</a>
         </section>
-        <section class="card result" aria-label="Résultat du calcul">
-          <div class="result-head" role="status" aria-atomic="true">
-            <svg class="rings" viewBox="0 0 280 250" aria-hidden="true">
-              <g fill="none" stroke="currentColor" stroke-width="1.1">
-                <circle cx="240" cy="50" r="47"/><circle cx="240" cy="50" r="72"/>
-                <circle cx="240" cy="50" r="97"/><circle cx="240" cy="50" r="122"/>
-                <circle cx="240" cy="50" r="147"/><circle cx="240" cy="50" r="172"/>
-              </g>
-            </svg>
-            <div class="kicker">Perte à prix inchangé</div>
-            <p id="context" class="context"></p>
-            <p class="hero-number" id="flat"></p>
-            <p id="verdict"></p>
+        <div id="breakdown" class="detail">
+          <div class="journey">
+            <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
+            <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
+            <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
           </div>
-          <div id="breakdown" class="detail">
-            <div class="journey">
-              <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
-              <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
-              <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
-            </div>
-            <div class="rule"></div>
-            <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
-            <p id="move" class="note"></p>
-            <p id="later" class="warning" hidden></p>
-            <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
-          </div>
-          <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
-        </section>
+          <div class="rule"></div>
+          <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
+          <p id="move" class="note"></p>
+          <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
+        </div>
+        <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
       </div>
       <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
       <details id="scenario">
@@ -407,7 +491,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
           <p id="formula"></p>
           <p id="fee-rule"></p>
           <p id="step"></p>
-          <div class="table-wrap">
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Comparer les reventes">
             <table>
               <caption>Comparaison des prix de revente fictifs</caption>
               <thead><tr><th id="price-label" scope="col">Prix</th><th scope="col">Brut</th><th scope="col">Frais</th><th scope="col">Net</th></tr></thead>
@@ -437,7 +521,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     <section class="card" id="defi" tabindex="-1" aria-labelledby="defi-title" hidden>
       <div>
         <div class="row">
-          <p class="kicker">Défi sur papier</p>
+          <p class="challenge-label">Défi sur papier</p>
           <a id="defi-link" href="#defi">Ouvrir le défi seul</a>
         </div>
         <div id="defi-title" role="heading" aria-level="2">Le cours monte de 1 %. Est-ce que je gagne ?</div>
@@ -881,14 +965,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
         const loss = display(r.unchanged_net);
         const level = display(r.break_even_price ?? r.break_even_value);
         const increase = percentage(r.rise_pct) + " (" + change(r.rise_eur) + " au total)";
+        put("out-title", r.unchanged_net < 0 ? "Perte à prix inchangé" : "Net à prix inchangé");
         put("flat", loss);
         get("flat").classList.toggle("long", loss.length > 11);
         put("context", (byUnits ? r.quantity.toLocaleString("fr-FR") + " × " + display(r.unit_price)
-            : display(r.gross_entry) + " hors frais") + " · " + (here[row.market] || row.market));
+            : display(r.gross_entry) + " hors frais") + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
         const strong = document.createElement("strong");
         strong.textContent = increase;
-        get("verdict").replaceChildren("Pour couvrir le courtage seul, le seuil est de " + level
-            + (byUnits ? " par action" : " pour toute la ligne (théorique)") + ", soit ", strong, ".");
+        get("verdict").replaceChildren(
+            (byUnits ? "Le courtage est couvert à " + level + " par action" : "Le premier seuil théorique est de " + level + " au total"),
+            ", soit ", strong, ".");
         put("debit", display(r.debit));
         put("debit-note", display(r.gross_entry) + " + " + display(r.entry_commission));
         put("credit-label", r.unchanged_credit < 0 ? "Solde de la revente" : "Je récupère à la revente");
@@ -900,6 +986,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
             + " par action. Résultat au seuil : " + change(r.at_break_even.net) + "."
             : "Sans quantité ni prix unitaire, le seuil est calculé sur l’ensemble de la position.");
         get("later").hidden = !r.later_loss;
+        put("later", "");
         if (r.later_loss) {
             const jump = r.later_loss;
             put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
@@ -954,9 +1041,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
             get("no-result").hidden = false;
             get("breakdown").hidden = get("math").hidden = get("quiz").hidden = true;
             for (const button of samples) button.setAttribute("aria-pressed", "false");
+            put("out-title", "Calcul suspendu");
             put("context", "");
             put("flat", "—");
-            put("verdict", "Calcul suspendu");
+            put("verdict", get("error").textContent);
+            get("later").hidden = true;
+            put("later", "");
             put("feedback", "");
         }
         explore();
@@ -1040,12 +1130,52 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
         }
         mode(false);
     });
+    get("jump-answer").addEventListener("click", event => {
+        event.preventDefault();
+        get("answer").focus({ preventScroll: true });
+        get("answer").scrollIntoView({ block: "start" });
+    });
     get("download").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("download").hidden;
     reset();
     get("app").hidden = false;
     challenge();
 })();
+
+/* Run after the page controller has selected the current exercise. The
+   ordinary links remain available if scripting is turned off. */
+(function () {
+    "use strict";
+    const toggle = document.getElementById("picker");
+    const nav = document.getElementById("switcher");
+    const label = document.getElementById("selection");
+    const open = () => toggle.getAttribute("aria-expanded") === "true";
+    const expand = state => toggle.setAttribute("aria-expanded", String(state));
+    function reflectRoute() {
+        const link = nav.querySelector("a[aria-current]");
+        toggle.hidden = nav.hidden || !link;
+        label.textContent = toggle.hidden ? "" : link.textContent;
+        expand(false);
+    }
+    reflectRoute();
+    window.addEventListener("hashchange", reflectRoute);
+    toggle.addEventListener("click", () => expand(!open()));
+    function escape(event) {
+        if (event.key === "Escape" && open()) {
+            expand(false);
+            toggle.focus();
+        }
+    }
+    toggle.addEventListener("keydown", escape);
+    nav.addEventListener("keydown", escape);
+    nav.addEventListener("click", event => {
+        if (!open() || event.defaultPrevented || event.ctrlKey || event.metaKey ||
+            event.shiftKey || event.altKey || event.button !== 0 || !event.target.closest("a")) return;
+        expand(false);
+        // Keep keyboard focus on a visible control when its links collapse.
+        toggle.focus({ preventScroll: true });
+    });
+}());
 </script>
 </body>
 </html>

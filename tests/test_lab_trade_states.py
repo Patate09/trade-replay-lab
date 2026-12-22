@@ -1,0 +1,208 @@
+"""Exercise the real workshop input and reset listeners without a browser or packages."""
+import json
+import os
+import re
+import subprocess
+import unittest
+
+from base import ROOT
+import build_lab
+from test_fee_page import ResourceList
+
+
+# Only the DOM operations used by the controller. The field defaults, handlers,
+# language, fee catalogue and calculation engines all come from the page itself.
+DOM = r"""
+const assert = require("node:assert/strict");
+class Element {
+    constructor(attrs = {}) {
+        this.attrs = {...attrs};
+        this.id = attrs.id;
+        this.type = attrs.type;
+        this.value = this.defaultValue = attrs.value ?? "";
+        this.checked = this.defaultChecked = "checked" in attrs;
+        this.children = [];
+        this.listeners = {};
+        this.classList = {
+            add: name => this[name] = true, remove: name => this[name] = false,
+            toggle: (name, state) => this[name] = state
+        };
+    }
+    set textContent(text) { this.text = String(text); this.children = []; }
+    get textContent() { return (this.text ?? "") + this.children.map(n => n.textContent ?? n).join(" "); }
+    setAttribute(name, val) { this.attrs[name] = String(val); }
+    getAttribute(name) { return this.attrs[name] ?? null; }
+    removeAttribute(name) { delete this.attrs[name]; }
+    addEventListener(name, handler) { this.listeners[name] = handler; }
+    append(...items) { this.children.push(...items); }
+    add(item) { this.append(item); }
+    replaceChildren(...items) { this.text = ""; this.children = items; }
+    insertRow() { const row = new Element(); this.append(row); return row; }
+    createTHead() { return this.insertRow(); }
+    createTBody() { return this.insertRow(); }
+}
+class Option { constructor(text, value) { this.textContent = text; this.value = value; } }
+const nodes = Object.fromEntries(page.ids.map(id => [id, new Element(page.controls[id] ?? {id})]));
+const field = id => { assert.ok(nodes[id], "Missing #" + id); return nodes[id]; };
+const location = {hash:"#trade", protocol:"file:"};
+const window = new Element();
+window.location = location;
+const document = { documentElement: {lang: page.lang}, body: new Element(),
+    getElementById: field, createElement: () => new Element() };
+field("switcher").children = page.cases.map(hash => Object.assign(new Element(), {hash}));
+field("fields-trade").querySelectorAll = tag => tag === "input" ? page.trade.map(field) : [];
+"""
+
+STATES = r"""
+const fr = page.lang === "fr";
+const text = id => field(id).textContent.replace(/\s+/g, " ");
+const money = x => fr ? x.replace(".", ",") + " €" : "€" + x;
+const entered = (id, value) => {
+    const target = field(id);
+    if (target.type === "checkbox") target.checked = value;
+    else target.value = value;
+    field("editor").listeners.input({target});
+};
+const reset = () => field("reset").listeners.click();
+const marked = (...ids) => {
+    for (const id of ["schedule", ...page.trade]) {
+        const bad = ids.includes(id);
+        assert.equal(field(id).getAttribute("aria-invalid"), bad ? "true" : null, id);
+        const original = page.controls[id]["aria-describedby"];
+        const expected = [original, bad && "trade-alert"].filter(Boolean).join(" ");
+        assert.equal(field(id).getAttribute("aria-describedby"), expected || null, id);
+    }
+    assert.equal(field("trade-alert").hidden, !ids.length);
+    assert.equal(!!text("trade-alert"), !!ids.length);
+};
+function valid(threshold, flat) {
+    assert.equal(field("workshop").incomplete, false);
+    assert.equal(text("number"), money(threshold));
+    assert.ok(text("conclusion").includes("−" + money(flat)), text("conclusion"));
+    for (const id of ["detail", "ledger"]) {
+        assert.equal(field(id).hidden, false);
+        assert.ok(text(id).length > 0);
+    }
+}
+function stopped() {
+    assert.equal(field("workshop").incomplete, true);
+    for (const id of ["number", "picture", "detail", "ledger", "threshold-warning"]) assert.equal(text(id), "");
+    for (const id of ["detail", "ledger", "threshold-warning"]) assert.equal(field(id).hidden, true);
+    assert.equal(text("trade-alert"), text("conclusion"));
+}
+function paused() {
+    assert.match(text("conclusion"), fr ? /suspendu/ : /paused/);
+    assert.doesNotMatch(text("ledger"), /Manque |Shortfall |Aucun dépassement|No excess|Perte tolérée|Loss limit/);
+}
+const rate = fr ? "seuil de réussite" : "break-even win rate";
+const scenario = present => {
+    assert.equal(text("picture").includes("Gap") || text("picture").includes("gap"), present);
+    assert.equal(text("detail").includes(rate), present);
+};
+valid("50.40", "4.00"); marked(); scenario(true);
+for (const price of ["51.00", "48.00", "45.00"]) assert.ok(text("picture").includes(money(price)));
+entered("funds", "1000"); entered("cap", "100");
+assert.match(text("ledger"), /Aucun dépassement|No excess/);
+entered("price", "60");
+valid("60.40", "4.00"); marked("target"); paused(); scenario(false);
+entered("target", "61");
+valid("60.40", "4.00"); marked(); scenario(true);
+entered("stop", ""); entered("gap", "0");
+marked("stop", "gap"); paused(); scenario(false);
+entered("stop", "48"); entered("gap", "48");
+marked("gap");
+entered("risk", false);
+valid("60.40", "4.00"); marked(); scenario(false);
+assert.ok(field("levels").hidden);
+entered("risk", true);
+marked("gap"); paused();
+entered("gap", "45");
+marked(); scenario(true);
+
+// Bad optional money fields must never invalidate a valid stop or gap.
+entered("funds", "-5"); entered("cap", "1.001");
+marked("funds", "cap"); valid("60.40", "4.00"); paused(); scenario(true);
+entered("funds", "600"); entered("cap", "1000000000.01");
+marked("cap"); paused();
+entered("cap", "0");
+marked(); scenario(true);
+assert.ok(text("ledger").includes((fr ? "Manque " : "Shortfall ") + money("2.00")));
+reset();
+valid("50.40", "4.00"); marked();
+
+// No fallback to untaxed brokerage, even if a risk field is also invalid.
+entered("tob", true);
+valid("50.76", "7.50"); scenario(true);
+assert.ok(text("picture").includes("−" + money("57.33")));
+entered("target", "x");
+valid("50.76", "7.50"); marked("target"); paused(); scenario(false);
+entered("schedule", "BOLERO-DE");
+stopped(); marked("schedule", "tob");
+assert.match(text("trade-alert"), /Bruxelles|Brussels/);
+entered("schedule", "BOLERO-BRU");
+entered("quantity", "1"); entered("price", "243.27");
+valid("249.99", "6.70"); marked("target");
+assert.equal(field("threshold-warning").hidden, false);
+assert.ok(text("threshold-warning").includes(money("250.01")));
+assert.ok(text("threshold-warning").includes("−" + money("2.49")));
+entered("target", "250000.01");
+valid("249.99", "6.70"); marked("target"); paused();
+entered("target", "251");
+marked();
+assert.match(text("detail"), /deux sorties sont déficitaires|Both exits lose money/);
+entered("target", "260");
+marked(); scenario(true);
+entered("quantity", "0");
+stopped(); marked("quantity");
+entered("price", ""); entered("quantity", "1");
+stopped(); marked("price");
+entered("price", "50");
+entered("schedule", "");
+stopped(); marked("schedule");
+reset();
+marked(); valid("50.40", "4.00"); scenario(true);
+
+entered("schedule", "BOLERO-DE"); entered("quantity", "1"); entered("price", "990");
+valid(fr ? "1 000.00" : "1,000.00", "10.00");
+assert.ok(text("threshold-warning").includes("−" + money("9.99")));
+entered("price", "990.01");
+assert.equal(text("threshold-warning"), "");
+assert.ok(field("threshold-warning").hidden);
+location.hash = "#flows"; window.listeners.hashchange();
+marked(); assert.ok(field("threshold-warning").hidden);
+location.hash = "#trade"; window.listeners.hashchange();
+marked("target");
+reset();
+valid("50.40", "4.00"); marked(); scenario(true);
+
+// A malformed ceiling must not conceal extra cash due on a very low resale.
+entered("gap", "0.01"); entered("cap", "-1");
+marked("cap"); paused(); scenario(true);
+assert.ok(text("ledger").includes("Gap " + money("1.90")));
+reset();
+marked(); assert.ok(!text("ledger").includes("Gap " + money("1.90")));
+"""
+
+
+class TradeStates(unittest.TestCase):
+    def test_controller_transitions_in_both_languages(self):
+        env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "NODE_PATH")}
+        for lang in ("fr", "en"):
+            with self.subTest(lang=lang):
+                body = build_lab.render(lang)
+                parser = ResourceList()
+                parser.feed(body)
+                script, = re.findall(r"<script>(.*?)</script>", body, re.S)
+                # Exclude any independent navigation code appended after the workshop.
+                end = "\n}());"
+                script = script[:script.index(end, script.index("function trade()")) + len(end)]
+                trade = body.split('id="fields-trade"', 1)[1].split('id="fields-cadence"', 1)[0]
+                page = dict(lang=lang, ids=parser.identifiers,
+                            controls={a["id"]: a for _, a in parser.inputs if "id" in a},
+                            trade=re.findall(r'<input[^>]* id="([^"]+)"', trade),
+                            cases=[a["href"] for a in parser.links if a["href"].startswith("#")
+                                   and "fields-" + a["href"][1:] in parser.identifiers])
+                source = "const page = " + json.dumps(page) + ";\n" + DOM + script + STATES
+                proc = subprocess.run(["node", "--input-type=commonjs", "-"], cwd=ROOT, env=env,
+                                      input=source, encoding="utf-8", capture_output=True, timeout=30)
+                self.assertEqual(proc.returncode, 0, proc.stderr[:1500])
