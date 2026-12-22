@@ -9,13 +9,15 @@ Only cash shares in EUR on an EUR account. Of 81 EUR entries in the [fee book](.
 - [Saxo Belgium, online cash equities](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effective 2025-10-01, pp. 2–3 and 5. For Brussels Bronze (`SAXO-BE-BRU-BRONZE`), each commission is `max(€2, gross EUR × 8 / 10,000)`. The €500 fictional example uses €2 at entry and €2 at an unchanged price.
 - [Bolero Belgium, online stocks](https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf), S101, January 2026, p. 2. Only the edition month is known. The bands depend on the venue and order size. Check the original terms, particularly for amounts above €250,000.
 
+The brief, ticket and series examples use the same dated entries. Each ticket is assumed to be a separately billed online order. Do not equate partial fills with distinct commissions. The [public Belgian account tiers](https://www.home.saxo/fr-be/accounts/account-levels) also showed the Euronext Bronze minimum and rate on 2026-12-22. This cross-check does not establish a new effective date or verify account eligibility.
+
 The 2026-12-22 document review confirmed the Belgian Bronze EUR example, the online scope and the dated Bolero edition. A telephone order incurs additional costs under the Saxo document (p. 5). Bolero's Expert Market uses a separate fee (p. 2). Neither is covered. [Saxo's educational example dated 2026-06-10](https://www.help.saxo/hc/fr-be/articles/24133119654557-Commencez-vous-%C3%A0-investir-sans-pi%C3%A8ges) also illustrates the minimum in Brussels.
 
 Both catalogue consultation dates are 2026-12-21 (inherited). No end date is known. These are conditional estimates. Confirm eligibility, current fees, rounding, duties and exchange charges separately. Never apply the snapshot to an earlier date. Taxes, spreads, FX, execution losses and other costs fall outside the brokerage calculation.
 
-### Dates and source limits in 0.8.0
+### Dates and source limits in 0.9.0
 
-The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8 and 0.7.9 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8, 0.7.9 and 0.8.0 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
 
 Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
 

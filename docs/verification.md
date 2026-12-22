@@ -17,11 +17,13 @@ On Windows use the path to your existing Python interpreter instead of `python3`
 5. **Archives.** La version des deux README et de SKILL.md doit correspondre aux lanceurs. Le contrôle reconstruit les ZIP, compare les octets et les sommes puis compare `report.json`, `report.html` et `bars.json` entre les deux distributions et la révision Git. Il teste aussi les quatre extensions et le lot de 25 instruments.
 6. **[Exercices de réutilisation](reuse.md#français).** Le contrôle exécute la leçon à partir des huit champs Python, dans un dossier isolé, sans importer le laboratoire. Il compare le HTML français et anglais entre la révision et le laboratoire extrait et contrôle douze commissions sur six montants fictifs. La suite Node compare aussi les pages issues des deux moteurs. Le champ `release.reuse.independent_use_verified` reste faux. Les essais internes ne démontrent aucun usage extérieur.
 
+La [liste des questions et des réponses attendues](validation.md#skill-090) sert aussi à tester le skill sans terminal dans Codex. L’invocation proposée dans `agents/openai.yaml` doit produire le même calcul de 502 € que l’exemple en lançant le skill depuis un dossier vide. Les contrôles hors ligne portent sur le code et l’interface fournie. L’activation dans un client installé et la qualité des réponses en conversation se vérifient séparément.
+
 ## Trois listes fermées
 
 [Le constructeur](../tools/package.py) énumère chaque chemin. Pour chaque changement, vérifier le rôle du fichier avant de modifier la liste concernée.
 
-| Périmètre 0.8.0 | Fichiers | Composition |
+| Périmètre 0.9.0 | Fichiers | Composition |
 | --- | ---: | --- |
 | Skill | 85 | `FILES` dans le dossier du skill |
 | Laboratoire | 161 | Skill et `TOP` avec documentation, outils et tests |
@@ -38,12 +40,12 @@ For [pull requests](https://docs.github.com/en/actions/reference/workflows-and-a
 To prepare local release files, choose a **new** output directory. With the exact target commit checked out, run
 
 ```sh
-python3 -B tools/package.py --out dist/0.8.0
-python3 -B tools/release_check.py --archives dist/0.8.0 --revision HEAD
+python3 -B tools/package.py --out dist/0.9.0
+python3 -B tools/release_check.py --archives dist/0.9.0 --revision HEAD
 ```
 
 Compare both ZIP digests with `SHA256SUMS.txt` and the verification JSON from the same commit and build environment. Python and zlib versions can affect compression. Investigate any discrepancy before distributing anything. From an extracted lab without Git, omit `--revision HEAD` and use the [individual tests](validation.md). This checks the distributions only.
 
-For a separate migration rehearsal, append `--legacy-dir dist` to the release check **only** if all thirteen pinned local lab ZIPs from 0.4.0 through 0.7.9 are available. The default result is `legacy_checked: false`. Never insert private journals or claim a public migration test from a local run. Read [upgrade and rollback](install.md) before changing any local research files.
+For a separate migration rehearsal, append `--legacy-dir dist` to the release check **only** if all fourteen pinned local lab ZIPs from 0.4.0 through 0.8.0 are available. The default result is `legacy_checked: false`. Never insert private journals or claim a public migration test from a local run. Read [upgrade and rollback](install.md) before changing any local research files.
 
 After explicit approval, link the review, exact merged commit, successful hosted run, version tag and [release](https://github.com/Patate09/trade-replay-lab/releases). Attach only `trade-replay.zip`, `trade-replay-lab.zip` and `SHA256SUMS.txt`. Verify the displayed README, skill version and downloadable bytes separately. Keep the previous source and closed backups. If a check fails, suspend distribution and either restore a verified earlier copy or reproduce the failure on isolated generated data.

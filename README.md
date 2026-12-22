@@ -4,7 +4,7 @@
 
 ## If I sell at the same price, how much do I lose?
 
-[**Try the experimental demo in French**](https://patate09.github.io/trade-replay-lab/) · [Standalone page in this checkout](docs/index.html)
+[**Try the 1% challenge in French**](https://patate09.github.io/trade-replay-lab/#defi) · [Experimental demo](https://patate09.github.io/trade-replay-lab/) · [Standalone page in this checkout](docs/index.html)
 
 No setup or account needed. On the page, choose “Garder hors ligne” to keep a single HTML file. The calculator processes amounts in the browser. No financial advice.
 
@@ -20,9 +20,29 @@ No setup or account needed. On the page, choose “Garder hors ligne” to keep 
 
 Built for [beginners learning about fees in Belgium](docs/public.md). Whole cash shares, one online purchase and one online resale, both account and quote in EUR. [Saxo Belgium Bronze, Brussels, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effective 1 October 2025, catalogue consultation 21 December 2026. On each transaction take the larger of €2 or 0.08% of the value. Recalculate at resale. Check applicable terms. Personal tax status unknown. Tax, spreads, slippage and other costs excluded. No orders or financial advice.
 
+### What can I ask the skill?
+
+With the [project open in Codex](docs/install.md#codex), try this question. The assistant runs the calculation. On the French web page, expand **Et si le cours bouge ?** to change the hypothetical resale price.
+
+> $trade-replay On paper, I buy ten ordinary shares at €50 each, online with Saxo Belgium Bronze in Brussels, fully paid, account and quote in EUR. What if I resell five at €51 and five at €50 in separately charged transactions?
+
+**I sell for €5 more in total and lose €1.** The gross proceeds are `5 × 51 + 5 × 50 = €505`. I paid €502. Two sale commissions reduce my proceeds to €501. Net = `5 − (2 + 2 + 2) = −€1`. If both sales have the same price, the first break-even is **€50.60** per share, a €6 rise in total (+1.20%). A single hypothetical sale at the same gross proceeds would leave €1 net. Such a price is never guaranteed. The calculation excludes partial fills of a single order.
+
+| Try asking `$trade-replay` | What you can check |
+|---|---|
+| “Let me guess the result of the 1% challenge.” | Two €50 shares. The answer follows your guess. [Try it in French](https://patate09.github.io/trade-replay-lab/#defi). |
+| “Show the average price in the two-purchase exercise.” | €49.60 before fees, €50 paid and €50.20 to recover resale costs too. |
+| “In the risk exercise, what if the price gaps through the stop?” | The entry exceeds the budget by €1. The gap loss exceeds the tolerance by €14. |
+| “Compare ten small purchases with one at the same price.” | Minimum commissions add €18 in this example. |
+| “Explain the paper series with three price rises out of four.” | €6 gross minus €16 in commissions leaves a €10 loss. |
+| “What is missing for a savings comparison?” | Same debit and dates, a dated source and rate, value dates, taxes and charges. |
+| “Did PAPER-E’s revenue grow?” | The two sample statements cover a quarter and a full year. They cannot establish growth. |
+
+These brokerage examples use the EUR assumptions above. Other schedules have [their own dates and limitations](.agents/skills/trade-replay/references/FEES.md). [Reproduce the exercises](docs/validation.md#skill-090) · [Anonymous inputs](.agents/skills/trade-replay/references/BRIEF.md). No personal positions or documents are needed.
+
 ### Ask a question offline
 
-Version **0.8.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
+Version **0.9.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
 
 ```console
 $ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"

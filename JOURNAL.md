@@ -110,3 +110,11 @@ Dans le deuxième exercice, le brut de 5 € laisse −1 € après deux revente
 La section « Et si le cours bouge ? » applique quatre variations ou un prix libre à l’achat de la page. Pour un montant seul, le prix devient une valeur totale. Le calcul à zéro exclut la revente. Un prix invalide ou hors barème efface le résultat du scénario, en gardant visible le calcul de départ lorsqu’il reste valable.
 
 Pour les 49 tarifs, le test croisé a exercé 4 644 variations. Les 4 592 sorties chiffrées concordent avec Python, 52 sont hors barème. Neuf autres prix imposés ont été vérifiés. Les 11 tests ciblés de la page et du moteur passent. Dans Edge, le net apparaît maintenant avant les explications sur écran étroit. À 320 pixels, Bolero Allemagne affiche −9,99 € au prix de 1 000,01 € pour une action fictive à 990 €. La vérification inclut les boutons, le clavier, un débit de sortie, le mode montant seul et la remise à zéro. Aucune erreur de console. L’aperçu local a été arrêté.
+
+## Préparer la vérification du skill 0.9.0
+
+Les deux README proposent une question complète sur plusieurs reventes et des exercices à essayer dans Codex. Le guide de validation relie les demandes au calcul attendu. La documentation d’installation distingue la découverte dans le dépôt et l’utilisation du ZIP dans un autre projet. Les trois brouillons de diffusion restent privés, en dehors du manifeste. La compréhension et la réutilisation par de vrais débutants restent à observer.
+
+Le catalogue est identique à ceux des douze archives locales épinglées de 0.6.0 à 0.8.0. Ce constat ne prolonge aucun tarif. La page publique des niveaux Saxo Belgique confirme les deux paramètres utilisés pour Euronext Bronze. La date d’effet et les limites restent celles de la référence datée de [FEES.md](.agents/skills/trade-replay/references/FEES.md).
+
+Le validateur officiel de structure du skill et les 135 tests ciblés passent sur la préparation 0.9.0. Les contrôles intégraux sont à exécuter sur le commit propre avec [la procédure de vérification](docs/verification.md), sans fusion ni publication de version.

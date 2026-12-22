@@ -1,5 +1,29 @@
 # Reproducing the checks
 
+## Skill 0.9.0
+
+Use the [current source branch](https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais) or a matching local build. A previous release can have different commands. From the lab run `python -B replay.py` followed by the arguments in the table. From an extracted skill start with `python -B scripts/run.py`. No example in this table writes a journal. The exercises are fictional.
+
+| Question | Français | English | Check |
+|---|---|---|---|
+| A 1% rise | `bilan --demo defi` | `brief --demo challenge` | €1 gross − €4 brokerage = −€3. Common price to recover charges €52 for each of two shares. |
+| Cash limit and gap | `bilan --demo risque` | `brief --demo risk` | €502 debit for a €501 ceiling. €6 net at €51, −€14 at €49 and −€34 at €47. A €20 loss limit is exceeded by €14. Target versus stop only, 14 / (6 + 14) = 70%. |
+| Minimum fees | `bilan --demo comparer` | `brief --demo compare` | €500 before fees. At the original price the three separate estimates are −€4, −€22 for ten purchases and −€10 on a second schedule. |
+| Fee jump | `bilan --demo palier` | `brief --demo step` | €990 entry. €1,000 nets zero, €1,000.01 nets −€9.99 on Bolero Germany. |
+| Weighted average | `lots --demo moyenne` | `tickets --demo average` | (2 × 60 + 8 × 47) / 10 = €49.60. Including purchase fees €50.00 per share. Break-even after resale €50.20. |
+| Separate sales | `lots --demo sorties` | `tickets --demo exits` | €505 total proceeds before charges. One theoretical sale nets €1. Two separately billed sales net −€1. |
+| Paper closes | `serie --demo` | `series --demo` | Three gross gains, one net gain, one tie. €6 − €16 = −€10. Peak-to-trough loss at closes €14. |
+| Different reporting periods | `companies --demo --summary fr --issuer PAPER-E` | `companies --demo --summary en --issuer PAPER-E` | €12 million for a quarter and €10 million for a full year. No annual growth can be inferred. |
+| Stop fill | `rehearse --summary fr` | `rehearse --summary en` | Four units of FICT-LAB. The simulated gap loses €18.79 more than the ordinary stop. The savings reference covers the full plan. |
+
+For the EUR brokerage rows use the [dated sources](../.agents/skills/trade-replay/references/FEES.md). The exercises assume ordinary cash shares, online orders, EUR/EUR, a €0.01 tick and no taxes, spread, FX, execution losses or other charges. The fixed catalogue cannot confirm current account terms. The [brief guide](../.agents/skills/trade-replay/references/BRIEF.md) explains the separate data formats and the optional dated savings comparison. The four-unit FICT-LAB rehearsal is independent of the five-unit FICT profile below.
+
+- [Question tests](../tests/test_fee_question.py) include the real UI prompt, ambiguous totals, corrections, unknown schedules and refusal of execution. [Distribution tests](../tools/release_check.py) run the UI prompt from a different directory and verify both languages, the six scenarios, the series, the two short reports and the local anonymous CSV with no site packages or Python sockets.
+- [Exit checks](../tests/test_brief_oracle.py) and [separate ticket checks](../tests/test_ticket_oracle.py) independently verify commissions and first recovery on all 49 dated EUR rows. The [savings tests](../tests/test_passive_days.py) exercise calendar coverage, tax, charges and invalid sources. Test rates are synthetic.
+- The [web tests](../tests/test_fee_web.py) compare JavaScript with Python for the base purchase and hypothetical resales. Test the [fixed challenge](https://patate09.github.io/trade-replay-lab/#defi) without entering any data. On the main page choose €100, open “Et si le cours bouge ?”, choose +1% and check for −€3 net. The zero-price case must show −€102 and no sale. Entering three decimal places must hide the previous scenario result.
+
+These checks do not measure adoption, profitability or beginner comprehension. Use the [separate comprehension protocol](public.md) for a voluntary exercise with no personal information.
+
 ## Version 0.8.0 · First brokerage check
 
 The [single-file French demo](index.html) and the [terminal example](../README.md) refer to a fictional EUR cash purchase. Both exclude tax and execution risks. A dated tariff is required. The assumed €0.01 grid is per share if quantity is known, otherwise it applies to the whole position. This is a calculation with conditional inputs. It cannot verify the terms of a specific account.

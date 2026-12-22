@@ -4,7 +4,7 @@
 
 ## Si je revends au même prix, combien est-ce que je perds ?
 
-[**Essayer la démo expérimentale**](https://patate09.github.io/trade-replay-lab/) · [Ouvrir la page autonome dans le dossier du projet](docs/index.html)
+[**Défi · le cours monte de 1 %**](https://patate09.github.io/trade-replay-lab/#defi) · [Démo expérimentale](https://patate09.github.io/trade-replay-lab/) · [Ouvrir la page autonome dans le dossier du projet](docs/index.html)
 
 Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pour conserver le seul fichier HTML nécessaire. Aucun montant ne quitte le navigateur. Aucun conseil financier.
 
@@ -20,9 +20,29 @@ Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pou
 
 L’exemple s’adresse aux [débutants qui découvrent les frais en Belgique](docs/public.md). Actions entières au comptant, un achat et une revente en ligne, compte et cours EUR. [Saxo Belgique Bronze à Bruxelles, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effet au 1er octobre 2025, catalogue consulté le 21 décembre 2026. Pour chaque transaction, retenir le plus élevé entre 2 € et 0,08 % du montant. Recalculer à la revente. Tarif à vérifier. Fiscalité personnelle inconnue. Taxes, écarts de prix, glissement et autres frais exclus. Aucun ordre ni conseil financier.
 
+### Que puis-je demander au skill ?
+
+Dans [Codex avec le projet ouvert](docs/install.md#codex), essaie cette phrase. L’assistant lance le calcul. Tu peux aussi garder la page seule et déplier **Et si le cours bouge ?** pour tester un prix fictif.
+
+> $trade-replay J’achète sur papier dix actions ordinaires à 50 € en ligne chez Saxo Belgique Bronze à Bruxelles, au comptant, compte et cours en euros. Que reste-t-il si je revends cinq actions à 51 € et cinq à 50 €, en deux opérations facturées séparément ?
+
+**Je revends 5 € plus cher au total et je perds 1 €.** Les ventes donnent `5 × 51 + 5 × 50 = 505 €` avant courtage. J’ai payé 502 €. Deux commissions de vente ramènent les recettes à 501 €. Le résultat vaut `5 − (2 + 2 + 2) = −1 €`. Si les deux ventes avaient le même prix, le premier seuil serait **50,60 €** par action, soit +6 € au total (+1,20 %). Une seule revente théorique au même brut donnerait +1 € net. Rien ne garantit ce prix. Le calcul ne s’applique pas aux exécutions partielles d’un même ordre.
+
+| Essai sur papier à demander à `$trade-replay` | Ce que tu peux vérifier |
+|---|---|
+| « Fais-moi deviner le résultat du défi à +1 %. » | Deux actions de 50 €. Réponse après ton choix. [Jouer sans compte](https://patate09.github.io/trade-replay-lab/#defi). |
+| « Montre-moi le vrai prix moyen de l’exercice à deux achats. » | 49,60 € avant frais, 50 € payés et 50,20 € pour couvrir aussi la revente. |
+| « Dans l’exercice de risque, mon budget suffit-il si le stop est dépassé ? » | Il manque 1 € à l’entrée. La perte après le gap dépasse la limite de 14 €. |
+| « Compare dix petits achats et un seul au même prix. » | Les minimums de courtage ajoutent 18 € dans l’exemple. |
+| « Explique la série fictive avec trois hausses sur quatre. » | 6 € bruts moins 16 € de commissions donnent −10 € nets. |
+| « Que manque-t-il pour comparer avec l’épargne ? » | Même débit, mêmes dates, taux et source datés, dates de valeur, fiscalité et frais. |
+| « Le chiffre d’affaires de PAPER-E a-t-il progressé ? » | Le trimestre et l’année des deux fiches fictives ne sont pas comparables. |
+
+Ces exercices de courtage reprennent les hypothèses en euros ci-dessus. Les autres barèmes ont leurs [propres dates et limites](.agents/skills/trade-replay/references/FEES.md). [Reproduire chaque exercice](docs/validation.md#skill-090) · [Voir les formats anonymes](.agents/skills/trade-replay/references/BRIEF.md). Aucune position réelle ni document privé à fournir.
+
 ### Poser sa question hors ligne
 
-La version **0.8.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
+La version **0.9.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"

@@ -3,7 +3,7 @@ name: trade-replay
 description: "Check what a hypothetical cash trade really costs. Use for frais avant achat, point mort, pertes au stop ou après un gap, comparing commissions, paper trade reviews, dated company evidence and local market replay. French or English. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # Trade Replay Lab
