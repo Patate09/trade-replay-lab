@@ -108,6 +108,26 @@ class Distribution(Local):
         with self.assertRaises(ValueError):
             release.check_versions(files, RELEASE+"-stale")
 
+    def test_skill_interface_rejects_missing_or_ambiguous_activation(self):
+        template = (SKILL/"agents/openai.yaml").read_text(encoding="utf-8")
+        folder = self.d/"agents"
+        folder.mkdir()
+        ui = folder/"openai.yaml"
+        ui.write_text(template, encoding="utf-8")
+        self.assertTrue(release.skill_prompt(self.d).startswith("$trade-replay "))
+        for broken in (template.replace("$trade-replay", "$other"),
+                       template.replace("allow_implicit_invocation: true", "allow_implicit_invocation: false"),
+                       template.replace("  short_description:", "  short_description: []\n  short_description:"),
+                       template.replace("  display_name:", "  display_name: #"), ""):
+            ui.write_text(broken, encoding="utf-8")
+            with self.assertRaises(ValueError):
+                release.skill_prompt(self.d)
+        files = package.contents()
+        key = (package.SKILL/"SKILL.md").as_posix()
+        for bad in (b"name: wrong", b"name: trade-replay\nname: trade-replay"):
+            with self.assertRaises(ValueError):
+                release.check_versions({**files, key: files[key].replace(b"name: trade-replay", bad)}, RELEASE)
+
     def test_front_matter_accepts_crlf_and_rejects_ambiguous_metadata(self):
         files = package.contents()
         key = (package.SKILL/"SKILL.md").as_posix()

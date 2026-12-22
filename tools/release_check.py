@@ -480,6 +480,9 @@ def check_versions(files, release):
     lines = files[(package.SKILL/"SKILL.md").as_posix()].decode().splitlines()
     require(lines and lines[0] == "---" and "---" in lines[1:], "En-tête SKILL.md absent")
     front = lines[1:lines.index("---", 1)]
+    require([line for line in front if re.match(r"\s*name\s*:", line)] == ["name: trade-replay"]
+            and len([line for line in front if line.startswith("description: ") and line[13:].strip()]) == 1,
+            "Nom ou description du skill incorrect")
     require(front.count("metadata:") == 1
             and [line for line in front if re.match(r"\s*version\s*:", line)] == [f'  version: "{number}"']
             and front[front.index("metadata:")+1:][:1] == [f'  version: "{number}"'],
@@ -550,6 +553,34 @@ def offline_entry(root, launcher, *args):
     return run(root, "-S", "-c", OFFLINE_ENTRY, launcher, *args)
 
 
+def skill_prompt(directory):
+    """Check our small fixed UI schema, without requiring a YAML package at runtime."""
+    lines = (directory/"agents/openai.yaml").read_text(encoding="utf-8").splitlines()
+    require(len(lines) == 6 and lines[0] == "interface:" and lines[4:] ==
+            ["policy:", "  allow_implicit_invocation: true"], "Interface du skill absente ou ambiguë")
+    fields = {}
+    for key, line in zip(("display_name", "short_description", "default_prompt"), lines[1:4]):
+        prefix = "  " + key + ": "
+        require(line.startswith(prefix), "Propriété du skill absente ou ambiguë")
+        value = json.loads(line[len(prefix):])
+        require(isinstance(value, str) and value.strip() and value.isprintable(), "Texte du skill invalide")
+        fields[key] = value
+    require(fields["display_name"] == "Trade Replay Lab" and 25 <= len(fields["short_description"]) <= 64
+            and fields["default_prompt"].startswith("$trade-replay "), "Nom ou invocation du skill incorrect")
+    return fields["default_prompt"]
+
+
+def check_invocation(root, launcher, expected):
+    directory = root if launcher == "scripts/run.py" else root/package.SKILL
+    prompt = skill_prompt(directory)
+    with tempfile.TemporaryDirectory(prefix="skill test ") as elsewhere:
+        # Keep the fixed entry point separate from the prompt, which is always a literal argument.
+        script = (directory/"scripts/run.py").resolve()
+        result = json.loads(offline_entry(Path(elsewhere), script, "frais", prompt, "--json"))
+        require(result == {**expected, "synthetic": False} and not list(Path(elsewhere).iterdir()),
+                "L’invocation du skill depuis un autre dossier a échoué")
+
+
 def check_brief_install(root, launcher, version):
     """Run each bundled exercise against the same catalogue without reading a private plan."""
     cases = {}
@@ -599,6 +630,7 @@ def check_fee_install(launchers, version):
                 and data["tariff"]["consulted_on"] == "2026-12-21"
                 and data["tariff"]["url"].startswith("https://www.home.saxo/"),
                 "Résultat ou source du vérificateur de frais incohérent")
+        check_invocation(root, launcher, data)
         lines = [offline_entry(root, launcher, cmd, "--demo") for cmd in ("frais", "fee-check")]
         require(all(len(s.splitlines()) == 1 for s in lines) and "+0,80 %" in lines[0]
                 and "−4,00 €" in lines[0] and "+0.80%" in lines[1] and "−€4.00" in lines[1],
@@ -630,7 +662,7 @@ def check_fee_install(launchers, version):
                 "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
                 break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4,
-                series_and_short_reports_checked=True)
+                series_and_short_reports_checked=True, ui_prompt_from_external_cwd=True)
 
 
 def check_examples(launchers, card):

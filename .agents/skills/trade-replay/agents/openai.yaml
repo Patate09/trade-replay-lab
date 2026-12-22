@@ -1,6 +1,6 @@
 interface:
   display_name: "Trade Replay Lab"
-  short_description: "Frais avant achat et point mort sur papier"
+  short_description: "Frais, seuil, risque de perte et bilans sur papier"
   default_prompt: "$trade-replay Si j’achète en ligne 10 actions fictives à 50 € chez Saxo Belgique Bronze à Bruxelles, compte EUR, que perds-je à la revente au même prix et quelle hausse couvre le courtage ?"
 policy:
   allow_implicit_invocation: true

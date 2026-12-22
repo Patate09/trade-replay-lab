@@ -92,3 +92,9 @@ Les 50 tests ciblés passent. Le contrôle des deux dossiers extraits et du code
 Deux agents ont lu le skill depuis le dossier parent. Ils ont reproduit les écarts entre dix achats et un seul, la série fictive, le gap, les comptes de PAPER-E et le refus d’un ordre. Le premier a relevé une relance superflue pour « en tout 500 € avant frais sur 10 actions ». Le second a relevé un défaut d’encodage de l’aide Windows et une demande de dates imprécise. Il s’agit d’essais logiciels, aucun débutant n’a été interrogé.
 
 Les tests ont reproduit neuf échecs de lecture et une aide illisible sous une ancienne page de codes. La division d’un total hors frais par la quantité est désormais conditionnée à une formulation explicite et un prix exact au centime. Un prix contradictoire ou un reste de division suspend le calcul. Les tests ciblés passent ensuite, 59 sur les frais, 14 sur le bilan et 11 sur le premier exemple. Le point d’entrée du skill et le guide de recherche sont séparés pour lire uniquement la procédure utile.
+
+## Vérifier l’invocation du skill et les résumés
+
+Le contrôle de distribution vérifie l’interface et exécute la phrase affichée par le skill depuis un autre répertoire vide, avec le réseau Python bloqué et sans paquet tiers. Il compare le résultat au calcul de référence et refuse toute écriture dans ce répertoire ou modification de l’installation extraite. Codex local a reconnu le nom et l’invocation dans le dépôt et son sous-dossier de documentation. Le dossier parent ouvert dans l’éditeur ne contenait pas de skill à ce stade.
+
+L’exercice du stop distingue le cours, l’exécution simulée, les 18,79 € de perte supplémentaire et la durée du plan utilisée pour l’épargne. PAPER-E affiche les deux chiffres d’affaires et les périodes incompatibles. Les 33 tests ciblés des résumés, de la réception des frais et de la distribution ont réussi, dont deux extractions hors ligne.

@@ -114,6 +114,7 @@ class FeeReceipts(Local):
         self.assertTrue(result["no_site_packages"])
         self.assertTrue(result["python_sockets_blocked"])
         self.assertTrue(result["local_csv_checked"])
+        self.assertTrue(result["ui_prompt_from_external_cwd"])
         with self.assertRaises(ValueError):
             release.check_fee_install(copies, "unknown")
 
