@@ -1,6 +1,6 @@
 interface:
   display_name: "Trade Replay Lab"
   short_description: "Frais avant achat et point mort sur papier"
-  default_prompt: "Avec $trade-replay, combien me coûterait un aller-retour pour 10 actions fictives à 50 € chez Saxo Belgique Bronze à Bruxelles ? Compte en euros. Montre la source, sa date et les frais exclus. Aucun ordre."
+  default_prompt: "Avec $trade-replay, si j’achète 10 actions fictives à 50 € chez Saxo Belgique Bronze à Bruxelles sur un compte en euros, que perds-je à prix inchangé et quelle hausse couvre le courtage ? Montre le total, le pourcentage et le risque à zéro. Aucun ordre."
 policy:
   allow_implicit_invocation: true

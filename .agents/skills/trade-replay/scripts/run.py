@@ -542,9 +542,9 @@ def main(argv=None):
             sys.stdout.reconfigure(encoding="utf-8")
         result = execute(args)
         if args.cmd in ("frais", "fee-check"):
-            from before_buy import answer
+            from fee_receipt import answer
             print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
-                  else answer(result, args.language))
+                  else answer(result, args.language, details=args.details))
             return 0 if result["state"] == "ESTIMATE" else 2
         if args.cmd == "example" and not args.json:
             from first_look import summary

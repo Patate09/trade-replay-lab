@@ -19,7 +19,9 @@ def register(sub):
         p.add_argument("--tarif", "--tariff", dest="tariff", help="Code du barème / Schedule ID")
         p.add_argument("--date", help="Date de calcul AAAA-MM-JJ / As of YYYY-MM-DD")
         p.add_argument("--demo", action="store_true", help="Exemple hors ligne / Offline example")
-        p.add_argument("--json", action="store_true", help="Résultat structuré / Machine-readable result")
+        output = p.add_mutually_exclusive_group()
+        output.add_argument("--details", action="store_true", help="Calcul et source / Show working and source")
+        output.add_argument("--json", action="store_true", help="Résultat structuré / Machine-readable result")
 
 
 def request(args):
@@ -139,15 +141,3 @@ def check(args):
         # A local path, malformed input or exception detail must never become part of the reply.
         return {**envelope, "state": "INCOMPLETE", "reason": "range",
                 "message": MESSAGES["range"][args.language == "en"]}
-
-
-def answer(result, lang):
-    if result["state"] != "ESTIMATE":
-        return result["message"]
-    source = result["tariff"]
-    amount = -result["unchanged_net"]
-    if lang == "fr":
-        line = f"Courtage seul à prix inchangé · {amount:.2f} € aller-retour".replace(".", ",")
-    else:
-        line = f"Brokerage only at unchanged price · €{amount:.2f} round trip"
-    return f"{line} · {source['id']} · {source['dated']}"

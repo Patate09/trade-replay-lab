@@ -2,16 +2,30 @@
 
 [Français](README.fr.md) · [Check the math](docs/fict.md#english) · [Find the test](tests/test_first_minute.py)
 
-## How much would the fees cost me?
+## If I sell at the same price, how much do I lose?
 
-Version **0.8.0** runs with Python 3.10+. Ask a question from the lab root. No accounts, network, extra packages or personal details required.
+**A €4 loss on a fictional €500 purchase.** Ten shares at €50 cost €502 including brokerage. Selling at the same price returns just €498. Recovering €502 takes a **€4 total rise, or 0.80%, equivalent to €0.40 per share**.
+
+| Share price | Gross rise, all shares | Round-trip brokerage | Result |
+|---|---:|---:|---:|
+| €50.00 | €0.00 | €4.00 | **−€4.00** |
+| €50.39 | +€3.90 | €4.00 | −€0.10 |
+| **€50.40** | +€4.00 | €4.00 | **€0.00** |
+
+**€50.40 is the first price that covers brokerage.** Given a €0.01 step, one cent less still loses money. The percentage is `4 ÷ 500 × 100 = 0.80%`. It is a threshold with no forecast attached. If the shares become worthless without resale or recovery, the loss in this example is **€502**.
+
+Built for [beginners learning about fees in Belgium](docs/public.md). Whole cash shares, one online purchase and one online resale, both account and quote in EUR. [Saxo Belgium Bronze, Brussels, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effective 1 October 2025, catalogue consultation 21 December 2026. On each transaction take the larger of €2 or 0.08% of the value. Recalculate at resale. Check applicable terms. Personal tax status unknown. Tax, spreads, slippage and other costs excluded. No orders or financial advice.
+
+### Ask a question offline
+
+Version **0.8.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
 
 ```console
 $ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"
-Brokerage only at unchanged price · €4.00 round trip · SAXO-BE-BRU-BRONZE · 2025-10-01
+Brokerage only · minimum rise +0.80% (+€4.00 total) · threshold €50.40 per share · unchanged price −€4.00 · zero value without resale −€502.00 · SAXO-BE-BRU-BRONZE, effective 2025-10-01
 ```
 
-Fictional cash purchase with both account and price in EUR. Give a quantity and price, or an amount before fees such as “€500 worth”. Include broker entity, plan and exchange. [Dated terms and limitations](.agents/skills/trade-replay/references/FEES.md).
+Use `python -B replay.py fee-check --demo --details` for the working and source. If you only know the amount before fees, try “€500 worth with Saxo Belgium Bronze in Brussels”. The result is a theoretical **€504 resale value for the whole position**, without inventing a quantity or a unit price. The check stops when the plan, venue or dated terms are missing. [Schedules and limitations](.agents/skills/trade-replay/references/FEES.md) · [Example test](tests/test_fee_receipt.py).
 
 ## Check the risk of loss too
 

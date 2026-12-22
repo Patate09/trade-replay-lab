@@ -26,3 +26,9 @@ Les [tests indépendants](tests/test_fee_threshold.py) résolvent directement le
 La relecture a reproduit une erreur d’un facteur dix. « 10 actions à 500 € au total » était interprété comme 5 000 €. Désormais, la réponse demande de choisir entre un prix par action et le montant de la ligne. Les questions qui indiquent un marché spécial, un ordre téléphonique, plusieurs achats, un budget frais inclus ou une autre devise ne reçoivent pas le tarif en ligne ordinaire. Une précision remplace tout calcul ambigu.
 
 Les [tests de saisie](tests/test_fee_question.py) comprennent des formulations françaises et anglaises, des unités abrégées, des contradictions entre la question et le code du tarif, et des réponses au terminal. Les 23 tests de saisie et de seuil ont réussi après la seconde relecture.
+
+## Verdict · ce qu’on paie et ce qui revient
+
+La [recherche sur le public](docs/public.md) oriente l’exemple vers les personnes qui découvrent le courtage en Belgique. La perte à prix inchangé est visible avant toute simulation. La ligne de réponse distingue la hausse totale et le prix final par action. Le détail sépare le débit de 502 € du crédit de 498 €, indique les hypothèses, les dates, les commissions et le risque à zéro.
+
+La relecture a fait corriger une chaîne d’égalités trompeuse et la description des bornes de chaque tranche. Les deux README sont comparés aux sorties des deux lanceurs. Les 30 tests du vérificateur, les 11 tests de la fiche FICT et les 13 contrôles de distribution ont réussi. L’exercice de compréhension a des réponses vérifiables. Aucune personne extérieure n’a été interrogée.

@@ -2,16 +2,30 @@
 
 [English](README.md) · [Calcul détaillé](docs/fict.md#français) · [Test de l’exemple](tests/test_first_minute.py)
 
-## Combien me coûtent les frais avant un achat ?
+## Si je revends au même prix, combien est-ce que je perds ?
 
-La version **0.8.0** utilise Python 3.10 ou plus récent. À la racine du laboratoire, pose une question en français. Aucune connexion, installation ou donnée personnelle requise.
+**4 € de perte sur un achat fictif de 500 €.** Dix actions à 50 € coûtent 502 € avec le courtage. Au même cours, la revente ne rend que 498 €. Pour retrouver les 502 € dépensés, il faut une hausse de **4 € au total, soit 0,80 % ou 0,40 € par action**.
+
+| Prix par action | Hausse brute totale | Courtage aller-retour | Résultat |
+|---|---:|---:|---:|
+| 50,00 € | 0,00 € | 4,00 € | **−4,00 €** |
+| 50,39 € | +3,90 € | 4,00 € | −0,10 € |
+| **50,40 €** | +4,00 € | 4,00 € | **0,00 €** |
+
+**50,40 € est le premier prix qui couvre le courtage.** Au pas supposé de 0,01 €, le centime précédent laisse une perte. La hausse de 0,80 % correspond à `4 ÷ 500 × 100`. Aucune hausse n’est prévue. Si les actions tombent à zéro sans revente ni récupération, la perte serait de **502 €** dans cet exemple.
+
+L’exemple s’adresse aux [débutants qui découvrent les frais en Belgique](docs/public.md). Actions entières au comptant, un achat et une revente en ligne, compte et cours EUR. [Saxo Belgique Bronze à Bruxelles, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effet au 1er octobre 2025, catalogue consulté le 21 décembre 2026. Pour chaque transaction, retenir le plus élevé entre 2 € et 0,08 % du montant. Recalculer à la revente. Tarif à vérifier. Fiscalité personnelle inconnue. Taxes, écarts de prix, glissement et autres frais exclus. Aucun ordre ni conseil financier.
+
+### Poser sa question hors ligne
+
+La version **0.8.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"
-Courtage seul à prix inchangé · 4,00 € aller-retour · SAXO-BE-BRU-BRONZE · 2025-10-01
+Courtage seul · hausse minimale +0,80 % (+4,00 € au total) · seuil 50,40 € par action · à prix inchangé −4,00 € · à zéro sans revente −502,00 € · SAXO-BE-BRU-BRONZE, effet 2025-10-01
 ```
 
-Achat fictif au comptant, compte et cours en euros. Fournis une quantité et un prix ou un montant hors frais, par exemple « pour 500 € ». Précise le courtier, la formule et la place. [Barème daté et limites](.agents/skills/trade-replay/references/FEES.md).
+Avec `python -B replay.py frais --demo --details`, retrouve les formules et la source. Pour un montant hors frais seul, écris « pour 500 € chez Saxo Belgique Bronze à Bruxelles ». Le seuil est alors une valeur de revente théorique de **504 € pour l’ensemble**, sans prix unitaire inventé. Si la formule du compte, la place ou la date du tarif manquent, le calcul s’arrête. [Barèmes et limites](.agents/skills/trade-replay/references/FEES.md) · [Test de l’exemple](tests/test_fee_receipt.py).
 
 ## Vérifier aussi le risque de perte
 
