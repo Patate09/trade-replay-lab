@@ -8,6 +8,12 @@ Ouvrir la [démo expérimentale](https://patate09.github.io/trade-replay-lab/) e
 
 Open [the standalone HTML](index.html) locally in a modern browser with JavaScript and BigInt. The page has no external assets, analytics or statement import. The local file stays on its original catalogue snapshot. Check the publication date and your own terms before relying on an example.
 
+### Les quatre ateliers · Four workshops
+
+Ouvrir [lab.html](lab.html) ou [lab-en.html](lab-en.html) depuis une copie du projet. Les quatre exercices fonctionnent dans chacun des deux fichiers. Sur le [site expérimental](https://patate09.github.io/trade-replay-lab/lab.html#flows), choisir « Hors ligne ». Les liens vers l’autre langue, la fiche à imprimer et les sources sont facultatifs. Pour les deux langues hors ligne, conserver les deux fichiers avec leurs noms d’origine dans le même dossier.
+
+For the [English workshop](https://patate09.github.io/trade-replay-lab/lab-en.html#flows), choose **Save offline**. The four calculators are in a single HTML file. The saved file and the public links always start from fictional defaults. Links to references, GitHub and the other language are optional. [Reproduce the four demos in Python](validation.md#skill-0100) with code 0.10.0. No fees or tax rates are updated over the network.
+
 ## Vérifier les frais sans installer de paquet
 
 Avec une copie du laboratoire contenant `replay.py`, ouvrir un terminal dans ce dossier. Le vérificateur ne requiert que Python 3.10+ déjà présent. Aucune clé d’accès, aucune connexion à un courtier. Employer uniquement des exemples anonymes.

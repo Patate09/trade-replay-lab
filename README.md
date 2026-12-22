@@ -1,10 +1,25 @@
 # Trade Replay Lab
 
-[Français](README.fr.md) · [Check the math](docs/fict.md#english) · [Find the test](tests/test_first_minute.py)
+[**Open the English workshop**](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) · [Français](README.fr.md) · [Use in Codex](docs/install.md#codex) · [Print the lesson](docs/classroom.md#english) · [Verify the math](docs/verification.md)
+
+**A balance can rise by €430 while the portfolio loses €70.** Start with €1,000, deposit €500 and finish with €1,430. The result is `1,430 − 1,000 − 500 = −70`. [Change the deposit](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) to see why.
+
+Trade Replay Lab is an open-source Codex skill and a set of offline calculators. Pick a question and try the fictional numbers. **No account, price feed or upload.** Experimental paper research only. No live orders, stock picks or financial advice.
+
+| Open a calculator | What this example reveals | Reproduce it from the lab |
+|---|---|---|
+| [Did I earn it or deposit it?](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) | The €500 deposit hides a loss. Charges are already in the balance. Their breakdown is unknown. | `python -B replay.py flows --demo` |
+| [What if the price gaps through my stop?](https://patate09.github.io/trade-replay-lab/lab-en.html#trade) | In the eligible Belgian case, tick the tax option. A €48 stop and a €45 fill lose €27.43 and €57.33 respectively. | `python -B replay.py belgian-tax --demo` |
+| [How much does billing frequency cost?](https://patate09.github.io/trade-replay-lab/lab-en.html#cadence) | Twelve buys cost €26 including one sale. Four grouped buys cost €10, delaying some purchases by up to two months. | `python -B replay.py cadence --demo` |
+| [Do three gross wins out of four cover costs?](https://patate09.github.io/trade-replay-lab/lab-en.html#audit) | €6 gross − €16 costs = **−€10 net**. Removing one best close leaves −€16. | `python -B replay.py robustness --demo` |
+
+In Codex, try **“$trade-replay Walk me through the deposit example. Why are the cash loss and the drawdown different?”** The skill can also review a fictional trading journal, compare dated company statements and replay a local price history. [Examples and limitations](docs/validation.md#skill-0100).
+
+The balance exercise supports 17 currencies, one at a time. The review accepts declared costs in five. The price and frequency exercises use [dated EUR schedules](.agents/skills/trade-replay/references/FEES.md). They assume online, fully paid whole shares. The [Belgian tax case](.agents/skills/trade-replay/references/TOB.md) has strict conditions. For recurring purchases the price stays fixed and 12 deposits of €102 cover two shares a month at €50 plus commission. Changing purchase dates also changes exposure. These examples cannot predict savings or returns.
 
 ## If I sell at the same price, how much do I lose?
 
-[**Try the 1% challenge in French**](https://patate09.github.io/trade-replay-lab/#defi) · [Experimental demo](https://patate09.github.io/trade-replay-lab/) · [Standalone page in this checkout](docs/index.html)
+[Try the 1% challenge in French](https://patate09.github.io/trade-replay-lab/#defi) · [French quick calculator](https://patate09.github.io/trade-replay-lab/) · [Standalone page in this checkout](docs/index.html)
 
 No setup or account needed. On the page, choose “Garder hors ligne” to keep a single HTML file. The calculator processes amounts in the browser. No financial advice.
 
@@ -18,7 +33,9 @@ No setup or account needed. On the page, choose “Garder hors ligne” to keep 
 
 **€50.40 is the first price that covers brokerage.** Given a €0.01 step, one cent less still loses money. The percentage is `4 ÷ 500 × 100 = 0.80%`. It is a threshold with no forecast attached. If the shares become worthless without resale or recovery, the loss in this example is **€502**.
 
-Built for [beginners learning about fees in Belgium](docs/public.md). Whole cash shares, one online purchase and one online resale, both account and quote in EUR. [Saxo Belgium Bronze, Brussels, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effective 1 October 2025, catalogue consultation 21 December 2026. On each transaction take the larger of €2 or 0.08% of the value. Recalculate at resale. Check applicable terms. Personal tax status unknown. Tax, spreads, slippage and other costs excluded. No orders or financial advice.
+[Who can use it](docs/public.md) · [Check the math](docs/fict.md#english) · [Find the test](tests/test_first_minute.py).
+
+**Brokerage-only case.** Whole cash shares, one online purchase and one online resale, both account and quote in EUR. [Saxo Belgium Bronze, Brussels, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effective 1 October 2025, catalogue consultation 21 December 2026. On each transaction take the larger of €2 or 0.08% of the value. Recalculate at resale. Check applicable terms. Personal tax status unknown. Tax, spreads, slippage and other costs excluded. No orders or financial advice.
 
 ### What can I ask the skill?
 

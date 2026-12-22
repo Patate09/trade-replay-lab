@@ -10,6 +10,36 @@ PAGE = ROOT / "docs/classroom.md"
 
 
 class Classroom(unittest.TestCase):
+    def test_readme_questions_have_direct_links_and_matching_paper_commands(self):
+        implementations = []
+        cli = parser()
+        for filename, page, names in (
+            ("README.fr.md", "lab.html", ("apports", "tob", "rythme", "robustesse")),
+            ("README.md", "lab-en.html", ("flows", "belgian-tax", "cadence", "robustness")),
+        ):
+            intro = (ROOT / filename).read_text(encoding="utf-8").split("\n## ", 1)[0]
+            self.assertIn("docs/classroom.md", intro)
+            self.assertIn("docs/install.md#codex", intro)
+            self.assertIn("$trade-replay", intro)
+            demos = []
+            for name, anchor in zip(names, ("flows", "trade", "cadence", "audit")):
+                self.assertIn(f"https://patate09.github.io/trade-replay-lab/{page}#{anchor}", intro)
+                self.assertIn(f"`python -B replay.py {name} --demo`", intro)
+                result = execute(cli.parse_args([name, "--demo", "--json"]))
+                self.assertTrue(result["synthetic"] and result["paper_only"])
+                self.assertEqual(result["state"], "ESTIMATE")
+                demos.append(result)
+            implementations.append(demos)
+            flows, tax, cadence, audit = demos
+            amounts = [(flows["change"], 0), (flows["net"], 0), (tax["exits"]["stop"]["net"], 2),
+                       (tax["exits"]["gap"]["net"], 2), (cadence["monthly"]["costs"], 0),
+                       (cadence["grouped"]["costs"], 0), (audit["net"], 0), (audit["net_without_best"], 0)]
+            for value, places in amounts:
+                formatted = f"{abs(value):.{places}f}"
+                expected = formatted.replace(".", ",") + " €" if ".fr." in filename else "€" + formatted
+                self.assertIn(expected, intro)
+        self.assertEqual(*implementations)
+
     def test_bilingual_worksheets_match_the_demos_and_keep_answers_folded(self):
         page = PAGE.read_text(encoding="utf-8")
         cli = parser()

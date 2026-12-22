@@ -1,10 +1,25 @@
 # Trade Replay Lab
 
-[English](README.md) · [Calcul détaillé](docs/fict.md#français) · [Test de l’exemple](tests/test_first_minute.py)
+[**Ouvrir l’atelier**](https://patate09.github.io/trade-replay-lab/lab.html#flows) · [English](README.md) · [Utiliser dans Codex](docs/install.md#codex) · [Imprimer la leçon](docs/classroom.md#français) · [Vérifier le calcul](docs/verification.md)
+
+**Le solde peut augmenter de 430 € alors que le portefeuille perd 70 €.** Au départ, 1 000 €. Un versement de 500 €. À la fin, 1 430 €. Le résultat vaut `1 430 − 1 000 − 500 = −70 €`. [Modifie le versement](https://patate09.github.io/trade-replay-lab/lab.html#flows) pour voir ce qui change.
+
+Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hors ligne. Choisis une question et essaie les chiffres fictifs. **Aucun compte, flux de marché ou envoi de fichier nécessaire.** Recherche expérimentale sur papier, sans ordre réel, sélection de titre ni conseil financier.
+
+| Ouvrir un calculateur | Ce que montre cet exemple | Reproduire depuis le laboratoire |
+|---|---|---|
+| [Ai-je gagné ou versé cet argent ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Le versement de 500 € masque une perte. Les frais sont déjà déduits du solde. Leur détail est inconnu. | `python -B replay.py apports --demo` |
+| [Que se passe-t-il si le prix saute sous le stop ?](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Dans le cas belge éligible, coche la taxe. La perte passe de 27,43 € au stop de 48 € à 57,33 € si le prix d’exécution tombe à 45 €. | `python -B replay.py tob --demo` |
+| [Combien coûte la fréquence des achats ?](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Douze achats et une revente coûtent 26 €. Quatre achats groupés et la même revente coûtent 10 €. Certains achats sont retardés de deux mois. | `python -B replay.py rythme --demo` |
+| [Trois hausses sur quatre couvrent-elles les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#audit) | 6 € bruts − 16 € de frais = **−10 € nets**. Sans la meilleure clôture, il reste −16 €. | `python -B replay.py robustesse --demo` |
+
+Dans Codex, essaie **« $trade-replay Explique-moi l’exemple du versement. Pourquoi la perte en euros et le recul de l’indice diffèrent-ils ? »** Le skill peut aussi relire un journal fictif, comparer des comptes d’entreprise datés et rejouer un historique local. [Exemples et limites](docs/validation.md#skill-0100).
+
+L’exercice des versements accepte 17 devises, une à la fois. L’analyse d’une série accepte des coûts déclarés dans cinq devises. Les exercices sur les prix et les achats réguliers utilisent les [barèmes EUR datés](.agents/skills/trade-replay/references/FEES.md) pour des actions entières au comptant en ligne. Le [cas fiscal belge](.agents/skills/trade-replay/references/TOB.md) a des conditions précises. Les versements de 102 € par mois pendant 12 mois financent deux actions à 50 € par mois et le courtage, à cours fixe. Reporter un achat modifie aussi l’exposition au marché. Ces exemples ne prédisent ni économies ni rendement.
 
 ## Si je revends au même prix, combien est-ce que je perds ?
 
-[**Défi · le cours monte de 1 %**](https://patate09.github.io/trade-replay-lab/#defi) · [Démo expérimentale](https://patate09.github.io/trade-replay-lab/) · [Ouvrir la page autonome dans le dossier du projet](docs/index.html)
+[**Défi · le cours monte de 1 %**](https://patate09.github.io/trade-replay-lab/#defi) · [Calcul rapide expérimental](https://patate09.github.io/trade-replay-lab/) · [Ouvrir la page autonome dans le dossier du projet](docs/index.html)
 
 Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pour conserver le seul fichier HTML nécessaire. Aucun montant ne quitte le navigateur. Aucun conseil financier.
 
@@ -18,7 +33,9 @@ Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pou
 
 **50,40 € est le premier prix qui couvre le courtage.** Au pas supposé de 0,01 €, le centime précédent laisse une perte. La hausse de 0,80 % correspond à `4 ÷ 500 × 100`. Aucune hausse n’est prévue. Si les actions tombent à zéro sans revente ni récupération, la perte serait de **502 €** dans cet exemple.
 
-L’exemple s’adresse aux [débutants qui découvrent les frais en Belgique](docs/public.md). Actions entières au comptant, un achat et une revente en ligne, compte et cours EUR. [Saxo Belgique Bronze à Bruxelles, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effet au 1er octobre 2025, catalogue consulté le 21 décembre 2026. Pour chaque transaction, retenir le plus élevé entre 2 € et 0,08 % du montant. Recalculer à la revente. Tarif à vérifier. Fiscalité personnelle inconnue. Taxes, écarts de prix, glissement et autres frais exclus. Aucun ordre ni conseil financier.
+[Public et sources](docs/public.md) · [Calcul détaillé](docs/fict.md#français) · [Test de l’exemple](tests/test_first_minute.py).
+
+**Cas limité au courtage.** Actions entières au comptant, un achat et une revente en ligne, compte et cours EUR. [Saxo Belgique Bronze à Bruxelles, p. 2](https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205), effet au 1er octobre 2025, catalogue consulté le 21 décembre 2026. Pour chaque transaction, retenir le plus élevé entre 2 € et 0,08 % du montant. Recalculer à la revente. Tarif à vérifier. Fiscalité personnelle inconnue. Taxes, écarts de prix, glissement et autres frais exclus. Aucun ordre ni conseil financier.
 
 ### Que puis-je demander au skill ?
 

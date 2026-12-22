@@ -1,5 +1,27 @@
 # Reproducing the checks
 
+## Skill 0.10.0
+
+Start with the [French](https://patate09.github.io/trade-replay-lab/lab.html#flows) or [English](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) workshop. Run the same exercises with `python -B replay.py` from the lab or `python -B scripts/run.py` from the skill folder. All cases are fictional. Add `--json` to check every field. The first web tab and command compare the same €1,000 opening balance and transfer. On the trading tab, opt into TOB only for the precise fictional case described. The other exercises do not apply that tax.
+
+| Question | Français | English | Reproducible result |
+|---|---|---|---|
+| A deposit or a gain? | `apports --demo` | `flows --demo` | Over 56 days the balance rises by €430, the net contribution is €500 and the result is −€70. The index falls 20% and ends down 12%. The unchanged cash comparison ends at €1,500. [Method](../.agents/skills/trade-replay/references/FLOWS.md). |
+| One good close? | `robustesse --demo` | `robustness --demo` | Three gross wins become one net win. Removing one best close changes −€10 into −€16. Drawdown at closes is €2 before the declared split and €14 after it. [Limits](../.agents/skills/trade-replay/references/AUDIT.md). |
+| Twelve months of purchases? | `rythme --demo` | `cadence --demo` | 12 × €102 = €1,224. With a fixed €50 price, both cases end with 24 shares before one sale. Commissions of €26 versus €10, thresholds of €51.09 and €50.42. Delays of up to two months change exposure. [Conditions](../.agents/skills/trade-replay/references/CADENCE.md). |
+| What if the gap crosses my limit? | `tob --demo` | `belgian-tax --demo` | A €503.75 debit, −€7.50 at the original price, −€0.03 at €50.75 and +€0.07 at €50.76. With €2.46 net at €51 and €27.43 lost at €48 the two-outcome threshold is 27.43 / (2.46 + 27.43) ≈ 91.77%. The gap to €45 loses €57.33. [Scope and laws](../.agents/skills/trade-replay/references/TOB.md). |
+
+The last three EUR demos use [Belgian online brokerage](../.agents/skills/trade-replay/references/FEES.md) with one fee per order. The TOB case adds a 0.35% tax on the value traded per side in its explicitly confirmed scope. They exclude personal capital gains tax, withholding, spread, slippage and other fees. No FX. No savings return can be inferred without the relevant dated rate, matching cash flows, value dates and tax treatment. A chosen gap cannot bound the loss.
+
+### Edge cases to verify
+
+1. Enter a withdrawal of 900 against a pre-transfer value of 800. No prior result should remain visible. Set the flow to +300. The monetary result becomes +130.
+2. On the trading tab, take one share at €3, target €8, stop €1, actual gap fill €0.01, cash €5, loss limit €6. At €2 brokerage per side the gap needs €1.99 beyond the initial debit. The loss is €6.99. With the optional Belgian scope the loss is €7.
+3. For the monthly purchases enter €101.99 per month. The first monthly order falls short by €0.01. Later contributions cannot fund it.
+4. Add €0.50 per close in the review. The stressed net becomes −€12. Open the public example link separately. It must start from the original −€10 without any data in its URL.
+
+[Build both pages locally](../tools/build_lab.py) using `python -B tools/build_lab.py`. Use `--write` only to regenerate after reviewing a source change. [Page checks](../tests/test_lab_page.py) enforce the content policy, local data and fixed links. [Charge parity](../tests/test_charges_web.py) and [portfolio parity](../tests/test_insights_web.py) compare JavaScript with Python. [Classroom checks](../tests/test_classroom.py) exercise the printed figures. No external adoption is inferred from these tests.
+
 ## Skill 0.9.0
 
 Use the [current source branch](https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais) or a matching local build. A previous release can have different commands. From the lab run `python -B replay.py` followed by the arguments in the table. From an extracted skill start with `python -B scripts/run.py`. No example in this table writes a journal. The exercises are fictional.

@@ -1,8 +1,17 @@
-# À qui sert le vérificateur de frais ?
+# À qui servent les ateliers ?
 
-**Une personne francophone qui découvre les actions au comptant en Belgique et se demande ce qu’elle perd si le cours reste inchangé.** Elle connaît un montant en euros, parfois une quantité et un prix. Elle peut ignorer que le minimum de courtage s’applique deux fois.
+Les exercices s’adressent à toute personne qui veut distinguer le mouvement d’un cours, la variation d’un compte et le résultat après frais. On entre par une question et on peut ensuite contrôler le détail dans le skill. La langue, l’âge et l’intermédiaire ne déterminent jamais la fiscalité d’une personne.
 
-Le premier essai utilise dix actions fictives, sans titre à choisir, sans compte à connecter ni relevé à fournir. Les personnes qui animent des ateliers d’éducation financière pour adultes peuvent réutiliser cet exercice. La langue, l’âge et le courtier ne déterminent jamais la fiscalité d’une personne.
+| Situation | Premier exercice fictif | Preuve de compréhension recherchée |
+|---|---|---|
+| Première opération | [Achat et revente au même prix](https://patate09.github.io/trade-replay-lab/) | Distinguer les 500 € d’actions, les 502 € débités et les 498 € récupérés. |
+| Versements sur un portefeuille | [Dépôt ou résultat ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Retrouver la perte de 70 € et expliquer pourquoi l’indice et le compte peuvent évoluer différemment. |
+| Achats réguliers | [Facturer chaque mois ou grouper](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Refaire le calcul du courtage et identifier les mois sans exposition. |
+| Analyse du risque | [Stop, gap et fiscalité](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Séparer le déclenchement du stop du prix exécuté et vérifier le besoin de trésorerie. |
+| Évaluation d’une méthode | [Clôtures et série de pertes](https://patate09.github.io/trade-replay-lab/lab.html#audit) | Expliquer la différence entre une fréquence brute, un résultat net et un test choisi après coup. |
+| Enseignement et développement | [Fiche de groupe](classroom.md) et [réutilisation du calcul](reuse.md) | Reproduire un résultat avec les hypothèses, sa source et une limite, sans données personnelles. |
+
+Le [parcours en anglais](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) utilise les mêmes exercices. Le nombre de devises disponibles ne mesure pas la couverture fiscale. Le calcul du portefeuille accepte 17 devises une à la fois. Les coûts déclarés d’une série en acceptent cinq. Le catalogue du vérificateur de courtage reste limité à 49 barèmes EUR datés, dont quatre à Bruxelles pour l’exercice de TOB. Les autres pays n’ont pas de profil fiscal automatique.
 
 ## Ce que les sources permettent de dire
 
@@ -14,6 +23,8 @@ Sources publiques lues le 22 décembre 2026. Les observations portent sur des po
 | Au troisième trimestre 2024, la valeur médiane d’une transaction sur actions dans [l’étude de la FSMA, p. 4, publiée le 23 janvier 2025](https://www.fsma.be/sites/default/files/media/files/2025-01/2024_q3_retail_investor_dashboard.pdf#page=4) est de 1 527 €. | Les 500 € de l’exemple illustrent le poids d’un minimum sur un petit montant. Ce choix pédagogique ne fixe aucun budget conseillé. |
 | [Wikifin, 24 avril 2026](https://www.wikifin.be/fr/epargner-et-investir/produits-dinvestissement/action/quels-sont-les-frais-lors-dinvestissements-en) distingue les commissions à l’achat et à la vente, les taxes et les autres frais. [Saxo Belgique, 10 juin 2026](https://www.help.saxo/hc/fr-be/articles/24133119654557-Commencez-vous-%C3%A0-investir-sans-pi%C3%A8ges) illustre le poids d’un minimum de courtage. | Afficher séparément le montant investi, le débit à l’achat et le résultat après les deux commissions. Écrire « courtage seul » près du seuil. |
 | [Saxo Belgique, 20 juillet 2026](https://www.help.saxo/hc/fr-be/articles/33487567063325-O%C3%B9-puis-je-trouver-les-co%C3%BBts-estim%C3%A9s-et-les-imp%C3%B4ts-d-un-ordre) explique déjà comment son aperçu estime notamment commission, taxe boursière et écart entre les cours acheteur et vendeur. | Vérifier si on peut nommer le premier prix qui couvre le courtage, sans compte ni opération réelle. Le chiffrage complet du prestataire reste nécessaire. |
+
+L’[alerte pédagogique de la SEC révisée le 18 août 2026](https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15) explique pourquoi le seuil de déclenchement peut différer du prix exécuté. Le [manuel de calcul du CFA Institute](https://www.gipsstandards.org/standards/gips-standards-for-asset-owners/gips-standards-handbook-for-asset-owners/) décrit le chaînage des sous-périodes. Ces sources justifient deux choix de calcul. Elles ne démontrent ni la demande pour le produit ni une conformité professionnelle.
 
 ## L’exemple à tester
 
