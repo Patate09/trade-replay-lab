@@ -61,7 +61,7 @@ def request(args):
                     or (reason == "tariff" and args.tariff is not None)):
                 raise
             asked.add(reason)
-            print(MESSAGES[reason][lang == "en"], file=sys.stderr)
+            print(exc.message(lang), file=sys.stderr)
             reply = input().strip()
             if not reply:
                 raise
@@ -169,7 +169,8 @@ def check(args):
         return {**envelope, **calculate(request(args))}
     except QuestionError as error:
         return {**envelope, "state": "INCOMPLETE", "reason": error.reason,
-                "message": MESSAGES[error.reason][args.language == "en"]}
+                "message": error.message(args.language),
+                **({"missing": list(error.missing)} if error.missing else {})}
     except (Problem, OSError, TypeError, KeyError, ValueError, ArithmeticError, EOFError):
         # A local path, malformed input or exception detail must never become part of the reply.
         return {**envelope, "state": "INCOMPLETE", "reason": "range",

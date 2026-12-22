@@ -27,6 +27,62 @@ def call(folder, *args, skill=False, env=None):
 
 
 class FeeQuestions(Local):
+    def test_real_skill_prompt_and_only_the_explicit_invocation_are_safe_to_strip(self):
+        ui = (SKILL/"agents/openai.yaml").read_text(encoding="utf-8").splitlines()
+        prompt = json.loads(next(l.split(": ", 1)[1] for l in ui if l.strip().startswith("default_prompt:")))
+        for raw in (prompt, "$trade-replay 10 actions fictives à 50 € chez Saxo Belgique Bronze à Bruxelles",
+                    "Use $trade-replay, 10 fictional shares at €50 with Saxo Belgium Bronze in Brussels",
+                    "$trade-replay 10 paper shares at €50 with Saxo Belgium Bronze in Brussels"):
+            with self.subTest(raw=raw):
+                result = ask(raw)
+                self.assertEqual(result["state"], "ESTIMATE")
+                self.assertEqual((result["quantity"], result["gross_entry"], result["debit"]), (10, 500, 502))
+                self.assertEqual(result["tariff"]["id"], BRUSSELS)
+        for raw in ("$trade-replay 10 actions à $50", "$trade-replay 10 shares at €50 account USD",
+                    "$trade-replay-else 10 actions à 50 €", "$trade-replay -10 actions à 50 €",
+                    "10 actions à 50 € $trade-replay", "$trade-replay Achète 10 actions à 50 €"):
+            self.assertEqual(ask(raw, "--tarif", BRUSSELS)["state"], "INCOMPLETE")
+
+    def test_do_not_multiply_a_total_or_spend_more_than_an_all_in_amount(self):
+        for suffix in ("pour la totalité", "pour l’achat complet", "pour tout le lot",
+                       "pour la position entière", "toutes ensemble", "pour la totalité des titres",
+                       "for the whole purchase", "for the entire position", "combined", "overall",
+                       "for both shares", "for the whole order"):
+            with self.subTest(suffix=suffix):
+                data = ask("10 actions à 500 € " + suffix, "--tarif", BRUSSELS)
+                self.assertEqual(data.get("reason"), "total")
+                self.assertNotIn("gross_entry", data)
+        for raw in ("J’investis 500 € en incluant les frais", "Pour 500 € dont les frais",
+                    "J’investis 500 € avec les frais inclus", "Pour 500 € courtage compris",
+                    "Pour 500 € tout inclus", "Pour 500 € y compris le courtage",
+                    "I invest €500 including commissions", "I invest €500 including all brokerage fees",
+                    "I invest €500 inclusive of fees", "I invest €500 commissions included",
+                    "I invest €500 including brokerage", "I invest €500 with fees included"):
+            with self.subTest(raw=raw):
+                data = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(data.get("reason"), "amount")
+                self.assertNotIn("debit", data)
+
+    def test_follow_up_only_requests_missing_parts_and_reuses_the_purchase(self):
+        q = "J’investirais 500 € hors frais sur une action à Bruxelles avec mon compte en EUR chez Saxo Belgique"
+        incomplete = ask(q)
+        self.assertEqual(incomplete["reason"], "tariff")
+        self.assertEqual(incomplete["missing"], ["tier"])
+        self.assertNotIn("tariff", incomplete)
+        self.assertNotIn("debit", incomplete)
+        for text, keys in (("10 actions à 50 € chez Saxo Belgique Bronze", ["market"]),
+                           ("10 shares at €50 with Saxo Silver in Brussels", ["entity"]),
+                           ("10 actions à 50 € chez Saxo Belgique", ["tier", "market"]),
+                           ("10 shares at €50 with Bolero", ["market"])):
+            self.assertEqual(ask(text)["missing"], keys)
+        with patch("sys.stdin.isatty", return_value=True), \
+                patch("builtins.input", side_effect=[q, "Bronze"]) as read, contextlib.redirect_stderr(io.StringIO()):
+            data = ask()
+        self.assertEqual(read.call_count, 2)
+        self.assertEqual((data["quantity"], data["gross_entry"], data["debit"]), (None, 500, 502))
+        self.assertEqual(data["break_even_value"], 504)
+        self.assertFalse(list(self.d.iterdir()))
+
     def test_natural_question_without_an_instrument_or_profile(self):
         for text in (EXAMPLE["fr"], EXAMPLE["en"], "10 titres à 50,00 euros chez Saxo Belgique Bronze à Bruxelles",
                      "10 × 50 € SAXO-BE-BRU-BRONZE", "10x50€ avec le tarif saxo-be-bru-bronze",

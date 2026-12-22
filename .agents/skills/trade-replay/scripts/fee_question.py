@@ -76,9 +76,20 @@ MESSAGES = {
 
 
 class QuestionError(Problem):
-    def __init__(self, reason):
+    def __init__(self, reason, missing=()):
         self.reason = reason
+        self.missing = tuple(missing)
         super().__init__(reason)
+
+    def message(self, lang):
+        if not self.missing:
+            return MESSAGES[self.reason][lang == "en"]
+        questions = {
+            "entity": ("Quelle entité nationale de Saxo ?", "Which national Saxo entity?"),
+            "tier": ("Quelle formule Saxo (Bronze, Silver ou Gold) ?", "Which Saxo plan (Bronze, Silver or Gold)?"),
+            "market": ("Quelle place de cotation ?", "Which exchange?"),
+        }
+        return " ".join(questions[key][lang == "en"] for key in self.missing)
 
 
 @dataclass(frozen=True)
@@ -159,10 +170,18 @@ def choose_schedule(text, explicit):
                 or (venues and row["market"] not in venues)):
             raise QuestionError("conflict")
         return row["id"], text
-    if not families or not venues:
+    if not families:
         raise QuestionError("tariff")
-    if families == {"SAXO-BE"} and (not levels or not words.intersection({"be", "belgique", "belgium", "belge"})):
-        raise QuestionError("tariff")
+    missing = []
+    if families == {"SAXO-BE"}:
+        if not words.intersection({"be", "belgique", "belgium", "belge"}):
+            missing.append("entity")
+        if not levels:
+            missing.append("tier")
+    if not venues:
+        missing.append("market")
+    if missing:
+        raise QuestionError("tariff", missing)
     matches = [r for r in rows if r["source"] in families and r["market"] in venues and r["quote"] == "EUR"
                and (not levels or r["tier"].lower() in levels)]
     if len(matches) != 1:
@@ -191,13 +210,18 @@ SERVICE = re.compile(
 )
 ALL_IN = re.compile(
     r"\b(?:frais (?:de courtage )?(?:compris|inclus|deduits)|tout compris|toutes? taxes? comprises?|"
-    r"all[ -]in|including (?:brokerage )?fees|fees included|commissions? (?:incluses?|comprises?)|"
+    r"tout inclus|courtage (?:compris|inclus)|(?:incluant|comprenant|dont|y compris|avec) "
+    r"(?:(?:tous |toutes )?(?:les? |la ))?(?:frais|commissions?|courtage)|"
+    r"all[ -]in|(?:including|inclusive of|incl\.) (?:all )?(?:brokerage )?(?:fees?|commissions?|brokerage)|"
+    r"(?:fees?|commissions?|brokerage) included|commissions? (?:incluses?|comprises?)|"
     r"ttc|nets? de frais|apres frais|after fees)\b"
 )
 
 
 def read_question(raw, tariff=None, day=None):
     text = normalize(raw)
+    # Strip only a real leading skill invocation. A dollar elsewhere is still a currency signal.
+    text = re.sub(r"^(?:(?:avec|use|using) )?\$trade-replay(?=$|[\s,:])[,:\s]*", "", text)
     if not text:
         raise QuestionError("question")
     if REFUSAL.search(text):
@@ -213,8 +237,13 @@ def read_question(raw, tariff=None, day=None):
     # Normalize space-grouped thousands only when every group is unambiguous.
     text = re.sub(r"(?<=[0-9]) (?=[0-9]{3}(?:\D|$))", "", text)
     text = re.sub(r"(?<=[0-9])x(?=[0-9])", " x ", text)
+    text = re.sub(r"\b(actions?|titres?) ficti(?:ves?|fs?)\b", r"\1", text)
+    text = re.sub(r"\b(?:fictional|paper|mock) (shares?|stocks?)\b", r"\1", text)
     if not COUNT.search(text):
-        text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text)
+        # "500 € hors frais sur une action" describes the asset, not a count at a unit price.
+        first_price = MONEY.search(text)
+        start = first_price.start() if first_price else len(text)
+        text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text[:start]) + text[start:]
     quantities, amounts = list(COUNT.finditer(text)), list(MONEY.finditer(text))
     if len(quantities) > 1 or len(amounts) > 1:
         raise QuestionError("conflict")
@@ -230,7 +259,8 @@ def read_question(raw, tariff=None, day=None):
     quantity = None
     if quantities:
         if (re.search(r"\b(?:au total|en tout|au global|pour (?:le tout|les|l'ensemble)|lots?|in total|"
-                      r"altogether|for all|ensemble)\b", text)
+                      r"totalite|pour (?:l'achat complet|la position entiere)|altogether|for all|ensemble|"
+                      r"for (?:the )?(?:whole|entire|both)|combined|overall)\b", text)
                 or re.match(r"(?:les|total|globalement|pour tous)\b", trailing)):
             raise QuestionError("total")
         count = quantities[0]
