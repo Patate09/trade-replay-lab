@@ -11,7 +11,7 @@ Use `apports` (French) or `flows` (English) with `--demo` or `--stdin` and optio
 ]}
 ```
 
-Le solde gagne 430 € et pourtant le portefeuille perd **70 €**. Le 30 janvier, les 800 € sont mesurés **avant** de verser 500 €. La deuxième période commence donc à 1 300 €. Le versement couvre une partie de la baisse visible. Il ne change pas la perte.
+Le solde gagne 430 € et pourtant le portefeuille perd **70 €**. Le 30 janvier, les 800 € sont mesurés **avant** de verser 500 €. La deuxième période commence donc à 1 300 €. Le versement masque la perte dans la variation du solde. Il ne change pas le résultat.
 
 | Step | Opening | Net value before flow | External flow | After flow | Money result |
 |---|---:|---:|---:|---:|---:|
@@ -21,7 +21,7 @@ Le solde gagne 430 € et pourtant le portefeuille perd **70 €**. Le 30 janvie
 - **Money.** `1,430 − 1,000 − 500 = −70 EUR`. At the same dates, cash with the same flows and no interest or fees ends at €1,500. This is a bookkeeping reference. No sourced savings rate or investable benchmark is supplied. If these cash flows require an overdraft, report the first impossible withdrawal and suppress the cash comparison.
 - **Restoring the nominal contributions.** With no more transfers, costs or taxes, the remaining €1,430 would need a further €70, or `70 / 1,430 × 100 ≈ 4.8951%`. This is a threshold, never a forecast. If nothing remains, no finite percentage recovers the loss.
 - **Time-weighted return (TWR).** Each subperiod starts immediately after the previous flow. Multiply the ratios of value before flow to starting balance and subtract one. Here `(800 / 1,000) × (1,430 / 1,300) − 1 = −12%`. This describes the path of a unit invested throughout. Do not divide the money loss by all deposits or apply TWR to them. Money results and TWR can have opposite signs.
-- **Drawdown.** Start a flow-neutral index at 1. Its levels are 1, 0.8 and 0.88. Maximum loss relative to any prior peak at the observation dates is `max(1 − level / peak) = 20%`. Regaining the old **index peak** from the last level requires `1 / 0.88 − 1 ≈ 13.6364%`. This is distinct from restoring the euros contributed. Intraperiod risk can be larger.
+- **Drawdown.** Start a flow-neutral index at 1. Its levels are 1, 0.8 and 0.88. Maximum loss relative to any prior peak at the observation dates is `max(1 − level / peak) = 20%`. Regaining the old **index peak** from the last level requires `1 / 0.88 − 1 ≈ 13.6364%`. This is distinct from restoring the euros contributed. Intraperiod risk can be larger. A percentage can round to 100% in JSON. Check `total_loss` and `index_level` before declaring a full loss.
 
 ## Input and limits
 

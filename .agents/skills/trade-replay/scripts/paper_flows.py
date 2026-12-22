@@ -18,8 +18,8 @@ DEMO = dict(currency="EUR", opening="1000.00", start="2026-01-02", rows=[
 ])
 CURRENCIES = frozenset("EUR USD GBP CHF CAD AUD NZD HKD SGD INR BRL MXN PLN SEK NOK DKK ZAR".split())
 ERRORS = {
-    "format": ("Donne une devise, un solde initial et 1 à 24 valeurs fictives. Voir apports --demo.",
-               "Supply a currency, an opening balance and 1–24 fictional values. See flows --demo."),
+    "format": ("Donne currency, start (date de départ), opening et rows (1 à 24 lignes date, value, flow).",
+               "Supply currency, start (opening date), opening and rows (1–24 entries with date, value, flow)."),
     "currency": ("Une seule devise prise en charge, sans conversion. Voir FLOWS.md.",
                  "Use one supported currency, without conversion. See FLOWS.md."),
     "date": ("Dates AAAA-MM-JJ strictement croissantes, une valeur juste avant chaque flux.",
@@ -115,6 +115,7 @@ def calculate_flows(data):
                             closing=after/100, net=movement/100,
                             costs=charge/100 if has_costs else None,
                             gross=(movement + charge)/100 if has_costs else None,
+                            index_level=float(index), total_loss=not index,
                             return_pct=float(100*(factor-1)), twr_pct=float(100*(index-1)),
                             drawdown_pct=float(100*drawdown)))
         day, before = end, after
@@ -130,6 +131,7 @@ def calculate_flows(data):
                 gross=(net+costs)/100 if has_costs else None, cash=cash_reference,
                 net_contributions=(opening+flows)/100, shortfall=shortfall/100,
                 recovery_pct=(0 if not shortfall else shortfall*100/before if before else None),
+                index_level=float(index), total_loss=not index,
                 twr_pct=float(100*(index-1)), max_drawdown_pct=float(100*worst),
                 index_recovery_pct=float(100*(peak/index-1)) if index else None)
 
@@ -161,9 +163,14 @@ def answer(result, lang):
     def amount(x):
         return number(x) + " " + r["currency"]
 
-    def pct(x):
+    def pct(x, *, bounded=False):
         if x is None:
             return tr("impossible à partir de zéro", "impossible from zero")
+        # A tiny positive remaining value can round to a full loss even in JSON.
+        if bounded and not r["total_loss"] and round(abs(x), 4) == 100 and -100 <= x < 0:
+            return "> −100 %"
+        if bounded and not r["total_loss"] and round(x, 4) == 100 and 0 < x <= 100:
+            return "< 100 %"
         if x and (abs(x) < .0001 or abs(x) > 10**9):
             return f"≈ {x:.5e}".replace("-", "−") + " %"
         return ("≈ " if round(x, 4) != x else "") + number(x, 4) + " %"
@@ -181,12 +188,13 @@ def answer(result, lang):
     else:
         lines.append(tr("Avant les seuls coûts indiqués", "Before listed charges only")
                      + f" · {amount(r['gross'])} − {amount(r['costs'])} = {amount(r['net'])}")
-    lines.append(tr("Pour combler la perte sans nouveau flux ni coût",
-                    "To close the loss with no further cash flow or cost")
-                 + f" · {amount(r['shortfall'])} · {pct(r['recovery_pct'])}")
+    if r["shortfall"]:
+        lines.append(tr("Pour combler la perte sans nouveau flux ni coût",
+                        "To close the loss with no further cash flow or cost")
+                     + f" · {amount(r['shortfall'])} · {pct(r['recovery_pct'])}")
     if r["cash"]["unavailable_at"]:
-        lines.append(tr("Sans intérêts ni frais, retrait impossible le ",
-                        "Cash without interest or fees cannot fund the withdrawal on ")
+        lines.append(tr("Référence en espèces sans intérêts ni frais, retrait impossible le ",
+                        "Cash comparison without interest or fees cannot fund the withdrawal on ")
                      + r["cash"]["unavailable_at"])
     else:
         lines.append(tr("Mêmes flux en espèces, sans intérêts ni frais", "Same flows in cash, no interest or fees")
@@ -194,11 +202,11 @@ def answer(result, lang):
     lines += [
         tr("Aucun taux d’épargne daté. Change et fiscalité non recalculés.",
            "No dated savings rate. FX and taxes are not recalculated."),
-        tr("Performance hors effet des flux", "Time-weighted return") + f" · {pct(r['twr_pct'])} · "
+        tr("Performance hors effet des flux", "Time-weighted return") + f" · {pct(r['twr_pct'], bounded=r["twr_pct"] < 0)} · "
         + tr("produit des rapports valeur avant flux / solde de début, moins 1",
              "product of pre-flow value / starting balance ratios, minus 1"),
         tr("Repli maximal de l’indice aux dates observées", "Index drawdown at observed dates")
-        + f" · {pct(r['max_drawdown_pct'])} · " + tr("retour au sommet", "back to the peak")
+        + f" · {pct(r['max_drawdown_pct'], bounded=True)} · " + tr("hausse du dernier niveau de l’indice au sommet", "rise from the last index level back to the peak")
         + f" · {pct(r['index_recovery_pct'])}",
         tr("Exercice fictif, sans prévision ni conseil financier.",
            "Paper exercise. No forecast or financial advice."),

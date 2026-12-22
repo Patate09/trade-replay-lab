@@ -146,3 +146,9 @@ Les 17 tests de calendrier et d’ordres séparés passent, dont 147 comparaison
 Le module `tob` / `belgian-tax` exige la déclaration du périmètre belge décrit dans [TOB.md](.agents/skills/trade-replay/references/TOB.md). Pour dix actions fictives à 50 EUR, l’aller-retour inchangé coûte 4 EUR de courtage et 3,50 EUR de TOB. Les seuils de 50,75 et 50,76 EUR donnent respectivement −0,03 et +0,07 EUR. Il existe même un exemple proportionnel où le centime suivant le premier seuil redevient négatif après arrondi de la taxe.
 
 Les démos française et anglaise ont reproduit ces montants et les pertes de 27,43 et 57,33 EUR aux sorties de 48 et 45 EUR. Les 19 tests ciblés de TOB, seuils et vérification indépendante passent. Aucun autre profil ou impôt n’est déduit du pays du courtier.
+
+## 2026-12-22 · Corriger deux ambiguïtés après relecture
+
+Une option saisie avant une commande anonyme permettait au message d’erreur de répéter un argument. Un indice strictement positif pouvait aussi s’afficher comme une perte totale. Les nouveaux cas ont d’abord produit 33 échecs et une erreur. La protection identifie maintenant chaque commande anonyme même après une option. Le calcul conserve le niveau de l’indice et un indicateur de perte totale. L’affichage donne une borne stricte si l’arrondi aurait masqué le solde restant. La comparaison avec les espèces et le niveau de départ du rebond sont précisés.
+
+Les 107 tests ciblés passent après correction, y compris les deux ordres d’arguments erronés sur les 16 noms français et anglais. Une contre-vérification locale séparée a contrôlé 855 trajectoires de flux et 1 497 rejets. Ce sont des contrôles logiciels sur des données fictives.

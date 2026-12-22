@@ -12,7 +12,7 @@ from base import SKILL
 from common import RELEASE
 from fee_question import QuestionError
 from paper_flows import DEMO, answer, calculate_flows
-from run import main
+from run import CHECKS, main
 
 
 def case(*rows, opening=1000, currency="EUR"):
@@ -144,6 +144,37 @@ class FlowAccounting(unittest.TestCase):
                      {**DEMO, "rows": [{**DEMO["rows"][0], "balance": 0}]}):
             with self.subTest(data=data), self.assertRaises(QuestionError):
                 calculate_flows(data)
+
+    def test_fraction_of_a_cent_is_never_labelled_total_loss(self):
+        for data in (case(("0.01", 0), opening=100_000),
+                     case(("0.01", "999999999.99"), ("0.01", 0), opening=1_000_000_000)):
+            r = calculate_flows(data)
+            self.assertFalse(r["total_loss"])
+            self.assertGreater(r["index_level"], 0)
+            for row in r["rows"]:
+                self.assertGreater(row["index_level"], 0)
+            self.assertIn("> −100", answer(r, "en"))
+            self.assertIn("< 100", answer(r, "fr"))
+        r = calculate_flows(case((0, 0)))
+        self.assertTrue(r["total_loss"])
+        self.assertEqual(r["index_level"], 0)
+        self.assertNotIn("> −100", answer(r, "fr"))
+
+    def test_money_result_and_return_to_peak_are_distinct(self):
+        r = calculate_flows(case((500, 0), (1000, 0)))
+        self.assertEqual((r["max_drawdown_pct"], r["index_recovery_pct"]), (50, 0))
+        self.assertNotIn("combler la perte", answer(r, "fr"))
+        self.assertIn("dernier niveau", answer(r, "fr"))
+        self.assertIn("last index level", answer(r, "en"))
+
+    def test_misordered_cli_flags_do_not_echo_free_text(self):
+        for cmd in ("frais", "fee-check", *CHECKS):
+            for args in (("--json", cmd, "--stdin", "PRIVATE-MARKER"), ("--PRIVATE-MARKER", cmd, "--demo")):
+                with self.subTest(cmd=cmd, prefix=args[0]):
+                    code, out, err = call(*args)
+                    self.assertEqual(code, 2)
+                    self.assertNotIn("PRIVATE-MARKER", out + err)
+                    self.assertIn(cmd + " --help", err)
 
     def test_json_privacy_and_fail_closed(self):
         for cmd in ("apports", "flows"):

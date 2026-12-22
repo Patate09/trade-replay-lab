@@ -17,10 +17,10 @@ from sample import example_window, files, sample_plan
 from tape import capsule
 from pricing import add_commands, run_pricing
 
-import paper_audit
-import paper_cadence
 import belgian_tob
 import brief_view
+import paper_audit
+import paper_cadence
 import paper_flows
 import paper_series
 import paper_tickets
@@ -65,7 +65,8 @@ class ReplayParser(argparse.ArgumentParser):
     def parse_args(self, args=None, namespace=None):
         # A misspelled flag or unquoted path can otherwise echo private text on stderr.
         args = sys.argv[1:] if args is None else args
-        if not args or (args[0] not in CHECKS and args[0] not in ("frais", "fee-check")):
+        protected = next((token for token in args if token in CHECKS or token in ("frais", "fee-check")), None)
+        if protected is None:
             return super().parse_args(args, namespace)
         from contextlib import redirect_stderr
         from io import StringIO
@@ -75,12 +76,12 @@ class ReplayParser(argparse.ArgumentParser):
         except SystemExit as exc:
             if exc.code:
                 message = ("Arguments invalides ou répétés. Mets le chemin ou la question entre guillemets. "
-                           "Voir frais --help." if args[0] == "frais" else
+                           "Voir frais --help." if protected == "frais" else
                            "Invalid or repeated arguments. Quote the path or question. See fee-check --help.")
-                if args[0] in CHECKS:
-                    message = (f"Arguments invalides ou répétés. Voir {args[0]} --help."
-                               if args[0] == CHECKS[args[0]][0]
-                               else f"Invalid or repeated arguments. See {args[0]} --help.")
+                if protected in CHECKS:
+                    message = (f"Arguments invalides ou répétés. Voir {protected} --help."
+                               if protected == CHECKS[protected][0]
+                               else f"Invalid or repeated arguments. See {protected} --help.")
                 print(message, file=sys.stderr)
             raise
 
