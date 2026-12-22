@@ -43,7 +43,7 @@ class ReplayParser(argparse.ArgumentParser):
     def parse_args(self, args=None, namespace=None):
         # A misspelled flag or unquoted path can otherwise echo private text on stderr.
         args = sys.argv[1:] if args is None else args
-        if not args or args[0] not in ("frais", "fee-check", "bilan", "brief"):
+        if not args or args[0] not in ("frais", "fee-check", "bilan", "brief", "serie", "series"):
             return super().parse_args(args, namespace)
         from contextlib import redirect_stderr
         from io import StringIO
@@ -55,9 +55,10 @@ class ReplayParser(argparse.ArgumentParser):
                 message = ("Arguments invalides ou répétés. Mets le chemin ou la question entre guillemets. "
                            "Voir frais --help." if args[0] == "frais" else
                            "Invalid or repeated arguments. Quote the path or question. See fee-check --help.")
-                if args[0] in ("bilan", "brief"):
-                    message = ("Arguments invalides ou répétés. Voir bilan --help." if args[0] == "bilan"
-                               else "Invalid or repeated arguments. See brief --help.")
+                if args[0] in ("bilan", "brief", "serie", "series"):
+                    message = (f"Arguments invalides ou répétés. Voir {args[0]} --help."
+                               if args[0] in ("bilan", "serie")
+                               else f"Invalid or repeated arguments. See {args[0]} --help.")
                 print(message, file=sys.stderr)
             raise
 
@@ -70,6 +71,8 @@ def parser():
     before_buy.register(sub)
     import trade_brief
     trade_brief.register(sub)
+    import paper_series
+    paper_series.register(sub)
     p = sub.add_parser("example", help="FICT in one screen, offline / Fiche FICT hors ligne")
     view = p.add_mutually_exclusive_group()
     view.add_argument("--lang", choices=("en", "fr"), default="en", help="Terminal language / Langue")
@@ -95,7 +98,8 @@ def parser():
     p.add_argument("--intent", default="assess",
                    choices=("assess", "followup", "order", "credentials", "advice", "promise", "leverage", "broker"))
     p.add_argument("--id")
-    sub.add_parser("rehearse", help="Exercice fictif complet et déterministe, en mémoire, sans journal")
+    p = sub.add_parser("rehearse", help="Exercice fictif complet et déterministe, en mémoire, sans journal")
+    p.add_argument("--summary", "--resume", choices=("fr", "en"), help="Texte court / Short text")
     options(sub.add_parser("demo", help="Run the deterministic offline example"))
     p = sub.add_parser("test", help="Replay a plan or the first opening-range breakout")
     inputs(p)
@@ -388,6 +392,9 @@ def execute(a):
     if a.cmd in ("bilan", "brief"):
         from trade_brief import command
         return command(a)
+    if a.cmd in ("serie", "series"):
+        from paper_series import command
+        return command(a)
     if a.cmd in ("frais", "fee-check"):
         from before_buy import check
         return check(a)
@@ -565,12 +572,22 @@ def main(argv=None):
         sys.stdout.reconfigure(errors="backslashreplace")
     try:
         args = parser().parse_args(argv)
-        if args.cmd in ("frais", "fee-check", "bilan", "brief", "example") and hasattr(sys.stdout, "reconfigure"):
+        terminal_views = ("frais", "fee-check", "bilan", "brief", "serie", "series", "example", "rehearse", "companies")
+        if args.cmd in terminal_views and hasattr(sys.stdout, "reconfigure"):
             # Windows pipes can use a legacy code page even when the terminal is UTF-8.
             sys.stdout.reconfigure(encoding="utf-8")
         result = execute(args)
-        if args.cmd in ("bilan", "brief"):
-            from brief_view import answer
+        if args.cmd in ("rehearse", "companies") and args.summary:
+            from short_reports import company_lines, rehearsal_lines
+            lines = (company_lines(result, args.summary, args.issuer) if args.cmd == "companies"
+                     else rehearsal_lines(result, args.summary))
+            print("\n".join(lines))
+            return 0
+        if args.cmd in ("bilan", "brief", "serie", "series"):
+            if args.cmd in ("bilan", "brief"):
+                from brief_view import answer
+            else:
+                from paper_series import answer
             print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
                   else answer(result, args.language))
             return 0 if result["state"] == "ESTIMATE" else 2

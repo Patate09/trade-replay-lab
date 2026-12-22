@@ -60,3 +60,20 @@ Accept decimal amounts to cents and moves to four decimal places. No exponent, p
 Use a documented fixed annual simple rate only. The optional object needs all ten fields. Require `currency` EUR, `annual_pct` gross rate, explicitly declared `tax_pct` and `fees_eur`, public HTTPS `source` without query, fragment, credentials or private content, `published`, `valid_from`, `valid_until` (inclusive), `value_from` and `value_until` (exclusive end). All dates are ISO. The publication must be no later than the start and the stated rate must cover every day. Never impute a tax jurisdiction or substitute a current rate for a past one. Do not turn a compound rate, conditional bonus or tiered product into this simple rate.
 
 Gross interest = debit × annual_pct / 100 × eligible days / 365. Net = interest − declared tax − declared fees. Compare via `passive.exit_minus_savings`. Never describe the source as verified by the calculator. It checks syntax and dates only. If `passive.unavailable` is set, give the reason and leave savings unknown. No passive comparator predicts what will happen.
+
+## A series of independent paper closes
+
+For “combien de mes gains sont absorbés par les frais ?”, use `python -B scripts/run.py serie --demo --json` for the fictional exercise, or `series` in English. For an explicitly supplied hypothetical sequence, use `serie --stdin --json` with the same literal input precautions. No actual trading history, pasted statement or identity. The object has exactly these four keys.
+
+```json
+{"account":"EUR","quote":"EUR","tariff":"SAXO-BE-BRU-BRONZE","trades":[
+  {"quantity":10,"unit_price":"50","exit":"50.20"},
+  {"quantity":10,"unit_price":"50","exit":"51"},
+  {"quantity":10,"unit_price":"50","exit":"49"},
+  {"quantity":10,"unit_price":"50","exit":"50.40"}
+]}
+```
+
+All rows are hypothetical and sequential with no overlap, under one dated schedule, at most 100 closes within 8 KiB. No compounding, trade selection, assumed bank balance or reordering. Zero means no recovery and no resale. For each close calculate gross and subtract both commissions at the actual prices. Count strictly positive amounts before display rounding. Keep zero nets separate. Show gross wins, net wins and how many gross wins became losses or ties. Maximum drawdown is the largest drop from a previous cumulative net peak starting at zero, measured only at closes. It cannot describe losses within a trade.
+
+In this example gross wins go from 3/4 to 1/4 after brokerage. Gross €6 − commissions €16 = −€10. Cumulative nets are −€2, +€4, −€10 and −€10. The decline from the €4 peak is €14. These counts do not estimate future success. This exercise cannot update or stand in for a validated [paper journal](JOURNAL.md).

@@ -20,6 +20,8 @@ def register(sub):
     mode.add_argument("--file", type=Path)
     p.add_argument("--as-of", help="Coupe UTC explicite à la minute, par exemple 2025-03-03T15:15Z")
     p.add_argument("--out", type=Path)
+    p.add_argument("--summary", "--resume", choices=("fr", "en"), help="Texte court / Short text")
+    p.add_argument("--issuer", help="Un identifiant de société pour le résumé / Show one issuer in a summary")
 
 
 def identifier(name):
@@ -163,11 +165,16 @@ def study(raw, as_of):
 def command(a):
     from company_html import index, note
     from company_sample import CUT, example
+    focus = getattr(a, "issuer", None)
+    if focus is not None and (not getattr(a, "summary", None) or a.out is not None):
+        raise Problem("Use --issuer with --summary and no export / --issuer exige un résumé sans export")
     if a.demo and a.as_of:
         raise Problem("La démonstration utilise une date de coupe fixe")
     if not a.demo and not a.as_of:
         raise Problem("Date de coupe UTC obligatoire pour un fichier local")
     data = study(example() if a.demo else strictly_json(a.file), CUT if a.demo else a.as_of)
+    if focus is not None and not any(card["issuer"]["id"] == focus for card in data["cards"]):
+        raise Problem("Unknown issuer at cutoff / Société absente à la date de coupe")
     if a.out:
         folder = fresh_folder(a.out)
         save(folder/"companies.json", data)

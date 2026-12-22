@@ -78,3 +78,11 @@ Les 100 tests ciblés du bilan, des comparaisons, des relevés, des commissions 
 Le lien `#defi` affiche un exercice isolé, sans reprendre les champs du calculateur. Un achat fictif de deux actions de 50 € devient 101 € avant frais. Les deux commissions de 2 € portent le résultat à −3 €. La réponse et les formules n’apparaissent qu’après le choix. L’utilisateur peut refaire l’exercice ou revenir au calculateur.
 
 Le premier essai mobile a révélé un mauvais positionnement après rechargement. La vue dédiée a ensuite été vérifiée dans Edge aux largeurs de 320, 375, 390 et 1 280 pixels. Les trois réponses, le clavier, le retour au premier bouton et le retour à l’exemple de 5 000 € fonctionnent. Aucun appel de données supplémentaire ni erreur de console pendant les interactions. Les cinq tests de la page et les trois contrôles JavaScript/Python ont réussi. L’aperçu local a été arrêté.
+
+## Relevé de résultats fictifs et comptes publics
+
+La [série](.agents/skills/trade-replay/references/BRIEF.md) isole la différence entre des clôtures positives avant frais et après frais. Trois hausses sur quatre peuvent coexister avec 6 € bruts, 16 € de commissions et −10 € nets. Le recul entre le pic des nets cumulés et le creux suivant atteint 14 € aux clôtures de cet exemple. Aucune fréquence n’est une prévision.
+
+Les résumés en français et anglais distinguent la répétition fictive du suivi d’un vrai journal. L’exemple avec quatre actions et un gap à 95 USD laisse −29,96 EUR, sans écrire de décision. La vue de société isolée présente les périodes et refuse un rapprochement entre année et trimestre. Elle ne nomme que l’identifiant public validé.
+
+Les 50 tests ciblés passent. Le contrôle des deux dossiers extraits et du code source a reproduit la série, le résumé de l’exercice et le cas de périodes non comparables avec les sockets Python bloqués.

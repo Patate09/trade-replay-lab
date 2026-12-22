@@ -567,7 +567,16 @@ def check_brief_install(root, launcher, version):
             and cases["comparer"]["split"]["unchanged_net"] == -22
             and cases["comparer"]["alternative"]["unchanged_net"] == -10
             and cases["step"]["exits"]["exit"]["net"] == -9.99, "Chiffres du bilan incohérents")
-    return cases
+    series = json.loads(offline_entry(root, launcher, "serie", "--demo", "--json"))
+    require(series["count"] == 4 and series["positive_gross"] == 3 and series["positive_net"] == 1
+            and series["net"] == -10 and series["max_drawdown"] == 14 and not series["forecast"],
+            "Série fictive incohérente")
+    company = offline_entry(root, launcher, "companies", "--demo", "--summary", "fr", "--issuer", "PAPER-E")
+    journal = offline_entry(root, launcher, "rehearse", "--summary", "en")
+    require("PAPER-E" in company and "PAPER-A" not in company and "15 %" in company
+            and "non comparable" in company and "REVIEW" in journal and "29.96" in journal,
+            "Résumé incomplet")
+    return cases, series, company, journal
 
 
 def check_fee_install(launchers, version):
@@ -620,7 +629,8 @@ def check_fee_install(launchers, version):
         require(first == (data, lines, statement, local, briefs) and before == installation_tree(root),
                 "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
-                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4)
+                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4,
+                series_and_short_reports_checked=True)
 
 
 def check_examples(launchers, card):
