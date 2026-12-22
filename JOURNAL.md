@@ -130,3 +130,7 @@ Le vérificateur garde une quantité isolée de un à dix écrite en français o
 Le cas d’essai devait retrouver une perte de 70 EUR malgré une hausse du compte de 430 EUR et un apport de 500 EUR. Les commandes `apports` et `flows` l’affichent, puis isolent le chemin d’une unité investie et l’écart avec les mêmes flux laissés en espèces sans intérêts. Les coûts manquants restent inconnus. Le routage commun des commandes anonymes protège aussi les erreurs d’arguments.
 
 Le premier essai échouait en l’absence du module. Les 61 tests ciblés de flux, séries, ordres séparés, bilan et question passent ensuite. Les huit tests de flux couvrent entre autres 125 chemins comparés à un calcul rationnel indépendant, les retraits, les frais déjà prélevés et le risque de double compte. Les deux démos ont été lancées hors ligne. Cette vérification ne mesure pas la compréhension humaine.
+
+## 2026-12-22 · Évaluer la fragilité d’un résultat
+
+La démo `robustesse` / `robustness` vérifie que trois clôtures positives sur quatre avant frais ne suffisent pas. Une seule reste positive après frais. Les 6 EUR bruts soumis à 16 EUR de courtage deviennent −10 EUR. En retirant une seule meilleure clôture, il reste −16 EUR. On peut déclarer des coûts complets fictifs dans cinq devises ou utiliser le catalogue EUR. Un découpage décidé à l’avance et un surcoût facultatif permettent une recherche descriptive. Les deux démos et les 20 tests d’audit et de séries passent hors ligne. Aucune fréquence n’est une prévision.
