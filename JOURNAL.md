@@ -118,3 +118,9 @@ Les deux README proposent une question complète sur plusieurs reventes et des e
 Le catalogue est identique à ceux des douze archives locales épinglées de 0.6.0 à 0.8.0. Ce constat ne prolonge aucun tarif. La page publique des niveaux Saxo Belgique confirme les deux paramètres utilisés pour Euronext Bronze. La date d’effet et les limites restent celles de la référence datée de [FEES.md](.agents/skills/trade-replay/references/FEES.md).
 
 Le validateur officiel de structure du skill et les 135 tests ciblés passent sur la préparation 0.9.0. Les contrôles intégraux sont à exécuter sur le commit propre avec [la procédure de vérification](docs/verification.md), sans fusion ni publication de version.
+
+## Contrôle contradictoire du sens des montants
+
+Une relecture indépendante a reproduit la confusion entre « dix actions à 500 € » et « 500 € pour les dix actions », des plafonds assimilés à du capital hors frais et des consignes anglaises ambiguës sur les unités. Le contrôle intégral en cours a refusé la différence entre Git et les modifications locales. Son résultat ne valide pas cette correction.
+
+Le vérificateur garde une quantité isolée de un à dix écrite en français ou en anglais, demande une précision sur les totaux ambigus et suspend tout cas de plafond ou de frais inclus. Le verbe anglais « be » ne suffit plus à identifier une entité belge. Les trois parcours structurés précisent qu’un prix de 50 € s’écrit 50.00. Les nouvelles formulations ont d’abord échoué. Les 65 tests ciblés passent après les corrections. Les neuf exercices et les calculs des deux README ont aussi été relus à partir de données fictives. Ces vérifications ne prouvent pas que toutes les formulations possibles sont comprises.

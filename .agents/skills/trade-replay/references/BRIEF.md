@@ -46,7 +46,7 @@ CASE
 | `start`, `end` | Optional valuation and comparison dates in YYYY-MM-DD. A start alone sets the fee date. For savings give both dates spanning 1 to 366 days. |
 | `savings` | Only if the user requests it and a source is available. See below. |
 
-Accept decimal amounts to cents and moves to four decimal places. No exponent, percentage sign, thousands separator, extra key or duplicate key. Use a decimal point in JSON numbers. Protect anonymous prompts too. Do not retry with weaker assumptions on `INCOMPLETE`. Identify the missing fact, or offer the relevant fictional exercise.
+Use **euros**, with at most two decimal places. For example, 50.00 means €50 and 5000 means €5,000. Use up to four decimal places for a move. No exponent, percentage sign, thousands separator, extra key or duplicate key. Use a decimal point in JSON numbers. Protect anonymous prompts too. Do not retry with weaker assumptions on `INCOMPLETE`. Identify the missing fact, or offer the relevant fictional exercise.
 
 ## Interpret in this order
 

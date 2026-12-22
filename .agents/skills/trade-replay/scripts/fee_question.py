@@ -178,7 +178,9 @@ def choose_schedule(text, explicit):
         raise QuestionError("tariff")
     missing = []
     if families == {"SAXO-BE"}:
-        if not words.intersection({"be", "belgique", "belgium", "belge"}):
+        # A standalone "be" is often an English verb, not a country declaration.
+        if not (words.intersection({"belgique", "belgium", "belge"})
+                or re.search(r"\bsaxo (?:bank )?be\b", text)):
             missing.append("entity")
         if not levels:
             missing.append("tier")
@@ -218,11 +220,47 @@ ALL_IN = re.compile(
     r"(?:(?:tous |toutes )?(?:les? |la ))?(?:frais|commissions?|courtage)|"
     r"all[ -]in|(?:including|inclusive of|incl\.) (?:all )?(?:brokerage )?(?:fees?|commissions?|brokerage)|"
     r"(?:fees?|commissions?|brokerage) included|commissions? (?:incluses?|comprises?)|"
-    r"ttc|nets? de frais|apres frais|after fees)\b"
+    r"ttc|nets? de frais|apres frais|after fees|inclus(?:e|es)?|compris(?:e|es)?|deduit(?:s|e|es)?|"
+    r"including|included|inclusive|incluant|comprenant|charges comprises)\b"
 )
 
 
 BEFORE_FEES = r"(?:hors (?:les )?frais|avant (?:les )?frais|before (?:the )?fees)"
+
+
+WORD_COUNTS = {word: i for words in (
+    "un deux trois quatre cinq six sept huit neuf dix", "one two three four five six seven eight nine ten"
+) for i, word in enumerate(words.split(), 1)}
+WORD_COUNTS.update(une=1, a=1)
+SPELLED = re.compile(r"\b(" + "|".join(WORD_COUNTS) + r") (?=(?:actions?|titres?|shares?|stocks?)\b)")
+CASH_LIMIT = re.compile(r"\b(?:budget|solde|available|max(?:imum)?|plafond|au plus|enveloppe|sans depasser"
+                        r"|at most|up to|no more than|spending limit|cash limit|cash cap)\b")
+TOTAL_LABEL = re.compile(
+    r"\b(?:total(?:e|ite)?|en tout|global(?:e|ement)?|lots?|"
+    r"pour (?:le tout|les|mes|l'ensemble|le groupe|le paquet|tout(?:es?)?|tous)|"
+    r"(?:toute )?la (?:ligne|position)(?: complete| entiere)?|l'achat complet|altogether|ensemble|"
+    r"for (?:all|(?:the )?(?:full|whole|entire|both|group|bundle))|combined|overall|all together)\b"
+)
+
+
+def normalize_count(text):
+    """Recognize isolated small counts. Never shorten a compound number to its last word."""
+    first = MONEY.search(text)
+    price_at = first.start() if first else len(text)
+    if COUNT.search(text[:price_at]) and TOTAL_LABEL.search(text[price_at:]):
+        return text  # A trailing "pour les dix actions" is a label, not a second order.
+
+    def convert(match):
+        if match.start() >= price_at and WORD_COUNTS[match[1]] == 1:
+            # "500 € hors frais sur une action" describes the asset. "€50 a share" describes the price.
+            return match[0]
+        prefix = text[:match.start()].rstrip()
+        if prefix and not re.search(r"(?:\b(?:achete|acheter|prends|prendre|sur|pour|for|across|buy|buying"
+                                    r"|purchased|bought|have|ai)|[:,])$", prefix):
+            raise QuestionError("quantity")
+        return str(WORD_COUNTS[match[1]]) + " "
+
+    return SPELLED.sub(convert, text)
 
 
 def explicit_gross_total(text, count, money):
@@ -235,7 +273,7 @@ def explicit_gross_total(text, count, money):
                               text[money.end():count.start()].strip())
     if not linked:
         return False
-    if re.search(r"\b(?:budget|solde|available|chaque|piece|par (?:action|titre)|each|per (?:share|stock)"
+    if re.search(r"\b(?:chaque|piece|par (?:action|titre)|each|per (?:share|stock)"
                  r"|a share|l'unite|l'action|le titre|prix unitaire|unit price)\b|/\s*(?:action|titre|share)", text):
         raise QuestionError("total")
     return True
@@ -253,7 +291,7 @@ def read_question(raw, tariff=None, day=None):
         raise QuestionError("currency")
     if SERVICE.search(text):
         raise QuestionError("service")
-    if ALL_IN.search(text):
+    if ALL_IN.search(text) or CASH_LIMIT.search(text):
         raise QuestionError("amount")
     if re.search(r"[−+]|-\s*[0-9]|[0-9]\s*%|\b(?:moins|minus)\s+[0-9]|\b(?:millions?|milliers?|thousand)\b", text):
         raise QuestionError("input")
@@ -262,11 +300,7 @@ def read_question(raw, tariff=None, day=None):
     text = re.sub(r"(?<=[0-9])x(?=[0-9])", " x ", text)
     text = re.sub(r"\b(actions?|titres?) ficti(?:ves?|fs?)\b", r"\1", text)
     text = re.sub(r"\b(?:fictional|paper|mock) (shares?|stocks?)\b", r"\1", text)
-    if not COUNT.search(text):
-        # "500 € hors frais sur une action" describes the asset, not a count at a unit price.
-        first_price = MONEY.search(text)
-        start = first_price.start() if first_price else len(text)
-        text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text[:start]) + text[start:]
+    text = normalize_count(text)
     quantities, amounts = list(COUNT.finditer(text)), list(MONEY.finditer(text))
     if len(quantities) > 1 or len(amounts) > 1:
         raise QuestionError("conflict")
@@ -289,10 +323,11 @@ def read_question(raw, tariff=None, day=None):
                 raise QuestionError("division")
             price = Decimal(cents) / 100
         else:
-            if (re.search(r"\b(?:au total|en tout|au global|pour (?:le tout|les|l'ensemble)|lots?|in total|"
-                          r"totalite|pour (?:l'achat complet|la position entiere)|altogether|for all|ensemble|"
-                          r"for (?:the )?(?:whole|entire|both)|combined|overall)\b", text)
-                    or re.match(r"(?:les|total|globalement|pour tous)\b", trailing)):
+            # "What are the total fees?" asks about charges, not the quoted price.
+            context = re.sub(r"\btotal (?:fees?|commission|brokerage|charges)\b"
+                             r"|(?:[,?] |combien de |quels )(?:frais|commissions?) (?:en tout|au total)\b",
+                             " ", text)
+            if TOTAL_LABEL.search(context) or re.match(r"(?:les|pour tous)\b", trailing):
                 raise QuestionError("total")
             join = text[count.end():money.start()].strip()
             if count.end() > money.start() or not (
@@ -302,12 +337,16 @@ def read_question(raw, tariff=None, day=None):
         first, second = sorted((count, money), key=lambda m: m.start())
         text = text[:first.start()] + " " + text[first.end():second.start()] + " " + text[second.end():]
     else:
+        if (re.search(r"\b(?:actions?|titres?|shares?|stocks?)\b", text[:money.start()])
+                or re.search(r"\b(?:pour|for|sur|across)\s+(?:[\w'-]+\s+){0,4}(?:actions|titres|shares|stocks)\b",
+                             trailing)):
+            raise QuestionError("quantity")
         if re.search(r"par (?:action|titre)|l'unite|l'action|le titre|chaque|piece|per share|each|prix unitaire"
                      r"|/\s*(?:action|titre|share)", text):
             raise QuestionError("quantity")
         # A trailing "pour couvrir les frais" says nothing about a preceding unit price.
         prefix, suffix = text[:money.start()].strip(), text[money.end():].strip()
-        if re.search(r"\b(?:budget|solde|available)\b", text) or not (
+        if not (
                 re.search(r"\b(?:pour|investis|investir|invest|investing|mets|mettre|achete|acheter|montant de|hors frais|before fees)$", prefix)
                 or re.match(rf"(?:d'actions|de titres|of shares|worth|{BEFORE_FEES})\b", suffix)
                 or money[0] == text):

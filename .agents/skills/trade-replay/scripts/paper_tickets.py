@@ -26,7 +26,8 @@ ERRORS = {
     "tickets": ("Une seule ligne fictive. De 1 à 20 achats et de 1 à 20 ventes facturés séparément. "
                 "Pour chacun, quantité entière et prix positif au centime en EUR.",
                 "One fictional position. Use 1 to 20 separately charged purchases and 1 to 20 sales. "
-                "Give a whole share count and a positive EUR price in cents for each."),
+                "Give a whole share count and a positive price in euros, with at most two decimals "
+                "(50.00 for €50)."),
     "balance": ("La somme des quantités achetées doit égaler celle des quantités revendues.",
                 "Purchased and resold share counts must match."),
     "range": ("Montant hors des limites ou opération hors du barème documenté.",

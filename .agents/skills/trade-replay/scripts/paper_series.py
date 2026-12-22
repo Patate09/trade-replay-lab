@@ -21,7 +21,8 @@ ERRORS = {
               "Provide 1 to 100 consecutive fictional trades."),
     "trade": ("Chaque opération exige seulement quantity, unit_price et exit. Utilise des actions entières "
               "et des prix en euros au centime.",
-              "Each trade requires only quantity, unit_price and exit. Use whole shares and EUR prices in cents."),
+              "Each trade requires only quantity, unit_price and exit. Use whole shares and prices in euros, "
+              "with at most two decimals (50.00 for €50)."),
     "range": ("Achat, sortie ou point mort hors du barème documenté ou des limites du calcul.",
               "Entry, exit or break-even outside documented terms or calculation limits."),
     "conflict": ("Chaque champ JSON doit apparaître une seule fois dans son objet.",

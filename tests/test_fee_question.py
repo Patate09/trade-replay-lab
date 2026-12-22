@@ -91,6 +91,67 @@ class FeeQuestions(Local):
                 self.assertNotIn("gross_entry", result)
                 self.assertNotIn("debit", result)
 
+    def test_punctuation_and_total_labels_cannot_multiply_the_purchase(self):
+        for suffix in ("(total hors frais)", ", total avant frais", "— prix total", "pour la ligne",
+                       "pour toute la ligne", "la position entière", "pour l’ensemble des titres",
+                       "(total before fees)", "for the full position", "for the entire lot", "all together",
+                       "au global", "montant global", "la ligne complète", "pour le groupe", "pour toutes",
+                       "pour tout", "pour toutes les actions", "pour le paquet", "for the group", "for the lot",
+                       "for the bundle", "for all ten", "pour mes dix titres", "les dix actions ensemble"):
+            with self.subTest(suffix=suffix):
+                data = ask("10 actions à 500 € " + suffix, "--tarif", BRUSSELS)
+                self.assertEqual(data.get("reason"), "total")
+                self.assertNotIn("gross_entry", data)
+
+    def test_spelled_counts_keep_their_unit_and_ambiguous_quantities_stop(self):
+        for raw, count in (("dix actions à 500 € hors frais", 10), ("Ten shares at €500 before fees", 10),
+                           ("Si j’achète deux actions fictives à 500 €", 2),
+                           ("If I buy three fictional shares at €500", 3),
+                           ("Je mets en tout 500 € avant frais sur dix actions", 10)):
+            with self.subTest(raw=raw):
+                result = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(result.get("quantity"), count)
+                self.assertEqual(result["gross_entry"], 500 if "en tout" in raw else 500 * count)
+        for raw in ("quatre-vingt-dix actions à 500 € hors frais", "cent dix actions à 500 € hors frais",
+                    "two hundred ten shares at €500 before fees", "twenty-one shares at €500 before fees",
+                    "vingt et une actions à 500 € hors frais", "un millier d’actions à 500 € hors frais",
+                    "quelques actions à 500 € hors frais", "500 € avant frais pour quinze actions",
+                    "dix actions et 3 titres à 500 €", "actions à 500 € hors frais"):
+            with self.subTest(raw=raw):
+                self.assertEqual(ask(raw, "--tarif", BRUSSELS)["state"], "INCOMPLETE")
+
+    def test_a_spending_cap_is_never_passed_as_principal(self):
+        for raw in ("Je peux investir 500 € au maximum", "J’investis 500 € max.", "Pour 500 € au plus",
+                    "J’investis 500 € sans dépasser mon plafond", "Je peux mettre 500 € grand maximum",
+                    "I can invest €500 at most", "I could invest €500 max", "Up to €500 before fees",
+                    "500 € hors frais si possible, plafond ferme", "10 actions à 50 € budget tout inclus",
+                    "Pour 10 € frais d’achat compris", "Pour 10 € frais de transaction inclus",
+                    "J’investis 10 € en comprenant les frais d’entrée", "Pour 10 € commission de courtage incluse",
+                    "J’investis 10 €, les frais sont inclus", "Pour 10 €, frais à l’achat compris",
+                    "Pour 10 € tous frais inclus", "I invest €10 including purchase fees",
+                    "I invest €10 including entry commissions", "I invest €10 with brokerage costs included",
+                    "I invest €10, trading costs included", "I invest €10 inclusive of purchase charges"):
+            with self.subTest(raw=raw):
+                result = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(result["state"], "INCOMPLETE")
+                self.assertNotIn("debit", result)
+
+    def test_a_verb_is_not_proof_of_broker_entity_or_venue(self):
+        for raw in ("What would the fees be for 10 shares at €50 with Saxo Bronze in Brussels?",
+                    "Would I be in profit on 10 shares at €50 with Saxo Bronze in Brussels?",
+                    "Will it be expensive to invest €500 with Saxo Gold in Paris?"):
+            with self.subTest(raw=raw):
+                result = ask(raw)
+                self.assertEqual(result.get("missing"), ["entity"])
+                self.assertNotIn("gross_entry", result)
+        for label in ("Saxo BE Bronze", "Saxo Belgium Bronze", "Saxo Bank BE Bronze"):
+            self.assertEqual(ask("10 shares at €50 with " + label + " in Brussels")["tariff"]["id"], BRUSSELS)
+        for raw in ("10 actions à 50 €, combien de frais en tout ?", "10 actions à 50 € pièce, frais au total ?",
+                    "10 shares at €50 each. What are the total fees?", "10 shares at €50, what is the total commission?"):
+            with self.subTest(raw=raw):
+                result = ask(raw, "--tarif", BRUSSELS)
+                self.assertEqual(result.get("gross_entry"), 500)
+
     def test_follow_up_only_requests_missing_parts_and_reuses_the_purchase(self):
         q = "J’investirais 500 € hors frais sur une action à Bruxelles avec mon compte en EUR chez Saxo Belgique"
         incomplete = ask(q)

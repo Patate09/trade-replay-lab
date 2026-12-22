@@ -182,6 +182,20 @@ class PaperBrief(Local):
             self.assertEqual(request({k: v for k, v in DEMO.items() if k != missing})["state"], "INCOMPLETE")
         self.assertFalse(list(self.d.iterdir()))
 
+    def test_retry_explains_euro_units_across_all_three_input_modes(self):
+        for command, data in (("brief", dict(DEMO, move_pct="1%")),
+                              ("series", dict(tariff=DEMO["tariff"], quote="EUR", account="EUR",
+                                              trades=[dict(quantity=10, unit_price=-50, exit=51)])),
+                              ("tickets", dict(tariff=DEMO["tariff"], quote="EUR", account="EUR",
+                                               buys=[dict(quantity=10, unit_price=-50)],
+                                               sales=[dict(quantity=10, unit_price=51)]))):
+            with self.subTest(command=command):
+                result = request(data, command)
+                self.assertEqual(result["state"], "INCOMPLETE")
+                self.assertNotIn("in cents", result["message"])
+                self.assertIn("50.00 for €50", result["message"])
+                self.assertNotIn("net", result)
+
     def test_malformed_stream_and_out_of_range_are_distinct(self):
         good = json.dumps(DEMO).encode()
         for bad in (b"", b"\xff", b"[]", b"true", good[:-1] + b',"quantity": 100}',

@@ -17,7 +17,8 @@ QUESTIONS = {
     "alternative": ("Il faut deux barèmes distincts en euros sur la même place de cotation.",
                     "Provide two different EUR schedules on the same exchange."),
     "move": ("Précise une variation à partir de −100 % ou un prix coté au centime.",
-             "Specify a move of at least −100% or a quoted price in cents."),
+             "Use a number without % for a move of at least −100%, or a price in euros with at most "
+             "two decimals (50.00 for €50)."),
     "horizon": ("Indique deux dates de comparaison couvrant de 1 à 366 jours.",
                 "Give comparison dates spanning 1 to 366 days."),
 }
