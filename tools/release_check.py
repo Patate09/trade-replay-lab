@@ -582,6 +582,35 @@ def check_invocation(root, launcher, expected):
                 "L’invocation du skill depuis un autre dossier a échoué")
 
 
+def check_paper_tools(root, launcher, version):
+    """Run the same four economic questions from the installed skill, lab and revision."""
+    demos = {}
+    for command in ("apports", "robustness", "rythme", "belgian-tax"):
+        data = json.loads(offline_entry(root, launcher, command, "--demo", "--json"))
+        require(data.get("state") == "ESTIMATE" and data.get("version") == version
+                and data.get("paper_only") is True and data.get("synthetic") is True,
+                "Démo hors périmètre " + command)
+        demos[command] = data
+    flows = demos["apports"]
+    require(flows["change"] == 430 and flows["net"] == -70 and flows["twr_pct"] == -12
+            and flows["cash"]["closing"] == 1500 and flows["costs"] is None and not flows["forecast"],
+            "Un apport a modifié la performance")
+    audit = demos["robustness"]
+    require(audit["gross"] == 6 and audit["costs"] == 16 and audit["net"] == -10
+            and audit["net_without_best"] == -16 and audit["split"]["drawdown_change"] == 12,
+            "Test de robustesse non reproduit")
+    cadence = demos["rythme"]
+    require(cadence["total_budget"] == 1224 and cadence["monthly"]["final_cash"] == 1198
+            and cadence["grouped"]["final_cash"] == 1214 and cadence["max_wait_months"] == 2,
+            "Calendriers ou trésorerie incohérents")
+    tax = demos["belgian-tax"]
+    require(tax["base"]["debit"] == 503.75 and tax["base"]["previous_tick"]["net"] == -.03
+            and tax["base"]["break_even_price"] == 50.76 and tax["base"]["at_break_even"]["net"] == .07
+            and tax["exits"]["gap"]["net"] == -57.33 and not tax["tax"]["live_verified"],
+            "Calcul avec TOB non reproduit")
+    return demos
+
+
 def check_brief_install(root, launcher, version):
     """Run each bundled exercise against the same catalogue without reading a private plan."""
     cases = {}
@@ -616,7 +645,7 @@ def check_brief_install(root, launcher, version):
     require("PAPER-E" in company and "PAPER-A" not in company and "15 %" in company
             and "non comparable" in company and "REVIEW" in journal and "29.96" in journal,
             "Résumé incomplet")
-    return cases, series, company, journal, average, exits
+    return cases, series, company, journal, average, exits, check_paper_tools(root, launcher, version)
 
 
 def check_fee_install(launchers, version):
@@ -671,7 +700,7 @@ def check_fee_install(launchers, version):
                 "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
                 break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4, ticket_exercises=2,
-                series_and_short_reports_checked=True, ui_prompt_from_external_cwd=True)
+                series_and_short_reports_checked=True, ui_prompt_from_external_cwd=True, paper_tools=4)
 
 
 def check_examples(launchers, card):

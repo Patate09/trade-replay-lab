@@ -1,0 +1,63 @@
+"""Verify the two printable worksheets against the offline demos they cite."""
+import re
+import unittest
+
+from base import ROOT
+from run import execute, parser
+
+
+PAGE = ROOT / "docs/classroom.md"
+
+
+class Classroom(unittest.TestCase):
+    def test_bilingual_worksheets_match_the_demos_and_keep_answers_folded(self):
+        page = PAGE.read_text(encoding="utf-8")
+        cli = parser()
+        for language, flows, audit, lab in (("Français", "apports", "robustesse", "lab.html"),
+                                            ("English", "flows", "robustness", "lab-en.html")):
+            with self.subTest(language=language):
+                section = page.split("## " + language + "\n", 1)[1].split("\n## ", 1)[0]
+                sheet, folded = section.split("<details>")
+                key, notes = folded.split("</details>")
+                self.assertIn(f"https://patate09.github.io/trade-replay-lab/{lab}#flows", notes)
+                self.assertEqual(re.findall(r"`([a-z]+) --demo`", notes), [flows, audit])
+                a, b = [execute(cli.parse_args([name, "--demo", "--json"])) for name in (flows, audit)]
+                self.assertTrue(a["synthetic"] and b["synthetic"])
+                fr = language == "Français"
+
+                def eur(value, places=0):
+                    amount = f"{abs(value):,.{places}f}"
+                    return amount.replace(",", " ").replace(".", ",") + " €" if fr else "€" + amount
+
+                self.assertIn(eur(a["change"]), sheet)
+                self.assertIn(f"| {a['start']} | {eur(a['opening'])} ", sheet)
+                for row in a["rows"]:
+                    sign = "+" if row["flow"] > 0 else ""
+                    self.assertIn(f"| {row['date']} | {eur(row['value'])} | {sign}{eur(row['flow'])} |", sheet)
+                self.assertIn(eur(a["cash"]["closing"]), key)
+                self.assertIn(eur(a["rows"][0]["closing"]), key)
+                self.assertIn(eur(a["net"]), key)
+                self.assertNotIn(eur(a["net"]), sheet)
+                equations = key.replace(" ", "").replace(",", "").replace("−", "-")
+                self.assertIn(f"{a['closing']:g}-{a['opening']:g}-{a['flows']:g}={a['net']:g}", equations)
+                self.assertIn(f"{a['rows'][0]['net']:g}+{a['rows'][1]['net']:g}={a['net']:g}", equations)
+
+                self.assertIn(" | ".join(eur(row["exit"], 2) for row in b["rows"]), sheet)
+                self.assertIn(eur(b["rows"][0]["entry_commission"]), sheet)
+                self.assertEqual(sheet.count("…"), 2 * b["count"])
+                self.assertIn(eur(b["rows"][-1]["break_even_price"], 2), key)
+                self.assertIn("−" + eur(b["net_without_best"]), key)
+                for code, label in (("gross", "Brut" if fr else "Gross"),
+                                    ("costs", "Courtage" if fr else "Brokerage"), ("net", "Net")):
+                    values = [row[code] for row in b["rows"]] + [b[code]]
+                    cells = [("+" if x > 0 and code != "costs" else "") + f"{x:g}".replace("-", "−") for x in values]
+                    self.assertIn("| " + " | ".join([label, *cells]) + " |", key)
+                for field in ("effective_from", "consulted_on"):
+                    self.assertIn(b["tariff"][field], notes)
+
+    def test_relative_sources_are_available_offline(self):
+        links = re.findall(r"\]\((\.\./[^)]+)\)", PAGE.read_text(encoding="utf-8"))
+        self.assertEqual({link.split("/")[-1] for link in links},
+                         {"SKILL.md", "FLOWS.md", "AUDIT.md", "FEES.md", "LICENSE"})
+        for link in links:
+            self.assertTrue((PAGE.parent / link).is_file(), link)

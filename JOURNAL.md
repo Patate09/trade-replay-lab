@@ -152,3 +152,9 @@ Les démos française et anglaise ont reproduit ces montants et les pertes de 27
 Une option saisie avant une commande anonyme permettait au message d’erreur de répéter un argument. Un indice strictement positif pouvait aussi s’afficher comme une perte totale. Les nouveaux cas ont d’abord produit 33 échecs et une erreur. La protection identifie maintenant chaque commande anonyme même après une option. Le calcul conserve le niveau de l’indice et un indicateur de perte totale. L’affichage donne une borne stricte si l’arrondi aurait masqué le solde restant. La comparaison avec les espèces et le niveau de départ du rebond sont précisés.
 
 Les 107 tests ciblés passent après correction, y compris les deux ordres d’arguments erronés sur les 16 noms français et anglais. Une contre-vérification locale séparée a contrôlé 855 trajectoires de flux et 1 497 rejets. Ce sont des contrôles logiciels sur des données fictives.
+
+## 2026-12-22 · Expliquer les risques et fournir un exercice réutilisable
+
+La [fiche bilingue](docs/classroom.md) fait distinguer apport et résultat, puis vérifie trois hausses sur quatre avant commission. Elle contient une fiche élève, un corrigé replié et une évaluation orale. Huit minutes est la durée pédagogique proposée, sans mesure humaine. Le skill traite séparément une promesse de revenu, une demande de paiement suspecte et une question sur un stop.
+
+Les 25 tests ciblés passent. Le lanceur du dépôt et celui du dossier du skill produisent les mêmes quatre exercices sous contrôle hors réseau. Ce contrôle est désormais inclus dans la vérification des distributions. Le validateur de structure du skill a réussi. Le Python local utilisé est 3.12.14. Une imbrication de guillemets incompatible avec les versions antérieures a été retirée. Les liens web de l’exercice restent à contrôler après le déploiement.

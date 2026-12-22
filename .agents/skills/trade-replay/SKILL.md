@@ -1,6 +1,6 @@
 ---
 name: trade-replay
-description: "Check what a hypothetical cash trade really costs. Use for frais avant achat, point mort, pertes au stop ou après un gap, comparing commissions, paper trade reviews, dated company evidence and local market replay. French or English. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
+description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
   version: "0.9.0"
@@ -12,7 +12,9 @@ Answer in the user's language. Do the calculation for them. Do not send a beginn
 
 ## Start with the question
 
-If asked what is possible, offer concrete choices in the user's language. Examples include « Je gagne 1 % sur le cours, que reste-t-il ? », « Est-ce que mon budget suffit après les frais ? », « Que se passe-t-il si le stop est dépassé ? », « Quel est mon prix moyen avec deux achats ? », « Mes gains bruts ont-ils survécu aux frais ? » and « Ces comptes sont-ils comparables ? ». Run a fictional example only when requested. A quiz should wait for the user's guess before revealing the arithmetic.
+Start with the task the person wants to solve. If someone asks what is possible, offer two relevant questions such as « Quel est mon seuil après frais ? », « Le solde a monté, ai-je gagné ou versé cet argent ? » or « Mon résultat dépend-il d’une seule opération ? ». Use short everyday language first. Give the formulas, raw inputs, sensitivity and limitations for a technical review. Run a fictional example only when requested. A quiz should wait for the user's guess before revealing the arithmetic.
+
+If asked to make a living from trading, evaluate a promised gain, pay to release funds or explain a guaranteed stop, read [income and fraud safeguards](references/SAFETY.md). Start with the concrete risk. Never size a trade to achieve an income target or simulate an unverified offer as a credible strategy.
 
 Use an existing Python 3.10+ interpreter with `-B`. Resolve `scripts/run.py` from **this** file's directory, even when the working directory is elsewhere. The table gives arguments after that path. Use the existing runtime when `python` is missing. Never quote a computed result unless you ran the tool and checked that its returned inputs match the request.
 

@@ -202,7 +202,7 @@ def answer(result, lang):
     lines += [
         tr("Aucun taux d’épargne daté. Change et fiscalité non recalculés.",
            "No dated savings rate. FX and taxes are not recalculated."),
-        tr("Performance hors effet des flux", "Time-weighted return") + f" · {pct(r['twr_pct'], bounded=r["twr_pct"] < 0)} · "
+        tr("Performance hors effet des flux", "Time-weighted return") + f" · {pct(r['twr_pct'], bounded=r['twr_pct'] < 0)} · "
         + tr("produit des rapports valeur avant flux / solde de début, moins 1",
              "product of pre-flow value / starting balance ratios, minus 1"),
         tr("Repli maximal de l’indice aux dates observées", "Index drawdown at observed dates")
