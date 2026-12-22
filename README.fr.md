@@ -6,7 +6,7 @@
 
 Trade Replay Lab vérifie hors ligne le coût et le risque d’un scénario sur papier avant toute simulation. Dans l’exemple fictif FICT, la cible laisserait **1,32 € nets**. Si le prix tombe directement 5 % sous le stop, la perte atteint **36,13 € pour 35 € de budget**.
 
-La version **0.7.8** utilise Python 3.10 ou plus récent. Lance cette commande à la racine du laboratoire. Aucun compte, réseau, paquet supplémentaire ou fichier de sortie.
+La version **0.7.9** utilise Python 3.10 ou plus récent. Lance cette commande à la racine du laboratoire. Aucun compte, réseau, paquet supplémentaire ou fichier de sortie.
 
 ```sh
 python -B replay.py example --lang fr
@@ -44,6 +44,8 @@ Les deux exemples autonomes lisent le même profil. Lance celui qui correspond �
 | [JavaScript sous Node 22+](examples/costs.mjs) | `node examples/costs.mjs` | `pricePlan` |
 
 Les deux renvoient huit champs identiques, dont `target_net = 1.31667`, `gap_5_net = -36.132538` et les motifs `gap_budget` et `stress_budget`. Le module JavaScript ne peut autoriser aucune décision. [Comparer les deux résultats](tests/portable.test.mjs) ou [exécuter le test ciblé](docs/fict.md#tests).
+
+[Trois exercices hors ligne](docs/reuse.md#français) permettent de reproduire le résultat, de réutiliser les huit champs dans une leçon ou de vérifier un seuil de commission. La leçon accepte chacun des deux exemples ci-dessus.
 
 ## Avec un assistant
 

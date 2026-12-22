@@ -3,7 +3,7 @@ name: trade-replay
 description: "Check whether a fictional paper trade covers fees, FX and tax and fits a loss budget if the price gaps through the stop. Use for ‘teste mon trade’, ‘fiche avant décision’, break-even prices, the FICT demo, anonymous paper journals, reviews and replay checks. Supports local fee, calendar, company and cash spot checks for paper research. No broker access, orders, stock picks or return promises. Skip unrelated writing, translation and general budgeting."
 license: MIT
 metadata:
-  version: "0.7.8"
+  version: "0.7.9"
 ---
 
 # Trade Replay Lab
@@ -22,6 +22,7 @@ Does a positive net at the target still leave too much to lose? Resolve paths fr
 
 - **Example requested.** Run `python -B scripts/run.py example` in English or `python -B scripts/run.py example --lang fr` in French. Use `python -B scripts/run.py example --json` for the full calculation. All three read the [fictional profile](assets/example.json) without saving anything. Explain why **BLOCK** persists despite a positive target. The gap is 5% below the stop. The stress is a separate scenario. Never use these assumptions to fill gaps in someone else's case.
 - **A specific paper case.** With a prepared profile, ask only for missing instrument, entry, stop, target or quantity. Confirm the date, exchange time zone, cutoff, exit and assumptions. Use `python -B scripts/run.py card --plan plan.json` for a complete local case. For a profile or report use the [card instructions](references/WORKFLOWS.md#daily-paper-workflow). Check `sizing.session`, provenance, costs and all vetoes. Mark any out-of-session estimate hypothetical. No simulation, export or journal by default.
+- **Reuse exercise requested.** Start with the fictional example above. In the full lab, the separate guide `docs/reuse.md` covers the eight-field lesson and the dated commission examples. The standalone skill supports the first exercise only. Never count an internal run as independent use. Obtain separate consent before sharing even an anonymous result or a public reference.
 - **Unrelated task.** Do not run these commands for general translation, company copywriting, ordinary household budgets or unrelated software questions.
 
 ## Money first

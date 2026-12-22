@@ -23,6 +23,7 @@ class Distribution(Local):
         self.assertEqual(len(lab), len(package.TOP) + len(package.FILES))
         self.assertEqual(set(package.REPOSITORY_ONLY), {
             ".github/ISSUE_TEMPLATE/fee-schedule.md", ".github/ISSUE_TEMPLATE/unexpected-result.md",
+            ".github/ISSUE_TEMPLATE/offline-exercise.md",
             ".github/workflows/offline.yml", ".github/pull_request_template.md",
         })
         if (ROOT/".github").exists() or (ROOT/".git").exists():
@@ -93,7 +94,7 @@ class Distribution(Local):
         for db in ("paper.sqlite3", "studies.sqlite3"):
             for suffix in ("", "-wal", "-shm", "-journal"):
                 self.assertIn(db+suffix, probes)
-        self.assertTrue({"prices.csv", "prices.csv.gz", "history.json.gz", ".env", "backup.zip"} <= probes)
+        self.assertTrue({"reuse.local.json", "prices.csv", "prices.csv.gz", "history.json.gz", ".env", "backup.zip"} <= probes)
 
     def test_markdown_and_both_launchers_agree(self):
         files = package.contents()

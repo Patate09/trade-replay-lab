@@ -1,5 +1,13 @@
 # Contributing
 
+## Try a small offline exercise
+
+Choose **one** of the [three exercises](docs/reuse.md) in English or French. Reproduce FICT, reuse its two vetoes in a worksheet or verify a fee boundary with fictional amounts. Each can be done without filing an issue. A technical reply, when explicitly authorized, needs only the tested version, exercise and result, and any technical difference. Keep personal information, files and logs out of the reply. A public issue shows its author. Never open one on someone else’s behalf without approval.
+
+For maintainers, check the exact public artifact, date, version, behavior and any correction. Obtain separate consent before recording or citing a link. Count each independent team once per UTC calendar month across all activities. Keep reproduction, integration, technical feedback and distinct dated repeat use separate. Do not add these overlapping counts. Exclude internal runs, unverified claims, mirrors and metrics such as stars or downloads. Keep any working record outside the project and sync folders. Keep a public permalink, date, method and correction only with permission. Withdraw unverifiable or revoked references from the count. No automated outreach or incentives.
+
+## Propose a change
+
 Useful first contributions are a reproducible broker ticket with fictional prices, a new market calendar fixture, a disagreement between the browser and Python engines, or a method that fails under an actual historical comparison. English and French are both welcome.
 
 1. Check for an existing issue before opening a new one. Use the fee template for pricing corrections. Include the legal entity, product, public URL, effective date, currency, route and exact boundary case. Document add-ons separately.

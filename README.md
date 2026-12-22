@@ -6,7 +6,7 @@
 
 Trade Replay Lab checks the cost and risk of a paper trade offline, before any simulation. In the fictional FICT example, the target would leave **€1.32 net**. If the price drops straight to 5% below the stop, that means a **€36.13 loss on a €35 budget**.
 
-Version **0.7.8** runs with Python 3.10+. Try this from the lab root. No extra packages, account, network access or output files required.
+Version **0.7.9** runs with Python 3.10+. Try this from the lab root. No extra packages, account, network access or output files required.
 
 ```sh
 python -B replay.py example
@@ -44,6 +44,8 @@ Both standalone examples read the same profile. Run either one from the lab root
 | [JavaScript with Node 22+](examples/costs.mjs) | `node examples/costs.mjs` | `pricePlan` |
 
 Both return the same eight fields, including `target_net = 1.31667`, `gap_5_net = -36.132538` and the two vetoes `gap_budget` and `stress_budget`. The JavaScript module cannot authorize a paper decision. [Compare both results](tests/portable.test.mjs) or [run the focused test](docs/fict.md#tests).
+
+[Try three offline exercises](docs/reuse.md#english) to reproduce the result, reuse the eight fields in a lesson or check a commission boundary. The lesson works with either example above.
 
 ## With an assistant
 

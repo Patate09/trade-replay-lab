@@ -2,13 +2,24 @@
 
 The first example prints to the terminal. Use a fresh private directory when requesting saved results. Figures refer to the specific inputs below.
 
+## Version 0.7.9 · Reuse the example
+
+The [three offline exercises](reuse.md) separate a reproduction, a lesson in another directory and a manual commission check. These automated runs measure software behavior only. They are internal tests. No external participant, endorsement or adoption is implied.
+
+```sh
+python -B -m unittest discover -s tests -p test_reuse.py
+node --test --test-reporter=tap --test-name-pattern "standalone worksheet" tests/portable.test.mjs
+```
+
+[Python](../tests/test_reuse.py) checks strict inputs, both languages, the isolated script, the HTML, both commission rules and their dates. [Node](../tests/portable.test.mjs) compares the pages produced from both sets of eight fields. The [archive check](../tools/release_check.py) runs the Python consumer on a clean extract and on the Git revision when supplied. The optional migration test now uses twelve pinned local builds through 0.7.8.
+
 ## Version 0.7.8 · A first paper check
 
 From the full lab, start with `python -B replay.py example` or `python -B replay.py example --lang fr`. Use `example --json` for the whole card. The [worked example](fict.md) explains the two vetoes, the preceding break-even ticks, the savings assumption and the comparison between [Python](../examples/costs.py) and [JavaScript](../examples/costs.mjs).
 
 - [First screen](../tests/test_first_minute.py) checks the first command in both README files against fixed, trusted arguments. It compares the full result with `card --profile` before replay, checks the two entry points, the display, the refusal of file arguments and the output of the standalone Python example.
 - [Portable test](../tests/portable.test.mjs) compares all eight fields with Python and the full FICT card. It checks both `gap_budget` and `stress_budget`. The portable calculation has no power to approve a case.
-- [Release check](../tools/release_check.py) compares both languages and the JSON card across clean extracts. It verifies files before and after the exercise. The optional migration run uses eleven pinned local lab archives from 0.4.0 through 0.7.7. Use the [verification guide](verification.md) for all suites and P0–P5.
+- [Release check](../tools/release_check.py) compares both languages and the JSON card across clean extracts. It verifies files before and after the exercise. In 0.7.8 the optional migration run used eleven pinned local lab archives from 0.4.0 through 0.7.7. Use the [verification guide](verification.md) for all suites and P0–P5.
 
 ### Skill selection
 

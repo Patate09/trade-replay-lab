@@ -14,7 +14,7 @@ from datetime import date
 from pathlib import Path
 
 
-VERSION = "0.7.8"
+VERSION = "0.7.9"
 RELEASE = "trade-replay/" + VERSION
 
 

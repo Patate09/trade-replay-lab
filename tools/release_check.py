@@ -35,6 +35,7 @@ LEGACY = {
     "0.7.5": "fda64266540ab9111333f0ef4363eda29ce1d2b0239f9c182f224e2709ece727",
     "0.7.6": "a67425e3646a35eb2ec868d6b66728014169fb7ed38b1859daa80969c2fb5773",
     "0.7.7": "905f0803335e36fc325305a443c210fd1a10671cde3ed312061492673ac6543d",
+    "0.7.8": "3179b71229e2507c41b8af3b1f438e9dcf0076371158073aba26f99e57cbbd14",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -394,7 +395,7 @@ PRIVATE_PROBES = """card.json report.html weekly.json annual.json bars.json stud
 review.json review.html companies.json companies.html cards/01.html spot.json spot.html calendar.json
 calendar.html pilot.json pilot.html failure.json reference.json avec/A.html sans/F.html
 paper.sqlite3 paper.sqlite3-wal paper.sqlite3-shm paper.sqlite3-journal studies.sqlite3 studies.sqlite3-wal
-studies.sqlite3-shm studies.sqlite3-journal prices.csv prices.csv.gz history.json.gz positions.local.json
+studies.sqlite3-shm studies.sqlite3-journal prices.csv prices.csv.gz history.json.gz positions.local.json reuse.local.json
 .env .env.local report.json summary.json profiles.json plan.json backup.zip""".split()
 # These locations have anchored ignore rules. Probe with names that do not match a global extension.
 PRIVATE_ROOTS = """reports/proof.json dist/SHA256SUMS.txt private/input.json raw/history.json
@@ -531,6 +532,42 @@ def check_examples(launchers, card):
     return dict(languages=sorted(reference), copies=len(launchers), identical_card=True, unchanged_files=True)
 
 
+def check_reuse(labs, card, version, outside):
+    """Run the lesson as an isolated consumer, using only the two examples and synthetic inputs."""
+    outside.mkdir()
+    fields = ("gross_target", "target_friction", "target_net", "break_even_limit",
+              "stop_net", "gap_5_net", "risk_budget", "blocks")
+    expected = {key: card["sizing"][key] for key in fields}
+    copies = []
+    for lab in labs:
+        raw = run(lab, "examples/costs.py")
+        require(json.loads(raw) == expected, "Données FICT incompatibles avec la fiche")
+        script = outside/"lesson.py"
+        shutil.copyfile(lab/"examples/lesson.py", script)
+        html = {}
+        for lang, value in (("en", "1.13"), ("fr", "1,13")):
+            child = subprocess.run([sys.executable, "-I", "-S", "-B", "lesson.py", "--html", "--lang", lang],
+                                   cwd=outside, input=raw.encode(), capture_output=True, timeout=30)
+            page = child.stdout.decode("utf-8")
+            require(child.returncode == 0 and value+" EUR" in page and page.count("<details>") == 4
+                    and "BLOCK" in page and "gap_budget + stress_budget" in page, "Leçon FICT incomplète")
+            html[lang] = page
+        require(set(outside.iterdir()) == {script} and script.read_bytes() == (lab/"examples/lesson.py").read_bytes(),
+                "La leçon a écrit dans le dossier isolé")
+        fees = json.loads(run(lab, "examples/commission.py"))
+        require(fees["version"] == version and fees["live_terms_verified"] is False
+                and fees["synthetic"] is True and fees["paper_only"] is True
+                and [item["tariff"] for item in fees["schedules"]] == ["SAXO-BE-NASDAQ-BRONZE", "BOLERO-DE"]
+                and all(len(item["cases"]) == 3 and all(c["buy"] == c["sell"] == c["expected"]
+                                                        for c in item["cases"]) for item in fees["schedules"]),
+                "Contrôle des commissions incomplet")
+        copies.append((html, fees))
+    require(copies and all(item == copies[0] for item in copies), "Exercices différents entre les copies")
+    return dict(copies=len(copies), fields=len(fields), languages=sorted(copies[0][0]),
+                commission_checks=2*sum(len(item["cases"]) for item in copies[0][1]["schedules"]),
+                isolated_consumer=True, independent_use_verified=False)
+
+
 def rehearse(archives, legacy_dir=None, revision=None):
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
@@ -565,6 +602,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
                 "Fiche initiale et rejeu FICT incompatibles")
         result = dict(version=version, files=counts, identical_rebuild=True, identical_demo=True, fict=fict,
                       examples=examples,
+                      reuse=check_reuse([clean/LAB, current] if source else [current], card, version, work/"lesson"),
                       extensions=check_extensions(current, single, work/"extensions"),
                       batch=batch(current, work/"load"), legacy={}, legacy_checked=False)
         if source:
@@ -580,7 +618,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.7 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.7.8 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))
