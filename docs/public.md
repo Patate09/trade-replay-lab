@@ -4,6 +4,7 @@ Les exercices s’adressent à toute personne qui veut distinguer le mouvement d
 
 | Situation | Premier exercice fictif | Preuve de compréhension recherchée |
 |---|---|---|
+| Retour à l’équilibre | [Deux actions ou dix](https://patate09.github.io/trade-replay-lab/lab.html#rebound) | Pourquoi une baisse de 20 % suivie d’une hausse de 25 % laisserait-elle des frais dans les deux cas ? Expliquer l’effet du minimum sans déduire une quantité à choisir. |
 | Première opération | [Achat et revente au même prix](https://patate09.github.io/trade-replay-lab/) | Distinguer les 500 € d’actions, les 502 € débités et les 498 € récupérés. |
 | Versements sur un portefeuille | [Dépôt ou résultat ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Retrouver la perte de 70 € et expliquer pourquoi l’indice et le compte peuvent évoluer différemment. |
 | Achats réguliers | [Facturer chaque mois ou grouper](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Refaire le calcul du courtage et identifier les mois sans exposition. |

@@ -1,5 +1,29 @@
 # Reproducing the checks
 
+## Skill 0.11.3
+
+**Switching from ten shares to two reduces the euro loss while raising the percentage needed to cover the same minimum fees.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) or [French](https://patate09.github.io/trade-replay-lab/lab.html#rebound) lesson. Switch to two shares and change language. The two-share exercise should remain selected. Only two predefined fictional cases can be opened. No input from a calculator, trading journal or file is used. **Print the four prices** produces the selected example alone.
+
+| Fictional case | Entry debit | Gross at €40 | Fees | Net at €40 | First price without loss | Required gross rise from €40 |
+|---|---:|---:|---:|---:|---:|---:|
+| 10 × €50 | €502 | −€100 | €4 | −€104 | €50.40 | €104 ÷ €400 = 26% |
+| 2 × €50 | €102 | −€20 | €4 | −€24 | €52.00 | €24 ÷ €80 = 30% |
+
+A return from €40 to €50 would be +25% and would still leave a €4 loss in each case. At the assumed €0.01 tick, €50.39 leaves −€0.10 for ten shares. €51.99 leaves −€0.02 for two. At zero with no sale or recovery, losses are €502 or €102. These alternative purchases have different debits and measure fee sensitivity. They do not compare investments at an equal budget.
+
+Each is a standalone fully paid online purchase and one hypothetical sale, EUR account and quote at 1. [Saxo Belgium Bronze for Brussels](../.agents/skills/trade-replay/references/FEES.md) uses `max(€2, gross × 0.0008)` per side, effective 1 October 2025, catalogue consulted 21 December 2026. The [public tiers](https://www.home.saxo/fr-be/accounts/account-levels) confirmed the rate and minimum on 22 December 2026. No known end date. A review reminder triggers a warning. A missing or inconsistent source withholds the exercise. Excludes taxes, spread, slippage and broker rounding. No tax residence, stop, gap quote, horizon or savings rate is assumed. The figures are conditions, with no price forecast.
+
+```sh
+python -B replay.py --version
+python -B replay.py brief --demo rebound
+python -B replay.py brief --question "2 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%"
+python -B replay.py bilan --question "2 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %"
+```
+
+The [skill](../.agents/skills/trade-replay/references/BRIEF.md#change-just-the-quantity) can carry forward the confirmed terms of the exercise in a conversation. A standalone command needs the whole case. For ambiguous terms like “€50 per purchase” ask whether the amount covers one share or the lot. With an explicit €50 total before fees for ten shares, the entry is €5 each. At €4, the required €14 gross rise is 35% of €40. That is a different purchase. A drop in the exchange or a change in fees supplies no price for the shares.
+
+[Question tests](../tests/test_fee_question.py) · [Navigation, privacy and numerical checks](../tests/test_lab_trade_states.py) · [Printed example and accessibility](../tests/test_lab_page.py)
+
 ## Skill 0.11.2
 
 **A 20% drop needs a 25% rise to return to the purchase price.** In [the fictional example](https://patate09.github.io/trade-replay-lab/#scenario), recovering the original cash outlay needs **26%**. The first figure uses `50 ÷ 40 − 1`. The second uses `50.40 ÷ 40 − 1`. The entry was 10 × €50 + €2 = €502. The new gross value after the fall is €400. A €104 gross rise across ten shares gives €504, leaving €502 after selling costs. There is only one purchase and one hypothetical sale in each row.

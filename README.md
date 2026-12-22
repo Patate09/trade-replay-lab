@@ -1,15 +1,19 @@
 # Trade Replay Lab
 
-[**Open the English workshop**](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) · [Français](README.fr.md) · [Use in Codex](docs/install.md#codex) · [Print the lesson](docs/classroom.md#english) · [Verify the math](docs/verification.md)
+[**Try it in a minute**](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) · [Français](README.fr.md) · [Use in Codex](docs/install.md#codex) · [Print the lesson](docs/classroom.md#english) · [Verify the math](docs/verification.md)
 
-**A balance can rise by €430 while the portfolio loses €70.** Start with €1,000, deposit €500 and finish with €1,430. The result is `1,430 − 1,000 − 500 = −70`. [Change the deposit](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) to see why.
+**After a 20% drop, is a 25% rise enough?** A fictional price falls from €50 to €40. Getting back to €50 would still leave a **€4 loss**. [Switch from ten shares to two](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) to see how the same fees change the break-even price. EUR brokerage only, tax excluded. [Schedule, dates and calculations](docs/validation.md#skill-0113).
 
 Trade Replay Lab is an open-source Codex skill and a set of offline calculators. Pick a question and try the fictional numbers. **No account, price feed or upload.** Experimental paper research only. No live orders, stock picks or financial advice.
 
+With the [working branch open in Codex](docs/install.md#codex), try this question.
+
+> $trade-replay Check the project launcher version, then run the fictional rebound demo without writing a file. Why is a 25% rise insufficient? Recalculate with two shares instead of ten.
+
 | Open a calculator | What this example reveals | Reproduce it from the lab |
 |---|---|---|
-| [After a 20% drop, what rise covers fees?](https://patate09.github.io/trade-replay-lab/#scenario) (French page) | A 25% rise restores the purchase price but leaves a €4 loss. In this example 26% covers brokerage. | `python -B replay.py brief --demo rebound` |
-| [Did I earn it or deposit it?](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) | The €500 deposit hides a loss. Charges are already in the balance. Their breakdown is unknown. | `python -B replay.py flows --demo` |
+| [After a 20% drop, what rise covers fees?](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound) | From €40, ten shares would require +26% and two would require +30%. The minimum fees are €4 either way. | `python -B replay.py brief --demo rebound` |
+| [Did I earn it or deposit it?](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) | A €500 deposit explains a €430 increase. The balance already reflects charges of unknown size. `1,430 − 1,000 − 500 = −€70`. | `python -B replay.py flows --demo` |
 | [What if the price gaps through my stop?](https://patate09.github.io/trade-replay-lab/lab-en.html#trade) | In the eligible Belgian case, tick the tax option. A €48 stop and a €45 fill lose €27.43 and €57.33 respectively. | `python -B replay.py belgian-tax --demo` |
 | [How much does billing frequency cost?](https://patate09.github.io/trade-replay-lab/lab-en.html#cadence) | Twelve buys cost €26 including one sale. Four grouped buys cost €10, delaying some purchases by up to two months. | `python -B replay.py cadence --demo` |
 | [Do three gross wins out of four cover costs?](https://patate09.github.io/trade-replay-lab/lab-en.html#audit) | €6 gross − €16 costs = **−€10 net**. Removing one best close leaves −€16. | `python -B replay.py robustness --demo` |
@@ -17,7 +21,7 @@ Trade Replay Lab is an open-source Codex skill and a set of offline calculators.
 
 **[One cent higher, €9.99 less](https://patate09.github.io/trade-replay-lab/lab-en.html#cent)**. Try **+1 cent** on a fictional €990 share. At €1,000 the €10 rise covers €10 of brokerage. At €1,000.01 the sale fee jumps from €5 to €15 and the net drops to **−€9.99**. It reaches zero again at €1,010. [Check the arithmetic and Bolero Standard Germany schedule from January 2026](docs/validation.md#skill-0111). EUR account and quote, excluding taxes, spread and slippage.
 
-On mobile, tap **Change exercise**. Undo a removed row, a reset or a series currency switch before editing again or leaving the exercise. The page keeps no saved history.
+In the [deposits workshop](https://patate09.github.io/trade-replay-lab/lab-en.html#flows) on mobile, tap **Change exercise**. Undo a removed row, a reset or a series currency switch before editing again or leaving the exercise. The page keeps no saved history.
 
 **Teaching a group?** [Print three exercises on one page](https://patate09.github.io/trade-replay-lab/lab-en.html#worksheet) · [Check the separate answer key](docs/classroom.md#english). The handout only contains fixed fictional figures. Each workshop also has a question for the skill and the initial result to check.
 
@@ -41,7 +45,7 @@ No setup or account needed. On the page, choose “Garder hors ligne” to keep 
 
 **€50.40 is the first price that covers brokerage.** Given a €0.01 step, one cent less still loses money. The percentage is `4 ÷ 500 × 100 = 0.80%`. It is a threshold with no forecast attached. If the shares become worthless without resale or recovery, the loss in this example is **€502**.
 
-**[What if the price falls 20%?](https://patate09.github.io/trade-replay-lab/#scenario)** At €40 a share, a hypothetical sale would leave a **€104 net loss**. A rise of 25% from €40 would restore the €50 entry price with €4 still lost. Reaching €50.40 from €40 requires a gross rise of `10 × (50.40 − 40) = €104`, or `104 ÷ 400 × 100 = 26%`. These are alternative sales of the same purchase, with no repurchase. [Check each cent](docs/validation.md#skill-0112).
+**[What if the price falls 20%?](https://patate09.github.io/trade-replay-lab/lab-en.html#rebound)** At €40 a share, a hypothetical sale would leave a **€104 net loss**. A rise of 25% from €40 would restore the €50 entry price with €4 still lost. Reaching €50.40 from €40 requires a gross rise of `10 × (50.40 − 40) = €104`, or `104 ÷ 400 × 100 = 26%`. These are alternative sales of the same purchase, with no repurchase. [Check each cent](docs/validation.md#skill-0112).
 
 > $trade-replay 10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?
 
@@ -71,7 +75,7 @@ These brokerage examples use the EUR assumptions above. Other schedules have [th
 
 ### Ask a question offline
 
-Version **0.11.2** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
+Version **0.11.3** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
 
 ```console
 $ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"

@@ -1,15 +1,19 @@
 # Trade Replay Lab
 
-[**Ouvrir l’atelier**](https://patate09.github.io/trade-replay-lab/lab.html#flows) · [English](README.md) · [Utiliser dans Codex](docs/install.md#codex-en-français) · [Imprimer la leçon](docs/classroom.md#français) · [Vérifier le calcul](docs/verification.md)
+[**Essayer en une minute**](https://patate09.github.io/trade-replay-lab/lab.html#rebound) · [English](README.md) · [Utiliser dans Codex](docs/install.md#codex-en-français) · [Imprimer la leçon](docs/classroom.md#français) · [Vérifier le calcul](docs/verification.md)
 
-**Le solde peut augmenter de 430 € alors que le portefeuille perd 70 €.** Au départ, 1 000 €. Un versement de 500 €. À la fin, 1 430 €. Le résultat vaut `1 430 − 1 000 − 500 = −70 €`. [Modifie le versement](https://patate09.github.io/trade-replay-lab/lab.html#flows) pour voir ce qui change.
+**Après une baisse de 20 %, une hausse de 25 % suffit-elle ?** Le cours fictif passe de 50 € à 40 €. Revenir à 50 € laisserait encore **4 € de perte**. [Passe de dix à deux actions](https://patate09.github.io/trade-replay-lab/lab.html#rebound) pour voir pourquoi le même courtage impose un seuil différent. Calcul en euros hors taxes. [Tarif, dates et formules](docs/validation.md#skill-0113).
 
 Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hors ligne. Choisis une question et essaie les chiffres fictifs. **Aucun compte, flux de marché ou envoi de fichier nécessaire.** Recherche expérimentale sur papier, sans ordre réel, sélection de titre ni conseil financier.
 
+Dans [Codex avec la branche de travail ouverte](docs/install.md#codex-en-français), essaie cette question.
+
+> $trade-replay Vérifie la version du lanceur de ce projet, puis rejoue la démo fictive du rebond sans créer de fichier. Pourquoi +25 % ne suffit-il pas ? Refais le calcul avec deux actions au lieu de dix.
+
 | Ouvrir un calculateur | Ce que montre cet exemple | Reproduire depuis le laboratoire |
 |---|---|---|
-| [Après −20 %, quelle hausse couvre les frais ?](https://patate09.github.io/trade-replay-lab/#scenario) | +25 % ramène au prix d’achat. Il manque encore 4 €. Dans cet exemple, +26 % couvre le courtage. | `python -B replay.py bilan --demo rebond` |
-| [Ai-je gagné ou versé cet argent ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Le versement de 500 € masque une perte. Les frais sont déjà déduits du solde. Leur détail est inconnu. | `python -B replay.py apports --demo` |
+| [Après −20 %, quelle hausse couvre les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#rebound) | 10 actions demanderaient +26 % depuis 40 €. Deux actions, +30 %. Les frais minimaux restent de 4 € aller-retour. | `python -B replay.py bilan --demo rebond` |
+| [Ai-je gagné ou versé cet argent ?](https://patate09.github.io/trade-replay-lab/lab.html#flows) | Le solde progresse de 430 € grâce à un versement de 500 €. Frais déjà déduits, détail inconnu. `1 430 − 1 000 − 500 = −70 €`. | `python -B replay.py apports --demo` |
 | [Que se passe-t-il si le prix saute sous le stop ?](https://patate09.github.io/trade-replay-lab/lab.html#trade) | Dans le cas belge éligible, coche la taxe. La perte passe de 27,43 € au stop de 48 € à 57,33 € si le prix d’exécution tombe à 45 €. | `python -B replay.py tob --demo` |
 | [Combien coûte la fréquence des achats ?](https://patate09.github.io/trade-replay-lab/lab.html#cadence) | Douze achats et une revente coûtent 26 €. Quatre achats groupés et la même revente coûtent 10 €. Certains achats sont retardés de deux mois. | `python -B replay.py rythme --demo` |
 | [Trois hausses sur quatre couvrent-elles les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#audit) | 6 € bruts − 16 € de frais = **−10 € nets**. Sans la meilleure clôture, il reste −16 €. | `python -B replay.py robustesse --demo` |
@@ -17,7 +21,7 @@ Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hor
 
 **[Un centime de plus, 9,99 € de moins](https://patate09.github.io/trade-replay-lab/lab.html#cent)**. Pour une action fictive à 990 €, clique sur **+1 centime**. À 1 000 €, la hausse couvre les 10 € de courtage. À 1 000,01 €, les frais de vente passent de 5 à 15 €. Le net tombe à **−9,99 €**. Il revient à zéro à 1 010 €. [Voir les calculs et le tarif Bolero Standard Allemagne de janvier 2026](docs/validation.md#skill-0111). Compte et cours en euros, hors taxes, écart de cotation et glissement.
 
-Sur téléphone, touche **Changer d’exercice**. Tu peux annuler la suppression d’une ligne, la remise à zéro ou le changement de devise d’une série jusqu’à la prochaine modification ou au changement de page. Rien à enregistrer.
+Depuis [l’atelier des versements](https://patate09.github.io/trade-replay-lab/lab.html#flows), touche **Changer d’exercice** sur téléphone. Tu peux annuler la suppression d’une ligne, la remise à zéro ou le changement de devise d’une série jusqu’à la prochaine modification ou au changement de page. Rien à enregistrer.
 
 **En groupe** · [Imprimer les trois exercices sur une page](https://patate09.github.io/trade-replay-lab/lab.html#worksheet) · [Ouvrir le corrigé séparé](docs/classroom.md#français). La fiche reprend uniquement des chiffres fictifs. Chaque atelier propose aussi une question à poser à Codex et le résultat à vérifier.
 
@@ -71,7 +75,7 @@ Ces exercices de courtage reprennent les hypothèses en euros ci-dessus. Les aut
 
 ### Poser sa question hors ligne
 
-La version **0.11.2** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
+La version **0.11.3** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"
