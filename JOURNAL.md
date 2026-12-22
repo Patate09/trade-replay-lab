@@ -158,3 +158,9 @@ Les 107 tests ciblés passent après correction, y compris les deux ordres d’a
 La [fiche bilingue](docs/classroom.md) fait distinguer apport et résultat, puis vérifie trois hausses sur quatre avant commission. Elle contient une fiche élève, un corrigé replié et une évaluation orale. Huit minutes est la durée pédagogique proposée, sans mesure humaine. Le skill traite séparément une promesse de revenu, une demande de paiement suspecte et une question sur un stop.
 
 Les 25 tests ciblés passent. Le lanceur du dépôt et celui du dossier du skill produisent les mêmes quatre exercices sous contrôle hors réseau. Ce contrôle est désormais inclus dans la vérification des distributions. Le validateur de structure du skill a réussi. Le Python local utilisé est 3.12.14. Une imbrication de guillemets incompatible avec les versions antérieures a été retirée. Les liens web de l’exercice restent à contrôler après le déploiement.
+
+## 2026-12-22 · Contrôle croisé des calculs du navigateur
+
+Les deux moteurs JavaScript isolent les calculs des interactions web. Le premier recalcule les commissions et la TOB sur les montants de chaque côté et contrôle la trésorerie des versements mensuels. Le second distingue les variations de portefeuille et les flux, puis mesure la fragilité des clôtures fictives dans une devise déclarée. Aucune conversion automatique.
+
+Les 15 tests web de calcul passent. Les nouveaux tests comparent notamment 911 résultats de TOB et de calendrier à Python et contrôlent les refus, puis 39 cas de flux et d’audit et 85 entrées invalides. Ces parités ne prouvent ni le rendu dans un navigateur ni un usage extérieur.

@@ -13,6 +13,7 @@ SKILL = Path(".agents/skills/trade-replay")
 TOP = """.gitignore CONTRIBUTING.md LICENSE README.fr.md README.md SECURITY.md JOURNAL.md A_VALIDER.md
 docs/.nojekyll docs/index.html docs/classroom.md docs/fict.md docs/install.md docs/public.md docs/releve.md docs/reuse.md docs/validation.md docs/verification.md examples/costs.py examples/costs.mjs
 examples/commission.py examples/lesson.py
+web/charges.js web/insights.js tests/test_charges_web.py tests/test_insights_web.py
 web/template.html web/style.css web/fees.js web/page.js tools/build_demo.py
 tests/test_paper_audit.py tests/test_paper_cadence.py tests/test_classroom.py tests/test_belgian_tob.py tests/test_paper_flows.py tests/test_tickets.py tests/test_ticket_oracle.py tests/test_short_reports.py tests/test_paper_series.py tests/test_brief.py tests/test_brief_oracle.py tests/test_passive_days.py tests/test_fee_web.py tests/test_fee_page.py tests/test_statement_recovery.py tests/test_fee_statement.py
 pyproject.toml replay.py tests/base.py tests/portable.test.mjs tests/test_first_minute.py tests/test_reuse.py tests/test_fee_question.py tests/test_fee_threshold.py tests/test_fee_receipt.py

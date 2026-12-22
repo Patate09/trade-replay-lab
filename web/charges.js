@@ -1,0 +1,269 @@
+/* Offline paper calculations for the dated EUR rows in build_demo.data().
+ * Callers supply all fields. Only scope is a boolean, all amounts are ungrouped
+ * decimal strings in euros. Display the source from the page's catalogue.
+ *
+ * Error codes: scope (missing consent), tariff (unsupported schedule), input
+ * (wrong fields), quantity, price, levels (target, stop or gap), periods,
+ * amounts (monthly contribution format), range (amount or tariff bounds),
+ * budget (first unfunded order, numeric shortfall and timing in error.details).
+ * No user text is returned on errors. */
+function checkBelgian(row, input) {
+    return calculateWorkshopCharges(row, input, true);
+}
+
+function checkCadence(row, input) {
+    return calculateWorkshopCharges(row, input, false);
+}
+
+function calculateWorkshopCharges(row, input, belgian) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const limit = 100000000000n; // €1 billion in cents
+    const fail = code => { throw new Error(code); };
+    const max = (a, b) => a > b ? a : b;
+    const ceil = (a, b) => (a + b - 1n) / b;
+    function euros(micro) {
+        const n = Number(micro);
+        if (!Number.isSafeInteger(n)) fail("range");
+        return n / 1000000;
+    }
+
+    function whole(raw, error) {
+        if (typeof raw !== "string" || !/^[0-9]{1,9}$/.test(raw) || !BigInt(raw)) fail(error);
+        return BigInt(raw);
+    }
+    function cents(raw, error) {
+        const match = typeof raw === "string" && /^([0-9]{1,10})(?:[.,]([0-9]{1,2}))?$/.exec(raw);
+        if (!match) fail(error);
+        const value = BigInt(match[1]) * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if (!value && (error !== "amounts" || match[1] !== "0")) fail(error);
+        return value;
+    }
+    if (!input || typeof input !== "object" || Array.isArray(input)) fail("input");
+    if (belgian && (!Object.hasOwn(input, "scope") || input.scope !== true)) fail("scope");
+    const fields = belgian ? ["quantity", "unit_price", "target", "stop", "gap", "scope"] :
+        ["monthly_quantity", "unit_price", "months", "monthly_budget", "group_months"];
+    if (Object.keys(input).length !== fields.length || fields.some(k => !Object.hasOwn(input, k))) fail("input");
+
+    const start = cents(input.unit_price, "price");
+    const months = belgian ? 1n : whole(input.months, "periods");
+    const block = belgian ? 1n : whole(input.group_months, "periods");
+    if (!belgian && (block < 2n || block > months || months > 20n || months % block)) fail("periods");
+    const count = whole(belgian ? input.quantity : input.monthly_quantity, "quantity");
+    const units = count * months;
+    const entry = units * start;
+    const budget = belgian ? 0n : cents(input.monthly_budget, "amounts");
+    if (units > 999999999n || entry > limit || months * budget > limit) fail("range");
+
+    function band(upper, floor, rate) {
+        if (!Number.isFinite(floor) || floor < 0 || !Number.isInteger(rate) || rate < 0 ||
+            rate >= 10000 || (!floor && !rate)) fail("tariff");
+        return { upper, minimum: floor ? cents(String(floor), "tariff") * scale : 0n, rate: BigInt(rate) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" || !item.market || !item.tier ||
+            typeof item.id !== "string" || !item.id.startsWith(item.source + "-") ||
+            !["SAXO-BE", "BOLERO"].includes(item.source)) fail("tariff");
+        if (belgian && (item.market !== "Brussels" ||
+            !["SAXO-BE-BRU-BRONZE", "SAXO-BE-BRU-SILVER", "SAXO-BE-BRU-GOLD", "BOLERO-BRU"].includes(item.id))) {
+            fail("tariff");
+        }
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) fail("tariff");
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined || (belgian && fee.commission_bps > 8)) fail("tariff");
+            return [band(belgian ? null : limit, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.commission_bps !== 0 || fee.minimum_quote !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3 || !Number.isFinite(part[0]) ||
+                (belgian && part[2] !== 0)) fail("tariff");
+            const upper = cents(String(part[0]), "tariff");
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+    const bands = bandsFor(row);
+    function fee(value) {
+        const b = bands.find(b => b.upper === null || value <= b.upper);
+        if (!b) fail("range");
+        return max(b.minimum, value * b.rate);
+    }
+    function tax(value) {
+        if (!belgian) return 0n;
+        // CDTD arts. 122–124, 204/2. One collection on each consideration.
+        const rounded = (value * 35n + 5000n) / scale;
+        return (rounded > 160000n ? 160000n : rounded) * scale;
+    }
+
+    // Both models have one resale. Use the actual number of separately billed
+    // purchases for the debit. All calculations up to the receipt use integers.
+    const entryTax = tax(entry);
+    const resale = fee(entry);
+    function position(buy) {
+        const debit = entry * scale + buy + entryTax;
+        const net = tick => tick * units * scale - fee(tick * units) - tax(tick * units) - debit;
+        function outcome(tick) {
+            const value = tick * units;
+            const sell = fee(value), saleTax = tax(value);
+            const costs = buy + sell + entryTax + saleTax;
+            const gross = (value - entry) * scale;
+            const result = {
+                unit_price: euros(tick * scale), gross: euros(gross), exit_commission: euros(sell),
+                costs: euros(costs), net: euros(gross - costs)
+            };
+            if (belgian) {
+                result.value = euros(value * scale);
+                result.exit_tob = euros(saleTax);
+                result.credit = euros(value * scale - sell - saleTax);
+                result.commissions = euros(buy + sell);
+                result.tob = euros(entryTax + saleTax);
+            }
+            return result;
+        }
+        function threshold() {
+            let first = null, later = null, lower = 0n;
+            const step = units * scale;
+            for (const {upper} of bands) {
+                const low = lower / units + 1n;
+                if (upper !== null) lower = upper;
+                if (upper !== null && low * units > upper) continue;
+                if (first !== null) {
+                    if (net(low) < 0n) {
+                        later = low;
+                        break;
+                    }
+                    continue;
+                }
+                // Charges within a band never decrease. Skip only ticks unable
+                // to cover today's debit even at the current sale charges.
+                let tick = max(low, ceil(debit, step));
+                while (upper === null || tick * units <= upper) {
+                    const value = tick * units;
+                    const required = debit + fee(value) + tax(value);
+                    if (tick * step >= required) {
+                        first = tick;
+                        break;
+                    }
+                    tick = ceil(required, step);
+                }
+                // One cent of tax rounding can undo a sub-cent gain on the
+                // next tick. Over €0.02 the ≤8 bp Brussels commission plus
+                // 35 bp tax and 1 cent rounding drift cannot erase the rise.
+                if (belgian && first !== null && (upper === null || (first + 1n) * units <= upper) &&
+                    net(first + 1n) < 0n) {
+                    later = first + 1n;
+                    break;
+                }
+            }
+            if (first === null) {
+                if (belgian) fail("range");
+                return { break_even_price: null, at_break_even: null, previous_tick: null,
+                    later_loss: null, rise_eur: null, rise_pct: null };
+            }
+            if (net(first) < 0n || net(first - 1n) >= 0n) fail("range");
+            const rise = (first - start) * units;
+            const result = {
+                break_even_price: euros(first * scale), at_break_even: outcome(first),
+                previous_tick: outcome(first - 1n), later_loss: later === null ? null : outcome(later),
+                rise_eur: euros(rise * scale), rise_pct: Number(rise * 100n) / Number(entry)
+            };
+            if (belgian) {
+                result.grid = "per_share";
+                result.tick = 0.01;
+                result.break_even_value = euros(first * step);
+                result.rise_per_share = euros((first - start) * scale);
+            }
+            return result;
+        }
+        const base = {
+            gross_entry: euros(entry * scale), entry_commission: euros(buy), debit: euros(debit),
+            zero_value_net: euros(-debit), ...threshold()
+        };
+        return {base, outcome, net};
+    }
+
+    if (belgian) {
+        const target = cents(input.target, "levels");
+        const stop = cents(input.stop, "levels");
+        const gap = cents(input.gap, "levels");
+        if (target <= start || stop >= start || gap >= stop) fail("levels");
+        if (target * units > limit) fail("range");
+        const {base, outcome, net} = position(resale);
+        const exits = { flat: outcome(start), target: outcome(target), stop: outcome(stop), gap: outcome(gap) };
+        const gain = net(target), loss = -net(stop);
+        const two_outcomes = {
+            status: gain > 0n ? "conditional" : gain === 0n ? "flat_target" : "impossible",
+            rate: gain > 0n ? Number(loss) / Number(gain + loss) : null,
+            gain: euros(gain), loss: euros(loss), assumes_only: ["target", "stop"]
+        };
+        return {
+            base: { ...base, quantity: Number(units), unit_price: euros(start * scale), entry_tob: euros(entryTax),
+                unchanged_net: exits.flat.net, unchanged_credit: exits.flat.credit },
+            exits, two_outcomes
+        };
+    }
+
+    const credit = entry * scale - resale;
+    function plan(name, interval) {
+        const orders = months / interval;
+        const shares = interval * count;
+        const charge = fee(shares * start);
+        const buy = orders * charge;
+        const {base} = position(buy);
+        const report = {
+            ...base, exit_commission: euros(resale), credit: euros(credit), gross: 0,
+            costs: euros(buy + resale), net: euros(-buy - resale), orders: Number(orders),
+            shares_per_order: Number(shares), interval: Number(interval), commission_per_order: euros(charge),
+            schedule: [], share_months: 0
+        };
+        return {name, interval, shares, charge, buy, report, cash: 0n};
+    }
+    const monthly = plan("monthly", 1n), grouped = plan("grouped", block);
+    function shortfall(plan, month, stage, available, required) {
+        const error = new Error("budget");
+        error.details = { plan: plan.name, month: Number(month), stage, available: euros(available),
+            required: euros(required), shortfall: euros(required - available) };
+        throw error;
+    }
+    // Both alternatives start empty. A later contribution or resale cannot
+    // fund an earlier ticket. Check monthly first on a shared purchase date.
+    for (let month = 1n; month <= months; month++) {
+        for (const p of [monthly, grouped]) {
+            const available = p.cash + budget * scale;
+            const due = month % p.interval === 0n;
+            const shares = due ? p.shares : 0n, charge = due ? p.charge : 0n;
+            const debit = shares * start * scale + charge;
+            if (debit > available) shortfall(p, month, "purchase", available, debit);
+            p.cash = available - debit;
+            p.report.share_months += Number(shares * (months - month));
+            p.report.schedule.push({
+                month: Number(month), available: euros(available), quantity: Number(shares),
+                commission: euros(charge), debit: euros(debit), cash_left: euros(p.cash),
+                shares_held: Number(month / p.interval * p.shares)
+            });
+        }
+    }
+    for (const p of [monthly, grouped]) {
+        if (p.cash + credit < 0n) shortfall(p, months, "sale", p.cash, -credit);
+        p.report.cash_left = euros(p.cash);
+        p.report.final_cash = euros(p.cash + credit);
+    }
+    const passive = {
+        currency: "EUR", months: Number(months), monthly_budget: euros(budget * scale),
+        capital: euros(months * budget * scale), cash_net: 0, savings: null, unavailable: "missing_dates_and_sourced_rate"
+    };
+    return {
+        months: Number(months), monthly_quantity: Number(count), unit_price: euros(start * scale),
+        monthly_budget: passive.monthly_budget, group_months: Number(block), max_wait_months: Number(block - 1n),
+        quantity: Number(units), total_budget: passive.capital, gross_entry: euros(entry * scale), passive,
+        monthly: monthly.report, grouped: grouped.report, cost_difference: euros(monthly.buy - grouped.buy)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkBelgian, checkCadence };
