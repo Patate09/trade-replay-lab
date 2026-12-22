@@ -33,6 +33,10 @@ class ReboundQuestions(Local):
         for command, text in (
             ("bilan", self.purchase + ", si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?"),
             ("bilan", self.purchase + ", le prix passe à 40 €"),
+            ("bilan", self.purchase.replace("50 €", "50 € par titre") + ", baisse de 20 %"),
+            ("bilan", self.purchase.replace("50 €", "50 € chacune") + ", baisse de 20 %"),
+            ("bilan", "10 actions à 50 € chez Saxo Belgique Bronze sur la bourse de Bruxelles, baisse de 20 %"),
+            ("brief", "10 shares at €50 with Saxo Belgium Bronze on the Brussels stock exchange, down 20%"),
             ("bilan", "$trade-replay Si j’achète " + self.purchase + ", si le cours baisse de 20 % ?"),
             ("brief", "Using $trade-replay, if I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%?"),
             ("brief", "10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?"),
@@ -50,6 +54,24 @@ class ReboundQuestions(Local):
                 self.assertEqual(actual["rebound"]["rise_pct"], 26)
                 self.assertNotIn(text, json.dumps(actual, ensure_ascii=False))
         self.assertFalse(list(self.d.iterdir()))
+
+    def test_unchanged_fees_for_two_or_ten_shares_change_the_required_recovery(self):
+        for quantity, loss, target, rate, prior in ((10, 104, 50.4, 26, -.10), (2, 24, 52, 30, -.02)):
+            for label, text in (
+                ("bilan", f"$trade-replay {quantity} actions à 50 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %"),
+                ("brief", f"$trade-replay {quantity} shares at €50 with Saxo Belgium Bronze in Brussels, down 20%"),
+            ):
+                with self.subTest(quantity=quantity, label=label):
+                    result = execute(parser().parse_args([label, "--question", text]))
+                    self.assertEqual(result["base"]["debit"], quantity * 50 + 2)
+                    self.assertEqual(result["exits"]["move"]["net"], -loss)
+                    self.assertEqual(result["exits"]["flat"]["net"], -4)
+                    self.assertEqual(result["rebound"], dict(state="below", from_price=40, rise_eur=loss,
+                                     rise_pct=rate, to_price=target, at_price=0, prior_net=prior))
+        explicit = self.purchase.replace("à 50 €", "pour 50 € hors frais") + ", baisse de 20 %"
+        result = execute(parser().parse_args(["bilan", "--question", explicit]))
+        self.assertEqual(result["base"]["gross_entry"], 50)
+        self.assertEqual(result["rebound"]["rise_pct"], 35)
 
     def test_from_an_amount_at_a_fee_step_and_at_zero(self):
         for text, basis, threshold in (
@@ -73,6 +95,13 @@ class ReboundQuestions(Local):
             self.purchase + ", le cours descend à 60 €", self.purchase + ", le cours monte à 40 €",
             self.purchase + ", la commission baisse de 20 %", self.purchase + ", le courtage baisse de 20 %",
             self.purchase + ", le tarif du courtier baisse de 20 %", self.purchase + ", le tarif baisse de 20 %",
+            self.purchase + ", le marché de Bruxelles baisse de 20 %",
+            self.purchase + ", la bourse de Bruxelles baisse de 20 %",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, the Brussels stock exchange falls 20%",
+            "10 actions à 50 € par achat chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %",
+            "10 shares at €50 per purchase with Saxo Belgium Bronze in Brussels, down 20%",
+            "10 shares at €50 for the shares with Saxo Belgium Bronze in Brussels, down 20%",
+            "10 shares at €50 for my shares with Saxo Belgium Bronze in Brussels, down 20%",
             self.purchase + ", la formule baisse de 20 %", self.purchase + ", le marché baisse de 20 %",
             "10 shares at €50 with Saxo Belgium Bronze in Brussels, the broker drops by 20%",
             self.purchase + " avec une retenue fiscale, baisse de 20 %", self.purchase + ", les frais chutent de 5 %",
@@ -134,7 +163,9 @@ class FeeQuestions(Local):
         for suffix in ("pour la totalité", "pour l’achat complet", "pour tout le lot",
                        "pour la position entière", "toutes ensemble", "pour la totalité des titres",
                        "for the whole purchase", "for the entire position", "combined", "overall",
-                       "for both shares", "for the whole order"):
+                       "for both shares", "for the whole order", "par achat", "par transaction", "par ordre",
+                       "/achat", "/ordre", "per purchase", "per order", "per transaction", "/purchase",
+                       "for the shares", "for my shares", "for the position", "for the order"):
             with self.subTest(suffix=suffix):
                 data = ask("10 actions à 500 € " + suffix, "--tarif", BRUSSELS)
                 self.assertEqual(data.get("reason"), "total")

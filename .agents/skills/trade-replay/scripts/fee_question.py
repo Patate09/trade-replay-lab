@@ -241,9 +241,12 @@ CASH_LIMIT = re.compile(r"\b(?:budget|solde|available|max(?:imum)?|plafond|au pl
                         r"|at most|up to|no more than|spending limit|cash limit|cash cap)\b")
 TOTAL_LABEL = re.compile(
     r"\b(?:total(?:e|ite)?|en tout|global(?:e|ement)?|lots?|"
+    r"(?:par |pour l')(?:achat|ordre|operation)|par (?:transaction|panier|paquet)|"
+    r"per (?:purchase|order|transaction|basket|position|bundle)|"
     r"pour (?:le tout|les|mes|l'ensemble|le groupe|le paquet|tout(?:es?)?|tous)|"
     r"(?:toute )?la (?:ligne|position)(?: complete| entiere)?|l'achat complet|altogether|ensemble|"
-    r"for (?:all|(?:the )?(?:full|whole|entire|both|group|bundle))|combined|overall|all together)\b"
+    r"for (?:all|(?:the |my )?(?:full|whole|entire|both|group|bundle|shares|stocks|lot|order|purchase|position))|"
+    r"combined|overall|all together)\b"
 )
 
 
@@ -336,12 +339,13 @@ def read_question(raw, tariff=None, day=None, *, move_entry=False):
             context = re.sub(r"\btotal (?:fees?|commission|brokerage|charges)\b"
                              r"|(?:[,?] |combien de |quels )(?:frais|commissions?) (?:en tout|au total)\b",
                              " ", text)
-            if TOTAL_LABEL.search(context) or re.match(r"(?:les|pour tous)\b", trailing):
+            if TOTAL_LABEL.search(context) or re.match(
+                    r"(?:les|pour tous|/\s*(?:achat|ordre|operation|panier|purchase|order|transaction))\b", trailing):
                 raise QuestionError("total")
             join = text[count.end():money.start()].strip()
             if count.end() > money.start() or not (
                     count[0].endswith("x") or join in ("a", "de", "au prix de", "a raison de", "at", "priced at")
-                    or re.search(r"\b(?:chaque|piece|par action|each|per share|a share)\b|l'unite", trailing)):
+                    or re.search(r"\b(?:chaque|chacune?|piece|par (?:action|titre)|each|per share|a share)\b|l'unite", trailing)):
                 raise QuestionError("amount")
         first, second = sorted((count, money), key=lambda m: m.start())
         text = text[:first.start()] + " " + text[first.end():second.start()] + " " + text[second.end():]
@@ -373,13 +377,12 @@ def read_question(raw, tariff=None, day=None, *, move_entry=False):
 # wording can remain. A fee, dividend or another subject can fall too.
 _MOVE_WORDS = frozenset("""
     j je ai achete acheter achat fictif fictive exemple en papier simulation au comptant
-    une un a la le les l de d des pour sur par action actions titres chaque piece unite
+    une un a la le les l de d des pour sur par action actions titre titres chaque chacun chacune piece unite
     prix unitaire hors frais avant montant brut total du investis investir mets mettre
-    chez aupres avec saxo bank be belgique belge bolero place
-    bourse marche euronext ligne
-    i buy buying bought purchased purchase have if paper fictional example cash stock stocks
+    chez aupres avec saxo bank be belgique belge bolero euronext ligne
+    i buy buying bought purchased purchase have paper fictional example cash stock stocks
     share shares amount gross for at each per worth of with in on before fees across the
-    belgium exchange online investing invest
+    belgium online investing invest
 """.split())
 
 
@@ -387,6 +390,10 @@ def _check_move_entry(rest, name):
     row, _ = find("equity", name)
     venue = row["market"]
     allowed = _MOVE_WORDS.union(venue.lower().split(), MARKETS.get(venue, ()), [row["tier"].lower()])
+    # A trading venue may qualify the purchase, never stand in for the
+    # asset whose price moves. "The Brussels exchange fell" is ambiguous.
+    rest = re.sub(r"\b(?:sur la (?:bourse|place) de|sur le marche de)\b", " ", rest)
+    rest = re.sub(r"\b(?:on|at) (?:the )?([a-z]+) (?:stock )?exchange\b", r"\1", rest)
     words = re.sub(r"[.,:()']", " ", rest).split()
     if any(word not in allowed for word in words) or re.search(r"\b(?:frais|fees)\b", re.sub(
             r"\b(?:hors frais|avant frais|before fees)\b", "", rest)):

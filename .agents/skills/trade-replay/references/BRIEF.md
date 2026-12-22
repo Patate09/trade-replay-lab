@@ -34,6 +34,17 @@ Read `rebound` only for the original purchase and a supplied `exit` or `move_pct
 
 The fictional €502 debit is €500 for shares and a €2 entry commission. A resale at €40 returns €398 after brokerage. The €104 loss relative to the debit and the €104 gross rise to the threshold happen to be equal here because the sale fee stays at €2 and the threshold lands exactly on a tick. Never infer one from the other.
 
+### Change just the quantity
+
+If the user follows the rebound exercise with “Et avec deux actions ?”, keep the confirmed **unit price**, EUR account and quote, tariff and move. Rerun the calculation with only the quantity changed. The CLI has no conversation memory. Use the same anonymous facts in a new call. Never carry a trade into an unrelated question. If the original amount described the entire lot and it is unclear which amount should stay fixed, ask first.
+
+```sh
+python -B scripts/run.py bilan --question "2 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %"
+python -B scripts/run.py brief --question "2 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%"
+```
+
+In this fictional case the debit becomes €102. At €40 per share the gross change is −€20 and the two commissions still cost €4. The net is −€24. At €51.99 the net is −€0.02 and at €52 it is €0. The rise from €40 is €24 over two shares, or €24 ÷ €80 × 100 = 30%. Returning to €50 would still leave a €4 loss. The absolute loss is smaller than for ten shares. The same minimum commission takes a larger share of the lower gross value. State both changes without recommending a quantity.
+
 ## Build one private calculation
 
 For a personal **hypothesis**, use `python -B scripts/run.py bilan --stdin --json` (English `brief`). Supply a single UTF-8 JSON object on standard input, not a file or raw text on the command line. Pass data as data. Use a literal, non-interpolating here-string if a shell is needed. No network, journal or export. Use only a few fictitious numbers for examples. The following complete PowerShell example uses the standalone folder.
