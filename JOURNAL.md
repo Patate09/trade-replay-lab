@@ -134,3 +134,9 @@ Le premier essai échouait en l’absence du module. Les 61 tests ciblés de flu
 ## 2026-12-22 · Évaluer la fragilité d’un résultat
 
 La démo `robustesse` / `robustness` vérifie que trois clôtures positives sur quatre avant frais ne suffisent pas. Une seule reste positive après frais. Les 6 EUR bruts soumis à 16 EUR de courtage deviennent −10 EUR. En retirant une seule meilleure clôture, il reste −16 EUR. On peut déclarer des coûts complets fictifs dans cinq devises ou utiliser le catalogue EUR. Un découpage décidé à l’avance et un surcoût facultatif permettent une recherche descriptive. Les deux démos et les 20 tests d’audit et de séries passent hors ligne. Aucune fréquence n’est une prévision.
+
+## 2026-12-22 · Vérifier le calendrier des achats fictifs
+
+`rythme` / `cadence` compare les mêmes versements sans emprunter sur ceux du mois suivant. Il faut refuser le premier découvert et expliquer le délai d’exposition. Pour 12 mois avec 102 EUR disponibles en fin de mois et deux actions à 50 EUR par mois, un cours constant et la même revente finale, les deux calendriers coûtent 26 et 10 EUR de courtage. Le regroupement par trois mois peut retarder un achat de deux mois, ce qui empêche d’assimiler les 16 EUR d’écart à un gain futur.
+
+Les 17 tests de calendrier et d’ordres séparés passent, dont 147 comparaisons couvrant les 49 lignes datées. Les deux démos ont reproduit les seuils de 51,09 et 50,42 EUR. Les frais non modélisés et les dates manquantes excluent une comparaison réelle avec l’épargne.

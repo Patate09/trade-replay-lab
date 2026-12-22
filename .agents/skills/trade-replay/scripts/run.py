@@ -18,6 +18,7 @@ from tape import capsule
 from pricing import add_commands, run_pricing
 
 import paper_audit
+import paper_cadence
 import brief_view
 import paper_flows
 import paper_series
@@ -31,6 +32,7 @@ PAPER_CHECKS = (
     ("serie", "series", paper_series, paper_series.answer),
     ("lots", "tickets", paper_tickets, paper_tickets.answer),
     ("apports", "flows", paper_flows, paper_flows.answer),
+    ("rythme", "cadence", paper_cadence, paper_cadence.answer),
     ("robustesse", "robustness", paper_audit, paper_audit.answer),
 )
 CHECKS = {name: (fr, module, render) for fr, en, module, render in PAPER_CHECKS for name in (fr, en)}
