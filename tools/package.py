@@ -11,7 +11,8 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 SKILL = Path(".agents/skills/trade-replay")
 TOP = """.gitignore CONTRIBUTING.md LICENSE README.fr.md README.md SECURITY.md
-docs/install.md docs/validation.md docs/verification.md pyproject.toml replay.py tests/base.py tests/portable.test.mjs
+docs/fict.md docs/install.md docs/validation.md docs/verification.md examples/costs.py examples/costs.mjs
+pyproject.toml replay.py tests/base.py tests/portable.test.mjs tests/test_first_minute.py
 tests/dialogues.json tests/test_flows.py tests/test_p0.py tests/test_p1.py tests/test_p2.py tests/test_p3.py tests/test_p4.py tests/test_p5.py tests/test_pricing.py tests/test_protections.py tests/test_replay.py tests/test_sources.py
 tests/test_lot1.py tests/test_lot2.py tests/test_lot3.py tests/test_lot4.py tests/test_lot5.py tests/test_priority1.py tests/test_verification.py
 tools/check_p0.py tools/check_p1.py tools/check_p2.py tools/check_p3.py tools/check_p4.py tools/check_p5.py tools/evaluate.py
@@ -21,10 +22,10 @@ REPOSITORY_ONLY = """.github/ISSUE_TEMPLATE/fee-schedule.md .github/ISSUE_TEMPLA
 .github/pull_request_template.md .github/workflows/offline.yml""".split()
 FILES = """LICENSE SKILL.md agents/openai.yaml assets/example.json assets/fee-book.json assets/price-check.json
 references/COVERAGE.md references/EVIDENCE.md references/EXTENSIONS.md references/FEES.md references/FORMATS.md references/JOURNAL.md references/REVIEW.md
-references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md references/VALIDATION.md""".split()
+references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md references/VALIDATION.md references/WORKFLOWS.md""".split()
 MODULES = """agenda basis basket batch card coach common companies company_accounts company_html company_sample
 documents economics engine evidence funding journal market observation openings paper pricing reconcile reference report
-fee_trials financing history_check lessons local_html maintenance pilot pilot_html protocol review review_html review_passive review_sample run sample scanner sessions simulation sources study study_html tape tracking universe validation""".split()
+fee_trials financing first_look history_check lessons local_html maintenance pilot pilot_html protocol review review_html review_passive review_sample run sample scanner sessions simulation sources study study_html tape tracking universe validation""".split()
 MODULES += ["spot_cash", "spot_demo"]
 FILES += ["scripts/" + name + ".py" for name in MODULES] + ["scripts/replay.d.mts", "scripts/replay.mjs"]
 
