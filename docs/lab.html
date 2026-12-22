@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-OdKiFKr9soCgGc1YbSAityl9fOZnM36SRKq2blKT/DU='; style-src 'sha256-CUPaqj1OrFTtcfXFJEWHvnqfe2VfBU5HY0kNKKjVE0s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-wisoxyzxo+AlR4c/A/P1PuGvO/2QMfexdQnK9YU3g0g='; style-src 'sha256-elvalBpRgQEdESF+q2f11Vg/K4uD8uEosT8nJQS0LB4='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -241,6 +241,43 @@ footer p { margin-right: auto }
     .pair { grid-template-columns: 1fr; gap: 0 }
     th, td { font-size: .79rem }
 }
+#worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
+.worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
+.worksheet-tools a { font-size: .91rem }
+.worksheet-tools button { background: var(--green); color: white; font-weight: 650; border: 0; border-radius: .75rem; padding: .8rem 1rem; margin-left: auto }
+.sheet { padding: clamp(1.1rem, 3vw, 2.4rem); background: white; border: 1px solid var(--line); border-radius: 1.35rem }
+.sheet-brand { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; border-bottom: 2px solid currentColor; padding-bottom: .45rem; color: var(--green) }
+.sheet-brand span { font-size: .92em }
+.sheet h1 { font-size: clamp(1.9rem, 3.5vw, 2.55rem); margin-block: .7rem .4rem }
+.sheet h2 { font-size: 1.17em; margin-block: 1.15em .4em }
+.sheet h2 span { color: var(--link); margin-right: .55em; font-weight: 760; font-size: .9em; letter-spacing: .05em }
+.sheet p + p { margin-top: .42em }
+.sheet aside { font-size: .82em; margin-top: 1.35em; line-height: 1.38; color: var(--soft); overflow-wrap: anywhere }
+.sheet td, .sheet th { border: 1px solid #aebfb4; font-size: .95em; text-align: center; padding: .35em .4em }
+.sheet .scroll { margin-block: .65em }
+.sheet table { font-size: 1em }
+.sheet thead { font-size: 1em }
+.sheet th:first-child { text-align: left; min-width: 6rem }
+.write-in, .write-in.double::after { display: block; border-bottom: 1px dotted #829e91; height: 2.25em }
+.write-in.double::after { content: ""; transform: translateY(100%) }
+.write-in.double { margin-bottom: 3.65em }
+@media (max-width: 560px) {
+    .worksheet-tools button { margin-left: 0 }
+}
+@page lesson { margin: 13mm; size: auto }
+@media print {
+    body.lesson-mode { page: lesson }
+    .lesson-mode header, .lesson-mode footer, .worksheet-tools { display: none }
+    .lesson-mode #worksheet { max-width: none; padding: 0 }
+    .sheet { font-size: 11pt; line-height: 1.38; padding: 0; border: 0; color: #162f2b }
+    .sheet h1 { font-size: 24pt; margin-block: .48em .2em }
+    .sheet h2 { margin-top: 1em; font-size: 13pt }
+    .sheet aside { font-size: 9pt; margin-top: 1.1em }
+    .sheet td, .sheet th { border-color: #83988e; padding-block: .52em }
+    .sheet .scroll { overflow: visible }
+    .sheet-brand { font-size: 11pt }
+    .sheet table, .sheet section, .sheet aside { break-inside: avoid }
+}
 @media print {
     :root { background: white; font-size: 11pt }
     nav, .save, #language, .quiet, .jump, .share, .skip { display: none }
@@ -282,7 +319,7 @@ footer p { margin-right: auto }
       <a href="#audit"><span>04</span>Série de résultats</a>
       <a href="#shock"><span>05</span>Portefeuille</a>
     </nav>
-    <div class="intro">
+    <div class="intro" id="intro">
       <p class="eyebrow">Simulation expérimentale · Sans conseil financier</p>
       <h1 id="question" tabindex="-1">Mon compte a augmenté. Ai-je gagné de l’argent ?</h1>
       <p id="subtitle">Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.</p>
@@ -294,6 +331,50 @@ footer p { margin-right: auto }
         <p>Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.</p>
       </section>
     </noscript>
+    <article id="worksheet" hidden aria-labelledby="sheet-title">
+      <div class="worksheet-tools">
+        <a href="#flows">← Retour aux exercices</a>
+        <button id="print-sheet" type="button">Imprimer la fiche seule</button>
+        <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#français" target="_blank" rel="noopener noreferrer">Corrigé pour l’animation ↗</a>
+      </div>
+      <div class="sheet">
+        <div class="sheet-brand"><strong>Trade Replay Lab</strong><span>À deux · 10 min</span></div>
+        <h1 id="sheet-title" tabindex="-1">Qu’est-ce qu’il reste vraiment ?</h1>
+        <p>Trois exercices indépendants sur papier. Utilisez les chiffres fictifs fournis et expliquez vos réponses.</p>
+        <section>
+          <h2><span>01</span>Un solde qui monte</h2>
+          <p>Le 2 janvier 2026, le compte vaut 1 000 €. Le 30 janvier, il vaut 800 € juste avant un versement de 500 €. Le 27 février, il vaut 1 430 €. Les frais sont déjà déduits. Aucun autre versement ni retrait.</p>
+          <p><strong>Quel est le solde juste après le versement ? Quel est le résultat hors versement sur toute la période ?</strong></p>
+          <div class="write-in" aria-hidden="true"></div>
+        </section>
+        <section>
+          <h2><span>02</span>Quatre reventes, huit commissions</h2>
+          <p>Chaque colonne part de 10 actions fictives à 50 € pièce. Les 10 sont revendues au prix indiqué. Chaque achat coûte 2 € de courtage et chaque revente aussi.</p>
+          <div class="scroll" tabindex="0" role="region" aria-label="Compléter les huit cases">
+            <table>
+              <thead><tr><th scope="col">Revente par action</th><th scope="col">50,20 €</th><th scope="col">51,00 €</th><th scope="col">49,00 €</th><th scope="col">50,40 €</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Résultat brut</th><td></td><td></td><td></td><td></td></tr>
+                <tr><th scope="row">Résultat net</th><td></td><td></td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>Combien de résultats positifs avant puis après les frais ? Quel est le net total ?</strong></p>
+          <div class="write-in" aria-hidden="true"></div>
+        </section>
+        <section>
+          <h2><span>03</span>Une même baisse, deux points de départ</h2>
+          <p>Il reste 500 € en espèces après les achats. La ligne A contient 30 actions à 100 €, la ligne B en contient 10 à 50 €. Les deux cours baissent de 20 %. Une revente par ligne.</p>
+          <p><strong>Calculez le solde après courtage, espèces incluses, dans les deux cas. La perte dépasse-t-elle 700 € si on part du net actuel ? Et si on part du brut actuel ?</strong></p>
+          <div class="write-in double" aria-hidden="true"></div>
+        </section>
+        <aside>
+          <p><strong>Exercices 02 et 03</strong> · Courtage par opération = le plus élevé entre 2 € et 0,08 % du montant. Saxo Belgique Bronze, Bruxelles, en ligne, tarif p. 2, effet le 01/10/2025, consulté le 21/12/2026. À revérifier. EUR/EUR au taux 1. Fiscalité inconnue. Hors taxes, écart de cotation et glissement.</p>
+          <p>Exercice expérimental sans conseil financier. © 2026 Trade Replay Lab contributors · MIT · Avec aide de l’IA</p>
+          <a href="https://patate09.github.io/trade-replay-lab/lab.html#worksheet" rel="noreferrer">patate09.github.io/trade-replay-lab/lab.html#worksheet</a>
+        </aside>
+      </div>
+    </article>
     <div id="workshop" hidden>
       <div class="workspace">
         <section id="editor" class="pane" aria-labelledby="inputs-title">
@@ -426,7 +507,7 @@ footer p { margin-right: auto }
     <div class="wrap">
       <p>Calcul local · Aucun ordre réel · Sans collecte des montants<br>Trade Replay Lab · 0.10.0</p>
       <a href="./index.html">Calcul rapide</a>
-      <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#français" rel="noopener noreferrer" target="_blank">Fiche à imprimer ↗</a>
+      <a href="#worksheet">Fiche à imprimer</a>
       <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">Code et tests ↗</a>
     </div>
   </footer>
@@ -1195,6 +1276,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
                 t("Comparez le solde affiché au montant récupérable après la vente de chaque ligne. Les achats sont déjà payés.",
                   "Compare the displayed balance with net proceeds from selling each holding separately. Past purchases are already paid."), shock]
     };
+    const pageTitle = document.title;
     let active = "flows";
     const page = t("lab.html", "lab-en.html"), other = t("lab-en.html", "lab.html");
     const archive = "https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/.agents/skills/trade-replay/references/";
@@ -1801,6 +1883,18 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
+        const sheet = name === "worksheet";
+        document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
+        document.body.classList.toggle("lesson-mode", sheet);
+        get("workshop").hidden = sheet;
+        get("intro").hidden = sheet;
+        get("switcher").hidden = sheet;
+        get("worksheet").hidden = !sheet;
+        get("skip-question").href = sheet ? "#sheet-title" : "#question";
+        if (sheet) {
+            get("language").href = "./" + other + "#worksheet";
+            return;
+        }
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
         set("question", title);
@@ -1851,11 +1945,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     });
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;
+    get("print-sheet").addEventListener("click", () => window.print());
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
-            const target = get(destination);
+            const target = get(destination === "question" && !get("worksheet").hidden ? "sheet-title" : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });
         });
@@ -1863,7 +1958,6 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     bindJump("skip-question", "question");
     bindJump("jump-answer", "answer");
     window.addEventListener("hashchange", navigate);
-    get("workshop").hidden = false;
     navigate();
 }());
 </script>

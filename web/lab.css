@@ -205,6 +205,43 @@ footer p { margin-right: auto }
     .pair { grid-template-columns: 1fr; gap: 0 }
     th, td { font-size: .79rem }
 }
+#worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
+.worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
+.worksheet-tools a { font-size: .91rem }
+.worksheet-tools button { background: var(--green); color: white; font-weight: 650; border: 0; border-radius: .75rem; padding: .8rem 1rem; margin-left: auto }
+.sheet { padding: clamp(1.1rem, 3vw, 2.4rem); background: white; border: 1px solid var(--line); border-radius: 1.35rem }
+.sheet-brand { display: flex; justify-content: space-between; gap: .5rem; flex-wrap: wrap; border-bottom: 2px solid currentColor; padding-bottom: .45rem; color: var(--green) }
+.sheet-brand span { font-size: .92em }
+.sheet h1 { font-size: clamp(1.9rem, 3.5vw, 2.55rem); margin-block: .7rem .4rem }
+.sheet h2 { font-size: 1.17em; margin-block: 1.15em .4em }
+.sheet h2 span { color: var(--link); margin-right: .55em; font-weight: 760; font-size: .9em; letter-spacing: .05em }
+.sheet p + p { margin-top: .42em }
+.sheet aside { font-size: .82em; margin-top: 1.35em; line-height: 1.38; color: var(--soft); overflow-wrap: anywhere }
+.sheet td, .sheet th { border: 1px solid #aebfb4; font-size: .95em; text-align: center; padding: .35em .4em }
+.sheet .scroll { margin-block: .65em }
+.sheet table { font-size: 1em }
+.sheet thead { font-size: 1em }
+.sheet th:first-child { text-align: left; min-width: 6rem }
+.write-in, .write-in.double::after { display: block; border-bottom: 1px dotted #829e91; height: 2.25em }
+.write-in.double::after { content: ""; transform: translateY(100%) }
+.write-in.double { margin-bottom: 3.65em }
+@media (max-width: 560px) {
+    .worksheet-tools button { margin-left: 0 }
+}
+@page lesson { margin: 13mm; size: auto }
+@media print {
+    body.lesson-mode { page: lesson }
+    .lesson-mode header, .lesson-mode footer, .worksheet-tools { display: none }
+    .lesson-mode #worksheet { max-width: none; padding: 0 }
+    .sheet { font-size: 11pt; line-height: 1.38; padding: 0; border: 0; color: #162f2b }
+    .sheet h1 { font-size: 24pt; margin-block: .48em .2em }
+    .sheet h2 { margin-top: 1em; font-size: 13pt }
+    .sheet aside { font-size: 9pt; margin-top: 1.1em }
+    .sheet td, .sheet th { border-color: #83988e; padding-block: .52em }
+    .sheet .scroll { overflow: visible }
+    .sheet-brand { font-size: 11pt }
+    .sheet table, .sheet section, .sheet aside { break-inside: avoid }
+}
 @media print {
     :root { background: white; font-size: 11pt }
     nav, .save, #language, .quiet, .jump, .share, .skip { display: none }

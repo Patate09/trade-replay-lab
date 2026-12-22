@@ -48,6 +48,7 @@
                 t("Comparez le solde affiché au montant récupérable après la vente de chaque ligne. Les achats sont déjà payés.",
                   "Compare the displayed balance with net proceeds from selling each holding separately. Past purchases are already paid."), shock]
     };
+    const pageTitle = document.title;
     let active = "flows";
     const page = t("lab.html", "lab-en.html"), other = t("lab-en.html", "lab.html");
     const archive = "https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/.agents/skills/trade-replay/references/";
@@ -654,6 +655,18 @@
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
     function navigate() {
         const name = window.location.hash.slice(1);
+        const sheet = name === "worksheet";
+        document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
+        document.body.classList.toggle("lesson-mode", sheet);
+        get("workshop").hidden = sheet;
+        get("intro").hidden = sheet;
+        get("switcher").hidden = sheet;
+        get("worksheet").hidden = !sheet;
+        get("skip-question").href = sheet ? "#sheet-title" : "#question";
+        if (sheet) {
+            get("language").href = "./" + other + "#worksheet";
+            return;
+        }
         active = Object.hasOwn(lessons, name) ? name : "flows";
         const [title, subtitle] = lessons[active];
         set("question", title);
@@ -704,11 +717,12 @@
     });
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;
+    get("print-sheet").addEventListener("click", () => window.print());
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
-            const target = get(destination);
+            const target = get(destination === "question" && !get("worksheet").hidden ? "sheet-title" : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });
         });
@@ -716,6 +730,5 @@
     bindJump("skip-question", "question");
     bindJump("jump-answer", "answer");
     window.addEventListener("hashchange", navigate);
-    get("workshop").hidden = false;
     navigate();
 }());

@@ -119,13 +119,14 @@ class WorkshopPages(unittest.TestCase):
             script, = re.findall(r"<script>(.*?)</script>", body, re.S)
             start = script.index("function bindJump(")
             end = script.index('window.addEventListener("hashchange"', start)
-            cases = [a["href"] for a in parser.links if a["href"].startswith("#")
-                     and "fields-" + a["href"][1:] in parser.identifiers]
+            cases = sorted({a["href"] for a in parser.links if a["href"].startswith("#")
+                            and "fields-" + a["href"][1:] in parser.identifiers})
             self.assertEqual(len(cases), 5)
             js = r"""
 const assert = require("node:assert/strict");
 const visits = [], clicks = {}, window = { location: {} };
 const get = id => ({
+    hidden: id === "worksheet",
     addEventListener(type, cb) { assert.equal(type, "click"); clicks[id] = cb; },
     focus() { visits.push("focus " + id); },
     scrollIntoView() { visits.push("scroll " + id); }
@@ -168,3 +169,25 @@ for (const name of """ + json.dumps(cases) + """) {
                 self.assertEqual(float(values["shock-cap"]), ref["limit"]["loss_limit"])
                 self.assertIn("SHOCK.md", body)
                 self.assertNotIn("window.location.hash =", body)
+
+    def test_printable_challenges_are_fixed_and_exclude_answers_and_inputs(self):
+        for lang, (body, parser) in self.pages.items():
+            with self.subTest(lang=lang):
+                self.assertIn("worksheet", parser.identifiers)
+                self.assertIn('href="#worksheet"', body)
+                article = body.split('<article id="worksheet"', 1)[1].split("</article>", 1)[0]
+                sheet = article.split('<div class="sheet">', 1)[1]
+                sheet = sheet.replace("\u00a0", " ")
+                self.assertEqual(sheet.count("<section>"), 3)
+                self.assertEqual(sheet.count("<td></td>"), 8)
+                for fragment in ("2026", "Saxo", "Bronze", "MIT", "30", "500", "700", "20%",
+                                 build_lab.PAGES[lang] + "#worksheet"):
+                    self.assertIn(fragment, sheet.replace(" %", "%"))
+                for fragment in ("<input", "<select", "<script", "699,60", "699.60", "704", "−70", "−€70",
+                                 "−10", "−€10", "3 296", "3,296", "#answer", "classroom.md"):
+                    self.assertNotIn(fragment, sheet)
+                self.assertIn('name === "worksheet"', body)
+                self.assertIn('get("workshop").hidden = sheet', body)
+                self.assertIn('get("print-sheet").addEventListener("click", () => window.print())', body)
+                self.assertIn(".lesson-mode header, .lesson-mode footer, .worksheet-tools { display: none }", body)
+                self.assertIn("0,08 %" if lang == "fr" else "0.08%", sheet)

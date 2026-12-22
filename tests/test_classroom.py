@@ -59,6 +59,12 @@ class Classroom(unittest.TestCase):
                     amount = f"{abs(value):,.{places}f}"
                     return amount.replace(",", " ").replace(".", ",") + " €" if fr else "€" + amount
 
+                shock = execute(cli.parse_args(["choc" if fr else "shock", "--demo", "--json"]))
+                self.assertIn(lab + "#worksheet", sheet)
+                for amount, places in ((shock["current"]["net"], 2), (shock["shocked"]["net"], 0),
+                                       (shock["liquidation_loss"], 2), (shock["displayed_loss"], 0)):
+                    self.assertIn(eur(amount, places), key)
+                    self.assertNotIn(eur(amount, places), sheet)
                 self.assertIn(eur(a["change"]), sheet)
                 self.assertIn(f"| {a['start']} | {eur(a['opening'])} ", sheet)
                 for row in a["rows"]:
@@ -88,6 +94,6 @@ class Classroom(unittest.TestCase):
     def test_relative_sources_are_available_offline(self):
         links = re.findall(r"\]\((\.\./[^)]+)\)", PAGE.read_text(encoding="utf-8"))
         self.assertEqual({link.split("/")[-1] for link in links},
-                         {"SKILL.md", "FLOWS.md", "AUDIT.md", "FEES.md", "LICENSE"})
+                         {"SKILL.md", "FLOWS.md", "AUDIT.md", "FEES.md", "SHOCK.md", "LICENSE"})
         for link in links:
             self.assertTrue((PAGE.parent / link).is_file(), link)

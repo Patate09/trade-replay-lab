@@ -38,7 +38,7 @@
       <a href="#audit"><span>04</span>[[Série de résultats||Trade review]]</a>
       <a href="#shock"><span>05</span>[[Portefeuille||Portfolio stress]]</a>
     </nav>
-    <div class="intro">
+    <div class="intro" id="intro">
       <p class="eyebrow">[[Simulation expérimentale · Sans conseil financier||Experimental paper exercise · No financial advice]]</p>
       <h1 id="question" tabindex="-1">[[Mon compte a augmenté. Ai-je gagné de l’argent ?||My balance went up. Did I make money?]]</h1>
       <p id="subtitle">[[Un dépôt change le solde. Retirez-le du calcul pour mesurer le résultat.||A deposit changes the balance. Take it out of the calculation to measure the result.]]</p>
@@ -50,6 +50,50 @@
         <p>[[Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.||Enable JavaScript to change this exercise and open the other four.]]</p>
       </section>
     </noscript>
+    <article id="worksheet" hidden aria-labelledby="sheet-title">
+      <div class="worksheet-tools">
+        <a href="#flows">← [[Retour aux exercices||Back to exercises]]</a>
+        <button id="print-sheet" type="button">[[Imprimer la fiche seule||Print this worksheet]]</button>
+        <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#[[français||english]]" target="_blank" rel="noopener noreferrer">[[Corrigé pour l’animation||Teacher’s key]] ↗</a>
+      </div>
+      <div class="sheet">
+        <div class="sheet-brand"><strong>Trade Replay Lab</strong><span>[[À deux · 10 min||In pairs · 10 min]]</span></div>
+        <h1 id="sheet-title" tabindex="-1">[[Qu’est-ce qu’il reste vraiment ?||How much is really left?]]</h1>
+        <p>[[Trois exercices indépendants sur papier. Utilisez les chiffres fictifs fournis et expliquez vos réponses.||Three independent exercises. Use only these fictional figures on paper. Explain each answer in one sentence.]]</p>
+        <section>
+          <h2><span>01</span>[[Un solde qui monte||A balance that rises]]</h2>
+          <p>[[Le 2 janvier 2026, le compte vaut 1 000 €. Le 30 janvier, il vaut 800 € juste avant un versement de 500 €. Le 27 février, il vaut 1 430 €. Les frais sont déjà déduits. Aucun autre versement ni retrait.||The account starts at €1,000 on 2 January 2026. On 30 January it holds €800 just before a €500 deposit. It ends at €1,430 on 27 February. Fees are already deducted. No other transfers.]]</p>
+          <p><strong>[[Quel est le solde juste après le versement ? Quel est le résultat hors versement sur toute la période ?||What is the balance just after the deposit? What is the overall result excluding the deposit?]]</strong></p>
+          <div class="write-in" aria-hidden="true"></div>
+        </section>
+        <section>
+          <h2><span>02</span>[[Quatre reventes, huit commissions||Four resales, eight commissions]]</h2>
+          <p>[[Chaque colonne part de 10 actions fictives à 50 € pièce. Les 10 sont revendues au prix indiqué. Chaque achat coûte 2 € de courtage et chaque revente aussi.||Each column starts with 10 fictional shares at €50 each. All 10 are sold at the indicated price. Brokerage is €2 on the purchase and €2 on the resale.]]</p>
+          <div class="scroll" tabindex="0" role="region" aria-label="[[Compléter les huit cases||Fill in the eight cells]]">
+            <table>
+              <thead><tr><th scope="col">[[Revente par action||Price per share]]</th><th scope="col">[[50,20 €||€50.20]]</th><th scope="col">[[51,00 €||€51.00]]</th><th scope="col">[[49,00 €||€49.00]]</th><th scope="col">[[50,40 €||€50.40]]</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">[[Résultat brut||Gross result]]</th><td></td><td></td><td></td><td></td></tr>
+                <tr><th scope="row">[[Résultat net||Net result]]</th><td></td><td></td><td></td><td></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p><strong>[[Combien de résultats positifs avant puis après les frais ? Quel est le net total ?||How many positive results before and after costs? What is the total net result?]]</strong></p>
+          <div class="write-in" aria-hidden="true"></div>
+        </section>
+        <section>
+          <h2><span>03</span>[[Une même baisse, deux points de départ||One shock, two starting points]]</h2>
+          <p>[[Il reste 500 € en espèces après les achats. La ligne A contient 30 actions à 100 €, la ligne B en contient 10 à 50 €. Les deux cours baissent de 20 %. Une revente par ligne.||There is €500 in cash after purchases. Holding A has 30 shares at €100 each. Holding B has 10 at €50 each. Both prices fall by 20%. One sale per holding.]]</p>
+          <p><strong>[[Calculez le solde après courtage, espèces incluses, dans les deux cas. La perte dépasse-t-elle 700 € si on part du net actuel ? Et si on part du brut actuel ?||Find the net proceeds including cash before and after the fall. Is the loss over €700 measured from the initial net? What if you start from the initial gross balance?]]</strong></p>
+          <div class="write-in double" aria-hidden="true"></div>
+        </section>
+        <aside>
+          <p><strong>[[Exercices 02 et 03||Exercises 02 and 03]]</strong> · [[Courtage par opération = le plus élevé entre 2 € et 0,08 % du montant. Saxo Belgique Bronze, Bruxelles, en ligne, tarif p. 2, effet le 01/10/2025, consulté le 21/12/2026. À revérifier. EUR/EUR au taux 1. Fiscalité inconnue. Hors taxes, écart de cotation et glissement.||Brokerage per order = the greater of €2 and 0.08% of value. Saxo Belgium Bronze, Brussels online schedule p. 2, effective 1 Oct 2025, consulted 21 Dec 2026. Check for changes. EUR/EUR at 1. Tax status unknown. Excludes taxes, spread and slippage.]]</p>
+          <p>[[Exercice expérimental sans conseil financier.||Experimental paper exercise. No financial advice.]] © 2026 Trade Replay Lab contributors · MIT · [[Avec aide de l’IA||AI-assisted]]</p>
+          <a href="https://patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#worksheet" rel="noreferrer">patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#worksheet</a>
+        </aside>
+      </div>
+    </article>
     <div id="workshop" hidden>
       <div class="workspace">
         <section id="editor" class="pane" aria-labelledby="inputs-title">
@@ -182,7 +226,7 @@
     <div class="wrap">
       <p>[[Calcul local · Aucun ordre réel · Sans collecte des montants||Calculated locally · No live orders · Amounts stay in this page]]<br>Trade Replay Lab · @@VERSION@@</p>
       <a href="./index.html">[[Calcul rapide||Quick check (FR)]]</a>
-      <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/classroom.md#[[français||english]]" rel="noopener noreferrer" target="_blank">[[Fiche à imprimer||Worksheet]] ↗</a>
+      <a href="#worksheet">[[Fiche à imprimer||Print worksheet]]</a>
       <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">[[Code et tests||Code &amp; tests]] ↗</a>
     </div>
   </footer>

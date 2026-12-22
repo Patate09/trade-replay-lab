@@ -204,3 +204,9 @@ Dans les pages française et anglaise, l’onglet Portefeuille permet de saisir 
 Les 38 tests ciblés de pages, de frais et de chocs passent, dont la comparaison de 270 portefeuilles sur 49 barèmes. Les 89 entrées invalides du navigateur sont refusées sans réaffichage du marqueur de test. La source publique Saxo et la page 2 de la fiche Bolero S101 ont été relues pour les exemples concernés. L’affichage du barème Bolero dans le texte Python donne une seule fois les frais de la tranche.
 
 L’aperçu local a été contrôlé en français et en anglais à 320, 390 et 1 365 pixels. Les deux bases, l’ajout et le retrait d’une ligne, les prix nuls, la vente d’un titre à 0,01 € avec 1,99 € de débit et le rechargement après « Voir le résultat » ont été vérifiés. Les résultats restent hypothétiques, hors fiscalité, spread et glissement.
+
+## 2026-12-22 · Donner l’exercice sans montrer les réponses
+
+Les deux pages d’atelier disposent d’un lien fixe `#worksheet`. Les trois exercices de la fiche de dix minutes portent sur les versements, les commissions et les bases de perte du portefeuille. Ils se lisent sans compte et restent dans le fichier HTML. L’impression de la fiche isole les seules questions fictives, même après modification des champs du calculateur. Le [corrigé](docs/classroom.md) reste distinct et replié.
+
+Les 17 tests de pages et de contenu pédagogique passent. Chaque langue a donné une page imprimée au format Letter dans le navigateur disponible. Le contenu a été extrait puis le rendu visuel vérifié. Chaque page contient la mention de licence, les dates, les hypothèses et le lien de la fiche. Les deux PDF locaux n’entrent pas dans le dépôt. La durée de dix minutes reste une proposition pédagogique.
