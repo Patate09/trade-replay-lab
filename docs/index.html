@@ -1,0 +1,742 @@
+<!doctype html>
+<!-- Built by tools/build_demo.py from web/ and the dated fee book. -->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4/Oasfl6g8E3uM1Igi6dfwAgDCgee1WMrcFITRpabcg='; style-src 'sha256-CCbzJfDZXBQcn2m6bxoFDF3thtqrxB2bvs7A4HFj4e0='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113d34">
+  <meta name="description" content="Vérifiez ce que coûtent l’achat et la revente de quelques actions fictives, même à prix inchangé. Démo expérimentale en euros, sans compte ni conseil financier.">
+  <title>Vérifier mes frais de courtage · Trade Replay Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23113d34'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
+  <style>
+:root {
+    color-scheme: light;
+    --ink: #132f29;
+    --deep: #113d34;
+    --green: #176450;
+    --muted: #4a655e;
+    --line: #d7e1d8;
+    --bg: #f5f6ef;
+    --lime: #d2ef9b;
+    --paper: #fff;
+    --rust: #873716;
+    --focus: #126fbb;
+    font: 16px/1.48 -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    color: var(--ink);
+    background-color: var(--bg);
+    font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body, h1, h2, p { margin: 0 }
+a { color: var(--green); text-underline-offset: .2em; text-decoration-thickness: 1px }
+a:hover { color: var(--ink) }
+button, input, select { font: inherit; color: inherit; background: var(--paper); min-width: 0 }
+button, select, summary { cursor: pointer }
+button, select, input { border: 1px solid var(--line); border-radius: .65rem }
+button { font-weight: 600 }
+button:hover { background-color: #edf4e7 }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+input:focus, select:focus { border-color: var(--green) }
+input[aria-invalid="true"] { border-color: #b94d26; background: #fff6f1 }
+.skip { position: absolute; top: -10em; left: 1rem; padding: 1rem; background: #fff; z-index: 3 }
+.skip:focus { top: .25rem }
+.wrap { width: min(1110px, 91%); margin-inline: auto }
+header { border-bottom: 1px solid var(--line); background: #fcfcf7 }
+.bar, .brand, .offline, .row, .reset, .presets, .caption, .risk, footer { display: flex; align-items: center }
+.bar { min-height: 72px; gap: 1rem }
+.brand { font-size: 1.15rem; letter-spacing: -.04em; font-weight: 720; gap: .65rem }
+.badge { color: #675124; background: #f9edca; border: 1px solid #ecdfb7; font-weight: 620; font-size: .75rem; border-radius: 2rem; padding: .2rem .65rem }
+.offline { margin-left: auto; font-size: .9rem; font-weight: 600; gap: .45rem; text-decoration: none; padding: .5rem 0 }
+.offline:hover { text-decoration: underline }
+.intro { padding: clamp(1.75rem, 3.2vw, 3rem) 0 1.7rem }
+.kicker { font-size: .75rem; font-weight: 750; color: var(--green); letter-spacing: .12em; text-transform: uppercase }
+h1 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; font-size: clamp(2.15rem, 3.85vw, 3.3rem); line-height: 1.1; letter-spacing: -.044em; margin: .52rem 0 .7rem; text-wrap: balance }
+h1 em { color: var(--green); margin-left: .05em }
+.intro p:last-child { color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
+.columns { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem }
+.card, .notice { border-radius: 1.3rem; background: var(--paper); box-shadow: 0 5px 16px #28493c06; border: 1px solid var(--line); min-width: 0 }
+.inputs, .detail, .notice { padding: clamp(1.3rem, 2.3vw, 2rem) }
+h2 { font-size: 1.3rem; line-height: 1.3; letter-spacing: -.03em }
+.heading { margin: 0 0 1.05rem }
+.row { justify-content: space-between; gap: .4rem; flex-wrap: wrap }
+.reset { border: none; gap: .35rem; padding: .4rem .3rem; color: var(--green); font-size: .85rem }
+.switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: #eef2eb; border-radius: .75rem; padding: 4px; margin-bottom: 1.06rem }
+.switch button { font-size: .91rem; line-height: 1.2; border: 0; background: transparent; padding: .65rem .25rem; color: var(--muted) }
+.switch button[aria-pressed="true"] { color: var(--paper); background: var(--deep); box-shadow: 0 1px 5px #0f332413 }
+.switch button[aria-pressed="false"]:hover { background: #e2ebdf }
+.fields { display: grid; grid-template-columns: minmax(0, .82fr) auto minmax(0, 1fr); align-items: end; gap: .85rem }
+.times { color: var(--muted); font-size: 1.28rem; line-height: 3rem }
+label { display: block; font-size: .88rem; font-weight: 630; line-height: 1.3 }
+input, select { display: block; width: 100%; margin-top: .42rem; padding: .65rem .85rem; border-color: #becfc5; font-variant-numeric: tabular-nums }
+input { font-size: 1.24rem; height: 3rem; letter-spacing: -.018em }
+.with-euro { display: block; position: relative }
+.with-euro input { padding-right: 2rem }
+.with-euro span { position: absolute; right: .9rem; top: 50%; transform: translateY(-50%); font-size: 1.02rem; color: var(--muted); pointer-events: none }
+.presets { margin: .85rem 0 0; font-size: .84rem; gap: .52rem; flex-wrap: wrap; color: var(--muted) }
+.presets button { padding: .32rem .64rem; font-size: .85rem; border-radius: 2rem; color: var(--green); min-height: 2.05rem }
+.presets [aria-pressed=true], .choices [aria-pressed=true] { border-color: #76a08b; background: #e8f4dc; color: var(--deep) }
+select { font-size: 1rem; font-weight: 500; height: 2.78rem; padding-left: .72rem }
+.inputs label + label { margin-top: .85rem }
+.rule { height: 1px; background: var(--line); margin: 1.15rem 0 }
+.note, .caption, footer { font-size: .865rem; color: var(--muted) }
+.note { margin-top: .72rem; line-height: 1.48; text-wrap: pretty }
+.charge { margin-top: .9rem; color: var(--ink); font-size: .9rem; font-weight: 570; text-wrap: pretty }
+.charge + .note { margin-top: .38rem }
+.note + .note { margin-top: .3rem }
+.warning, #error { background: #fff4e3; color: #7a3a12; padding: .7rem .85rem; margin-top: .65rem; border-radius: .55rem; font-size: .88rem }
+#error { color: #832e19; background: #ffede6 }
+.result { overflow: hidden; display: flex; flex-direction: column }
+.result-head { position: relative; overflow: hidden; background: var(--deep); color: var(--paper); padding: clamp(1.5rem, 2.5vw, 2.15rem); display: grid; align-content: center; flex: 1 }
+.context { color: #daebdf; font-size: .92rem; margin-top: .24rem; position: relative; overflow-wrap: anywhere }
+.result-head .kicker { color: var(--lime); position: relative }
+.rings { position: absolute; top: -6px; right: -8px; width: 49%; height: auto; color: #cdf6be30; pointer-events: none }
+.hero-number { font-weight: 580; letter-spacing: -.055em; font-size: clamp(3rem, 5vw, 4.65rem); line-height: 1.18; margin: .42rem 0 .65rem; position: relative; overflow-wrap: anywhere }
+.hero-number.long { font-size: clamp(1.65rem, 3.1vw, 2.85rem) }
+#verdict { color: #f5f9ef; position: relative; font-size: 1.11rem; line-height: 1.45; text-wrap: pretty }
+#verdict strong { color: var(--lime); font-weight: 650; display: inline-block; max-width: 100%; overflow-wrap: anywhere }
+.detail { padding: clamp(1.3rem, 2.4vw, 2rem); overflow-wrap: anywhere }
+.journey { display: grid; align-items: center; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: .8rem; color: var(--muted); font-size: .92rem }
+.journey > div:last-child { text-align: right }
+.journey svg { color: #709687 }
+.journey strong { display: block; font-size: 1.65rem; letter-spacing: -.03em; color: var(--ink); margin: .12rem 0 }
+.journey small { font-size: .84rem }
+.level p { font-size: 1rem; font-weight: 550 }
+.level strong { color: var(--green); font-size: 1.4rem; letter-spacing: -.018em }
+#move { margin-top: .15rem }
+.risk { align-items: start; gap: .65rem; border-radius: .8rem; padding: .9rem 1rem; background: #fff1e5; color: var(--rust); font-size: .92rem; margin-top: 1.15rem }
+.risk svg, .caption svg { flex: 0 0 auto; margin-top: .08rem }
+.caption { gap: .46rem; margin: 1rem 0 1.4rem; justify-content: center; align-items: start }
+details { border-top: 1px solid #c8d6ca }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1rem .05rem; font-weight: 630; font-size: 1.02rem; color: var(--ink); list-style: none }
+summary::-webkit-details-marker { display: none }
+summary::after { content: "+"; color: var(--green); font-size: 1.5rem; font-weight: 400; line-height: 1 }
+details[open] summary::after { content: "−" }
+.explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
+.explanation p + p { margin-top: .65rem }
+.table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); margin-top: 1rem }
+table { width: 100%; text-align: right; border-collapse: collapse; font-size: .94rem }
+caption { text-align: left; font-weight: 650; padding: .8rem 1rem; background: #e7f1df }
+th, td { padding: .62rem 1rem; border-top: 1px solid var(--line); white-space: nowrap }
+th:first-child, td:first-child { text-align: left }
+td:last-child { font-weight: 650 }
+.choices { display: flex; flex-wrap: wrap; gap: .65rem; margin: .8rem 0 }
+.choices button { min-height: 2.7rem; padding: .4rem .85rem }
+footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1.5rem 0 2.2rem; border-top: 1px solid #c8d6ca }
+@media (max-width: 980px) {
+    .columns { grid-template-columns: minmax(0, .95fr) minmax(0, 1.05fr); gap: .85rem }
+    .journey svg { width: 1.6rem }
+    .journey strong { font-size: 1.36rem }
+    .journey { gap: .4rem }
+    .fields { gap: .52rem }
+}
+@media (max-width: 775px) {
+    .wrap { max-width: 580px }
+    .bar { min-height: 60px; gap: .62rem }
+    .columns { display: flex; flex-direction: column; gap: .85rem }
+    .intro { padding: 1.35rem 0 }
+    .intro p:last-child { font-size: .95rem }
+    .brand { font-size: 1rem; gap: .45rem }
+    .brand svg { width: 30px }
+    .badge { font-size: .69rem; padding: .2rem .5rem }
+    h1 { font-size: clamp(1.88rem, 6.5vw, 2.55rem); margin: .4rem 0 .65rem }
+    .hero-number { font-size: 3.45rem }
+    .result { display: contents }
+    .result-head { order: -1; padding: 1.25rem 1.35rem; border-radius: 1.2rem }
+    .detail { background: white; border-radius: 1.2rem; border: 1px solid var(--line) }
+    .hero-number { margin: .2rem 0 .45rem }
+    #verdict { font-size: 1.03rem }
+    .level strong { font-size: 1.3rem }
+    .caption { font-size: .8rem }
+    .inputs, .detail { padding: 1.15rem }
+    .kicker { font-size: .69rem }
+    .heading { margin-bottom: .72rem }
+    .switch { margin-bottom: .8rem }
+    .switch button, .presets button { min-height: 2.55rem }
+    .presets { gap: .42rem; margin-top: .72rem }
+    .rule { margin: .9rem 0 }
+    input { font-size: 1.07rem; padding-left: .65rem }
+    .journey strong { font-size: 1.32rem }
+    .journey p, .journey small { font-size: .83rem }
+    .offline span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+    .offline { padding: .58rem }
+    th, td { font-size: .81rem; padding: .58rem .42rem }
+    .table-wrap { margin-inline: -.15rem }
+}
+@media (max-width: 385px) {
+    .wrap { width: 93% }
+    .bar { gap: .36rem }
+    .inputs, .detail, .result-head { padding: 1rem }
+    .heading h2 { font-size: 1.13rem }
+    .switch button, label { font-size: .82rem }
+    .presets { gap: .3rem; font-size: .78rem }
+    .presets button { padding: .35rem .5rem; font-size: .8rem }
+    .journey { grid-template-columns: 1fr 1fr; gap: .6rem }
+    .journey svg { display: none }
+    .journey strong { font-size: 1.2rem }
+}
+@media print {
+    .offline, .reset, .presets, .rings, #quiz, .caption { display: none }
+    .result-head, .hero-number, .result-head .kicker, #verdict, #verdict strong { background: white; color: black }
+    body { font-size: 11pt; background: white }
+    .intro { padding: 1rem 0 }
+    .columns { display: grid; grid-template-columns: 41% 56%; gap: 2% }
+    .card { break-inside: avoid }
+}
+</style>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au calcul</a>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#113d34"/>
+          <path d="M10 12h16M10 18h10M10 24h16" stroke="#d2ef9b" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="25" cy="18" r="1.7" fill="#d2ef9b"/>
+        </svg>
+        Trade Replay Lab
+      </div>
+      <span class="badge">Expérimental</span>
+      <a class="offline" title="Garder une copie hors ligne" id="download" href="./index.html" download="verificateur-frais.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        <span>Garder hors ligne</span>
+      </a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="intro">
+      <p class="kicker">Vérificateur de frais avant achat</p>
+      <h1>Si je revends au même prix, <em>je perds combien&nbsp;?</em></h1>
+      <p>Achat fictif en euros, sans conseil financier. Seul le courtage à l’achat et à la revente est inclus. Taxes et autres frais exclus.</p>
+    </div>
+    <noscript>
+      <section class="notice">
+        <h2>Exemple sans JavaScript</h2>
+        <p>À 50 € pour chacune des 10 actions, 502 € sortent du compte et 498 € reviennent au même cours. Perte de 4 €. Pour couvrir le courtage seul, le seuil est 50,40 € par action, soit +0,80 % ou +4 € au total. À zéro sans revente, perte de 502 €.</p>
+        <p>Saxo Belgique Bronze, Bruxelles, effet au 01/10/2025. Catalogue consulté le 21/12/2026. Pour chaque transaction, retenir le plus élevé de 2 € et 0,08 % du montant. Tarif à vérifier. Activez JavaScript pour modifier l’exemple.</p>
+      </section>
+    </noscript>
+    <div id="app" hidden>
+      <div class="columns">
+        <section class="card inputs" aria-labelledby="input-title">
+          <div class="row heading">
+            <h2 id="input-title">Mon exemple</h2>
+            <button type="button" class="reset" id="reset">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+              Réinitialiser
+            </button>
+          </div>
+          <div class="switch" role="group" aria-label="Données disponibles">
+            <button id="units-mode" type="button" aria-pressed="true">Quantité et prix</button>
+            <button id="total-mode" type="button" aria-pressed="false">Montant seul</button>
+          </div>
+          <div id="units" class="fields">
+            <label>Actions entières<input type="text" inputmode="numeric" id="quantity" maxlength="24" autocomplete="off" spellcheck="false" value="10"></label>
+            <span class="times" aria-hidden="true">×</span>
+            <label>Prix par action<span class="with-euro"><input type="text" inputmode="decimal" id="price" maxlength="24" autocomplete="off" spellcheck="false" value="50,00"><span>€</span></span></label>
+          </div>
+          <label id="amount-label" hidden>Montant avant frais<span class="with-euro"><input type="text" inputmode="decimal" id="amount" maxlength="24" autocomplete="off" spellcheck="false" value="500,00"><span>€</span></span></label>
+          <div class="presets" role="group" aria-label="Changer le montant fictif à 50 euros par action">
+            <span>Essayer</span>
+            <button type="button" data-count="2">100 €</button>
+            <button type="button" data-count="10">500 €</button>
+            <button type="button" data-count="100">5 000 €</button>
+          </div>
+          <div class="rule"></div>
+          <label>Tarif de l’exemple
+            <select id="plan" aria-describedby="terms"></select>
+          </label>
+          <label>Place de cotation
+            <select id="market" aria-describedby="terms"></select>
+          </label>
+          <p id="charge" class="charge"></p>
+          <p id="terms" class="note"></p>
+          <p class="note"><a id="source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
+          <p id="warning" class="warning" hidden></p>
+          <p id="error" role="alert" hidden></p>
+        </section>
+        <section class="card result" aria-label="Résultat du calcul">
+          <div class="result-head" role="status" aria-atomic="true">
+            <svg class="rings" viewBox="0 0 280 250" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.1">
+                <circle cx="240" cy="50" r="47"/><circle cx="240" cy="50" r="72"/>
+                <circle cx="240" cy="50" r="97"/><circle cx="240" cy="50" r="122"/>
+                <circle cx="240" cy="50" r="147"/><circle cx="240" cy="50" r="172"/>
+              </g>
+            </svg>
+            <div class="kicker">Perte à prix inchangé</div>
+            <p id="context" class="context"></p>
+            <p class="hero-number" id="flat"></p>
+            <p id="verdict"></p>
+          </div>
+          <div id="breakdown" class="detail">
+            <div class="journey">
+              <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
+              <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
+              <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
+            </div>
+            <div class="rule"></div>
+            <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
+            <p id="move" class="note"></p>
+            <p id="later" class="warning" hidden></p>
+            <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
+          </div>
+          <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
+        </section>
+      </div>
+      <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
+      <details id="math">
+        <summary>Comment le seuil est-il calculé ?</summary>
+        <div class="explanation">
+          <p id="formula"></p>
+          <p id="fee-rule"></p>
+          <p id="step"></p>
+          <div class="table-wrap">
+            <table>
+              <caption>Comparaison des prix de revente fictifs</caption>
+              <thead><tr><th id="price-label" scope="col">Prix</th><th scope="col">Brut</th><th scope="col">Frais</th><th scope="col">Net</th></tr></thead>
+              <tbody id="lines"></tbody>
+            </table>
+          </div>
+          <p id="calc-note" class="note"></p>
+        </div>
+      </details>
+      <details id="quiz">
+        <summary>Ai-je bien compris ?</summary>
+        <div class="explanation">
+          <p id="quiz-text"></p>
+          <div id="choices" class="choices" role="group" aria-labelledby="quiz-text"></div>
+          <p id="feedback" aria-live="polite"></p>
+        </div>
+      </details>
+    </div>
+    <details>
+      <summary>Quels frais restent à vérifier ?</summary>
+      <div class="explanation">
+        <p>Cette estimation suppose un compte et un cours en euros, des actions entières au comptant, un seul achat en ligne et une seule revente sur la même place au même tarif. Hors ordres téléphoniques, marchés spéciaux, ETF et achats fractionnés.</p>
+        <p>La taxe sur les opérations de bourse, les autres impôts, les frais de marché, l’écart entre les prix d’achat et de vente, le glissement et les arrondis du courtier sont exclus. Votre pays et votre fiscalité sont inconnus. Le seuil réel peut être plus élevé.</p>
+        <p>Le pas de 0,01 € est une hypothèse. Le tarif publié peut changer. Le seuil est un calcul conditionnel, sans prévision de cours. Une baisse peut entraîner une perte plus importante que les seuls frais.</p>
+      </div>
+    </details>
+  </main>
+  <footer class="wrap">
+    <p>Démo expérimentale sur papier · Aucun ordre réel · Aucun conseil financier</p>
+    <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" target="_blank" rel="noopener noreferrer">Code et tests sur GitHub ↗</a>
+  </footer>
+  <script>
+/* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
+ * A cent times one basis point is exactly one micro-euro. All fee comparisons
+ * use these integers. Only receipt values are converted to JSON numbers. */
+function checkFees(row, quantity, price) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const fail = code => { throw new Error(code); };
+    const ceil = (a, b) => (a + b - 1n) / b;
+    const max = (a, b) => a > b ? a : b;
+    function euros(micro) {
+        const value = Number(micro);
+        if (!Number.isSafeInteger(value)) fail("range");
+        return value / 1000000;
+    }
+
+    function parse(raw, kind) {
+        if (typeof raw !== "string" || raw.length > 40 || /[\u0000-\u001f\u007f]/.test(raw)) fail(kind);
+        const text = raw.replace(/[\u00a0\u202f]/g, " ").replace(/^ +| +$/g, "");
+        const match = /^([0-9]{1,10}|[0-9](?: [0-9]{3}){3}|[0-9]{1,3}(?: [0-9]{3}){1,2})(?:[.,]([0-9]{1,2}))?$/.exec(text);
+        if (!match || (kind === "quantity" && match[2])) fail(kind);
+        const whole = BigInt(match[1].replace(/ /g, ""));
+        const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if ((!n && kind !== "tariff") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        return n;
+    }
+
+    const units = quantity === null ? 1n : parse(quantity, "quantity");
+    const start = parse(price, "price");
+    const entry = units * start;
+    if (entry > 100000000000n) fail("range");
+
+    function cents(value) {
+        if (!Number.isFinite(value) || value < 0) fail("tariff");
+        return parse(String(value), "tariff");
+    }
+    function band(upper, minimum, bps) {
+        const floor = cents(minimum) * scale;
+        if (!Number.isInteger(bps) || bps < 0 || bps >= 10000 || (!floor && !bps)) fail("tariff");
+        return { upper, floor, rate: BigInt(bps) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" ||
+            !["SAXO-BE", "BOLERO"].includes(item.source) || typeof item.id !== "string" ||
+            !item.id.startsWith(item.source + "-") || !item.market || !item.tier) fail("tariff");
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) {
+            fail("tariff");
+        }
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined) fail("tariff");
+            return [band(null, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.minimum_quote !== 0 || fee.commission_bps !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3) fail("tariff");
+            const upper = cents(part[0]);
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+
+    const bands = bandsFor(row);
+    function feeAt(total) {
+        const applicable = bands.find(b => b.upper === null || total <= b.upper);
+        if (!applicable) fail("range");
+        return max(applicable.floor, total * applicable.rate);
+    }
+    const buy = feeAt(entry);
+    const debit = entry * scale + buy;
+    const net = total => total * scale - feeAt(total) - debit;
+    const unitPrice = tick => quantity === null ? null : euros(tick * scale);
+
+    // In each band the proceeds must cover both the fixed minimum and the
+    // proportional commission. Test the first reachable tick in later bands
+    // separately, since a fee jump can turn a gain back into a loss.
+    let first = null, later = null, lower = 0n;
+    for (const { upper, floor, rate } of bands) {
+        const low = lower / units + 1n;
+        if (upper !== null) lower = upper;
+        if (upper !== null && low * units > upper) continue;
+        if (first !== null) {
+            if (net(low * units) < 0n) {
+                later = low;
+                break;
+            }
+            continue;
+        }
+        const fixed = ceil(debit + floor, units * scale);
+        const proportional = ceil(debit, units * (scale - rate));
+        const tick = max(low, max(fixed, proportional));
+        if (upper === null || tick * units <= upper) first = tick;
+    }
+    if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
+        fail("range");
+    }
+
+    function outcome(tick) {
+        if (!tick) return null;
+        const total = tick * units;
+        const sale = feeAt(total);
+        return {
+            unit_price: unitPrice(tick), value: euros(total * scale),
+            gross: euros((total - entry) * scale), exit_commission: euros(sale),
+            costs: euros(buy + sale), net: euros(net(total))
+        };
+    }
+
+    const rise = (first - start) * units;
+    return {
+        quantity: quantity === null ? null : Number(units), unit_price: unitPrice(start),
+        gross_entry: euros(entry * scale), entry_commission: euros(buy),
+        exit_commission_unchanged: euros(feeAt(entry)), debit: euros(debit),
+        unchanged_credit: euros(entry * scale - feeAt(entry)),
+        unchanged_net: euros(net(entry)), zero_value_net: euros(-debit),
+        break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
+        rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
+        rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
+        previous_tick: outcome(first - 1n), later_loss: outcome(later)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkFees };
+
+/* This file is embedded at build time. User edits stay in this document. */
+(function () {
+    "use strict";
+    const book = {"example":"SAXO-BE-BRU-BRONZE","rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.8.0"};
+    const get = id => document.getElementById(id);
+    const put = (id, value) => { get(id).textContent = value; };
+    const number = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    const display = value => (value < 0 ? "−" : "") + number.format(Math.abs(value)) + " €";
+    const change = value => (value > 0 ? "+" : "") + display(value);
+    function percentage(value) {
+        const rounded = Number(value.toFixed(4));
+        return (rounded === value ? "" : "≈ ") + "+" + number.format(rounded) + " %";
+    }
+    const here = {
+        Brussels: "Bruxelles", Lisbon: "Lisbonne", Germany: "Allemagne", Spain: "Espagne",
+        Frankfurt: "Francfort", Finland: "Finlande", Austria: "Autriche", Vienna: "Vienne",
+        Athens: "Athènes", "BME Spain": "Espagne (BME)"
+    };
+    const plans = { "SAXO-BE": "Saxo Belgique", BOLERO: "Bolero Belgique" };
+    const planCode = row => row.source + "/" + row.tier;
+    const rate = get("plan"), venue = get("market");
+    const example = book.rows.find(row => row.id === book.example);
+    const samples = [...document.querySelectorAll("[data-count]")];
+    let byUnits = true;
+
+    function markets(preferred) {
+        const candidates = book.rows.filter(row => planCode(row) === rate.value);
+        const prompt = new Option("Choisir la place…", "");
+        venue.replaceChildren(prompt, ...candidates.map(row => new Option(here[row.market] || row.market, row.id)));
+        // A change of plan does not authorize assuming another venue.
+        const match = candidates.find(row => row.market === preferred);
+        venue.value = match ? match.id : "";
+    }
+
+    function showSource(row) {
+        const source = row && book.sources[row.source];
+        get("source").hidden = !source;
+        get("warning").hidden = true;
+        put("terms", "");
+        put("charge", "");
+        if (!source) return;
+        put("charge", row.fee.brackets ? "Courtage par tranches, recalculé à la revente."
+            : number.format(row.fee.commission_bps / 100) + " % du montant, minimum "
+            + display(row.fee.minimum_quote) + " par opération.");
+        const date = source.effective_from
+            ? "Effet au " + source.effective_from.split("-").reverse().join("/")
+            : "Édition " + source.dated.split("-").reverse().join("/") + ", jour d’effet inconnu";
+        const consultation = source.consulted_on.split("-").reverse().join("/");
+        put("terms", date + " · consulté le " + consultation + ". Tarif à vérifier.");
+        get("source").href = source.url;
+        const today = new Date().toISOString().slice(0, 10);
+        if (source.effective_until && today > source.effective_until) throw new Error("expired");
+        if (today >= source.review_due || today < source.consulted_on) {
+            get("warning").hidden = false;
+            put("warning", "Validité à revérifier. Le calcul utilise uniquement le catalogue daté.");
+        }
+    }
+
+    function feeRule(fee, amount) {
+        let minimum = fee.minimum_quote, bps = fee.commission_bps, band = "";
+        if (fee.brackets) {
+            let lower = 0;
+            for (const [upper, floor, rate] of fee.brackets) {
+                if (amount <= upper) {
+                    band = "plus de " + display(lower) + " et jusqu’à " + display(upper) + " → ";
+                    minimum = floor;
+                    bps = rate;
+                    break;
+                }
+                lower = upper;
+            }
+        }
+        if (!bps) return band + display(minimum);
+        return band + number.format(bps / 100) + " % × " + display(amount)
+             + (minimum ? ", minimum " + display(minimum) : "");
+    }
+
+    function table(r, row) {
+        const at = r.at_break_even;
+        const same = {unit_price: r.unit_price, value: r.gross_entry, gross: 0,
+            costs: -r.unchanged_net, net: r.unchanged_net};
+        const rows = [same, r.previous_tick, at, r.later_loss].filter((item, index) =>
+            item && (index !== 1 || item.value !== same.value));
+        put("formula", "Hausse sur le montant avant frais : " + display(r.rise_eur) + " ÷ "
+            + display(r.gross_entry) + " × 100 → " + percentage(r.rise_pct)
+            + ". Au seuil, la revente vaut " + display(at.value) + " avant frais.");
+        put("fee-rule", "Courtage à l’achat : " + feeRule(row.fee, r.gross_entry)
+            + ". Au seuil : " + feeRule(row.fee, at.value) + ". Chaque vente est recalculée.");
+        put("step", "Le pas supposé est de 0,01 € " + (byUnits ? "par action" : "sur le total théorique")
+            + ". À chaque prix, on retire le courtage des deux opérations à la variation brute totale.");
+        put("price-label", byUnits ? "Prix unitaire" : "Valeur totale");
+        const lines = rows.map(item => {
+            const tr = document.createElement("tr");
+            const fields = [display(item.unit_price ?? item.value), change(item.gross), display(item.costs), change(item.net)];
+            for (const label of fields) {
+                const cell = document.createElement("td");
+                cell.textContent = label;
+                tr.append(cell);
+            }
+            return tr;
+        });
+        get("lines").replaceChildren(...lines);
+        put("calc-note", "Premier prix sans perte après courtage seul. Le net peut dépasser zéro à cause du pas "
+            + "de prix. Les montants ne sont pas arrondis par le courtier dans ce calcul. Référence " + row.id + ".");
+    }
+
+    function quiz(r) {
+        // Use the live, fictional example. No answer or attempt survives a reset.
+        put("feedback", "");
+        put("quiz-text", "Si je revends au prix d’achat, quel est le solde de la seule revente, commission déduite ?");
+        const values = [r.gross_entry, r.unchanged_credit, r.debit];
+        const choices = values.map(value => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = display(value);
+            button.setAttribute("aria-pressed", "false");
+            button.addEventListener("click", () => {
+                for (const other of choices) other.setAttribute("aria-pressed", String(other === button));
+                const hint = value === r.unchanged_credit ? "Exact. "
+                    : value === r.debit ? "C’est le montant payé à l’achat. " : "C’est le montant avant les frais. ";
+                put("feedback", hint + "À la revente, " + display(r.gross_entry) + " − "
+                    + display(r.exit_commission_unchanged) + " = " + display(r.unchanged_credit)
+                    + (r.unchanged_credit < 0 ? ". La revente coûte plus que la valeur des titres" : "")
+                    + ". Le résultat des deux opérations est " + display(r.unchanged_net) + ".");
+            });
+            return button;
+        });
+        get("choices").replaceChildren(...choices);
+    }
+
+    function render(r, row) {
+        const loss = display(r.unchanged_net);
+        const level = display(r.break_even_price ?? r.break_even_value);
+        const increase = percentage(r.rise_pct) + " (" + change(r.rise_eur) + " au total)";
+        put("flat", loss);
+        get("flat").classList.toggle("long", loss.length > 11);
+        put("context", (byUnits ? r.quantity.toLocaleString("fr-FR") + " × " + display(r.unit_price)
+            : display(r.gross_entry) + " hors frais") + " · " + (here[row.market] || row.market));
+        const strong = document.createElement("strong");
+        strong.textContent = increase;
+        get("verdict").replaceChildren("Pour couvrir le courtage seul, le seuil est de " + level
+            + (byUnits ? " par action" : " pour toute la ligne (théorique)") + ", soit ", strong, ".");
+        put("debit", display(r.debit));
+        put("debit-note", display(r.gross_entry) + " + " + display(r.entry_commission));
+        put("credit-label", r.unchanged_credit < 0 ? "Solde de la revente" : "Je récupère à la revente");
+        put("credit", display(r.unchanged_credit));
+        put("credit-note", display(r.gross_entry) + " − " + display(r.exit_commission_unchanged));
+        put("level-label", byUnits ? "Seuil par action" : "Seuil total théorique");
+        put("level", level);
+        put("move", byUnits ? display(r.unit_price) + " + " + display(r.rise_per_share)
+            + " par action. Résultat au seuil : " + change(r.at_break_even.net) + "."
+            : "Sans quantité ni prix unitaire, le seuil est calculé sur l’ensemble de la position.");
+        get("later").hidden = !r.later_loss;
+        if (r.later_loss) {
+            const jump = r.later_loss;
+            put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
+                + (byUnits ? " par action" : " au total") + ", la commission change et le net retombe à "
+                + display(jump.net) + ".");
+        }
+        put("zero", "Si la valeur tombe à zéro sans revente ni récupération, la perte serait de "
+            + display(-r.zero_value_net) + ". Les frais exclus pourraient s’y ajouter.");
+        table(r, row);
+        quiz(r);
+        for (const button of samples) {
+            const active = byUnits ? r.quantity === Number(button.dataset.count) && r.unit_price === 50
+                : r.gross_entry === Number(button.dataset.count) * 50;
+            button.setAttribute("aria-pressed", String(active));
+        }
+    }
+
+    function update() {
+        const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
+        const input = byUnits ? "price" : "amount";
+        for (const id of ["quantity", "price", "amount", "market"]) {
+            get(id).removeAttribute("aria-invalid");
+            if (id === "market") get(id).setAttribute("aria-describedby", "terms");
+            else get(id).removeAttribute("aria-describedby");
+        }
+        put("error", "");
+        try {
+            showSource(row);
+            if (!row) throw new Error("venue");
+            const result = checkFees(row, byUnits ? get("quantity").value : null, get(input).value);
+            render(result, row);
+            get("error").hidden = true;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = false;
+            get("no-result").hidden = true;
+        } catch (error) {
+            const messages = {
+                venue: "Choisissez une place compatible avec cette formule.",
+                quantity: "Indiquez un nombre entier positif d’actions.",
+                price: "Indiquez un montant positif en euros avec deux décimales au maximum.",
+                range: "Montant ou seuil hors des limites documentées. Aucun tarif extrapolé.",
+                expired: "La période du barème est terminée. Vérifiez le nouveau tarif."
+            };
+            const id = { quantity: "quantity", price: input, venue: "market" }[error.message];
+            if (id) {
+                get(id).setAttribute("aria-invalid", "true");
+                get(id).setAttribute("aria-describedby", id === "market" ? "terms error" : "error");
+            }
+            put("error", messages[error.message] || "Calcul indisponible. Vérifiez le barème et les montants.");
+            get("error").hidden = false;
+            get("no-result").hidden = false;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = true;
+            for (const button of samples) button.setAttribute("aria-pressed", "false");
+            put("context", "");
+            put("flat", "—");
+            put("verdict", "Calcul suspendu");
+            put("feedback", "");
+        }
+    }
+
+    function mode(units) {
+        byUnits = units;
+        get("units").hidden = !units;
+        get("amount-label").hidden = units;
+        get("units-mode").setAttribute("aria-pressed", String(units));
+        get("total-mode").setAttribute("aria-pressed", String(!units));
+        update();
+    }
+
+    function preset(count) {
+        get("quantity").value = String(count);
+        get("price").value = "50,00";
+        get("amount").value = String(count * 50) + ",00";
+        update();
+    }
+
+    function reset() {
+        rate.value = planCode(example);
+        markets(example.market);
+        get("math").open = get("quiz").open = false;
+        preset(10);
+        mode(true);
+    }
+
+    for (const [code, label] of new Map(book.rows.map(row => [planCode(row), plans[row.source] + " · " + row.tier]))) {
+        rate.add(new Option(label, code));
+    }
+    rate.addEventListener("change", () => {
+        const last = book.rows.find(row => row.id === venue.value);
+        markets(last?.market);
+        update();
+    });
+    venue.addEventListener("change", update);
+    for (const id of ["quantity", "price", "amount"]) get(id).addEventListener("input", update);
+    for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
+    get("reset").addEventListener("click", reset);
+    get("units-mode").addEventListener("click", () => {
+        if (!byUnits) {
+            let same = false;
+            const item = book.rows.find(row => row.id === venue.value);
+            try {
+                const entered = checkFees(item, null, get("amount").value);
+                const old = checkFees(item, get("quantity").value, get("price").value);
+                same = entered.gross_entry === old.gross_entry;
+            } catch {
+                // Incomplete data never supplies a replacement purchase.
+            }
+            if (!same) {
+                get("quantity").value = "";
+                get("price").value = "";
+            }
+        }
+        mode(true);
+    });
+    get("total-mode").addEventListener("click", () => {
+        if (byUnits) {
+            const q = get("quantity").value, p = get("price").value;
+            try {
+                const item = book.rows.find(row => row.id === venue.value);
+                get("amount").value = checkFees(item, q, p).gross_entry.toFixed(2).replace(".", ",");
+            } catch {
+                get("amount").value = "";
+            }
+        }
+        mode(false);
+    });
+    get("download").hidden = location.protocol === "file:";
+    reset();
+    get("app").hidden = false;
+})();
+</script>
+</body>
+</html>

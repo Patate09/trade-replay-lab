@@ -1,6 +1,22 @@
 # Reproducing the checks
 
-The first example prints to the terminal. Use a fresh private directory when requesting saved results. Figures refer to the specific inputs below.
+## Version 0.8.0 · First brokerage check
+
+The [single-file French demo](index.html) and the [terminal example](../README.md) refer to a fictional EUR cash purchase. Both exclude tax and execution risks. A dated tariff is required. The assumed €0.01 grid is per share if quantity is known, otherwise it applies to the whole position. This is a calculation with conditional inputs. It cannot verify the terms of a specific account.
+
+```sh
+python -B replay.py frais --demo --details
+python -B replay.py fee-check --demo --json
+python -B tools/build_demo.py
+python -B -m unittest discover -s tests -p "test_fee*.py"
+```
+
+- [Questions](../tests/test_fee_question.py) exercise missing or conflicting inputs. [Receipts](../tests/test_fee_receipt.py) check both launchers, offline startup, date warnings and the documented examples.
+- [Independent decimal inequalities](../tests/test_fee_threshold.py) locate the earliest valid grid point in each band. At Brussels Bronze, 10 × €50 → €502 paid. A resale at €50 returns €498, at €50.39 the loss is €0.10, and at €50.40 the net is zero. At an unchanged price the loss is €4. At zero with no sale it is €502. See [dated sources](../.agents/skills/trade-replay/references/FEES.md).
+- [Browser parity](../tests/test_fee_web.py) compares independent integer JavaScript arithmetic with the Python engine on all 49 supported schedules. [Static checks](../tests/test_fee_page.py) enforce the exact HTML, source dates, embedded resource hashes and absence of external resources or statement controls. The demo has no third-party package dependency. Development tests require Node as well as Python. After a reviewed source change, use `python -B tools/build_demo.py --write` to regenerate the page. Only the single generated file is needed offline.
+- [Audience and comprehension protocol](public.md) distinguish an internal reproduction from an external user test. Do not equate either with future performance or market demand.
+
+Use a fresh private directory when requesting saved results. Figures refer to the specific inputs below.
 
 ## Version 0.7.9 · Reuse the example
 

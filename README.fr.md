@@ -4,6 +4,10 @@
 
 ## Si je revends au même prix, combien est-ce que je perds ?
 
+[**Essayer la démo expérimentale**](https://patate09.github.io/trade-replay-lab/) · [Ouvrir la page autonome dans le dossier du projet](docs/index.html)
+
+Sans installation ni compte. Sur la page, choisissez « Garder hors ligne » pour conserver le seul fichier HTML nécessaire. Aucun montant ne quitte le navigateur. Aucun conseil financier.
+
 **4 € de perte sur un achat fictif de 500 €.** Dix actions à 50 € coûtent 502 € avec le courtage. Au même cours, la revente ne rend que 498 €. Pour retrouver les 502 € dépensés, il faut une hausse de **4 € au total, soit 0,80 % ou 0,40 € par action**.
 
 | Prix par action | Hausse brute totale | Courtage aller-retour | Résultat |

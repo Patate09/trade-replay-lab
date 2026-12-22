@@ -1,0 +1,127 @@
+/* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
+ * A cent times one basis point is exactly one micro-euro. All fee comparisons
+ * use these integers. Only receipt values are converted to JSON numbers. */
+function checkFees(row, quantity, price) {
+    "use strict";
+    const scale = 10000n; // micro-euros per cent
+    const fail = code => { throw new Error(code); };
+    const ceil = (a, b) => (a + b - 1n) / b;
+    const max = (a, b) => a > b ? a : b;
+    function euros(micro) {
+        const value = Number(micro);
+        if (!Number.isSafeInteger(value)) fail("range");
+        return value / 1000000;
+    }
+
+    function parse(raw, kind) {
+        if (typeof raw !== "string" || raw.length > 40 || /[\u0000-\u001f\u007f]/.test(raw)) fail(kind);
+        const text = raw.replace(/[\u00a0\u202f]/g, " ").replace(/^ +| +$/g, "");
+        const match = /^([0-9]{1,10}|[0-9](?: [0-9]{3}){3}|[0-9]{1,3}(?: [0-9]{3}){1,2})(?:[.,]([0-9]{1,2}))?$/.exec(text);
+        if (!match || (kind === "quantity" && match[2])) fail(kind);
+        const whole = BigInt(match[1].replace(/ /g, ""));
+        const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
+        if ((!n && kind !== "tariff") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        return n;
+    }
+
+    const units = quantity === null ? 1n : parse(quantity, "quantity");
+    const start = parse(price, "price");
+    const entry = units * start;
+    if (entry > 100000000000n) fail("range");
+
+    function cents(value) {
+        if (!Number.isFinite(value) || value < 0) fail("tariff");
+        return parse(String(value), "tariff");
+    }
+    function band(upper, minimum, bps) {
+        const floor = cents(minimum) * scale;
+        if (!Number.isInteger(bps) || bps < 0 || bps >= 10000 || (!floor && !bps)) fail("tariff");
+        return { upper, floor, rate: BigInt(bps) };
+    }
+    function bandsFor(item) {
+        if (!item || !item.fee || item.quote !== "EUR" ||
+            !["SAXO-BE", "BOLERO"].includes(item.source) || typeof item.id !== "string" ||
+            !item.id.startsWith(item.source + "-") || !item.market || !item.tier) fail("tariff");
+        const fee = item.fee;
+        if (Object.keys(fee).some(k => !["commission_bps", "minimum_quote", "brackets"].includes(k))) {
+            fail("tariff");
+        }
+        if (item.source === "SAXO-BE") {
+            if (fee.brackets !== undefined) fail("tariff");
+            return [band(null, fee.minimum_quote, fee.commission_bps)];
+        }
+        if (fee.minimum_quote !== 0 || fee.commission_bps !== 0 ||
+            !Array.isArray(fee.brackets) || !fee.brackets.length) fail("tariff");
+        let last = 0n;
+        const bands = [];
+        for (const part of fee.brackets) {
+            if (!Array.isArray(part) || part.length !== 3) fail("tariff");
+            const upper = cents(part[0]);
+            if (upper <= last) fail("tariff");
+            bands.push(band(upper, part[1], part[2]));
+            last = upper;
+        }
+        return bands;
+    }
+
+    const bands = bandsFor(row);
+    function feeAt(total) {
+        const applicable = bands.find(b => b.upper === null || total <= b.upper);
+        if (!applicable) fail("range");
+        return max(applicable.floor, total * applicable.rate);
+    }
+    const buy = feeAt(entry);
+    const debit = entry * scale + buy;
+    const net = total => total * scale - feeAt(total) - debit;
+    const unitPrice = tick => quantity === null ? null : euros(tick * scale);
+
+    // In each band the proceeds must cover both the fixed minimum and the
+    // proportional commission. Test the first reachable tick in later bands
+    // separately, since a fee jump can turn a gain back into a loss.
+    let first = null, later = null, lower = 0n;
+    for (const { upper, floor, rate } of bands) {
+        const low = lower / units + 1n;
+        if (upper !== null) lower = upper;
+        if (upper !== null && low * units > upper) continue;
+        if (first !== null) {
+            if (net(low * units) < 0n) {
+                later = low;
+                break;
+            }
+            continue;
+        }
+        const fixed = ceil(debit + floor, units * scale);
+        const proportional = ceil(debit, units * (scale - rate));
+        const tick = max(low, max(fixed, proportional));
+        if (upper === null || tick * units <= upper) first = tick;
+    }
+    if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
+        fail("range");
+    }
+
+    function outcome(tick) {
+        if (!tick) return null;
+        const total = tick * units;
+        const sale = feeAt(total);
+        return {
+            unit_price: unitPrice(tick), value: euros(total * scale),
+            gross: euros((total - entry) * scale), exit_commission: euros(sale),
+            costs: euros(buy + sale), net: euros(net(total))
+        };
+    }
+
+    const rise = (first - start) * units;
+    return {
+        quantity: quantity === null ? null : Number(units), unit_price: unitPrice(start),
+        gross_entry: euros(entry * scale), entry_commission: euros(buy),
+        exit_commission_unchanged: euros(feeAt(entry)), debit: euros(debit),
+        unchanged_credit: euros(entry * scale - feeAt(entry)),
+        unchanged_net: euros(net(entry)), zero_value_net: euros(-debit),
+        break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
+        rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
+        rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
+        previous_tick: outcome(first - 1n), later_loss: outcome(later)
+    };
+}
+
+if (typeof module !== "undefined" && module.exports) module.exports = { checkFees };

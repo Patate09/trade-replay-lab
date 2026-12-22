@@ -1,0 +1,282 @@
+/* This file is embedded at build time. User edits stay in this document. */
+(function () {
+    "use strict";
+    const book = /*DATA*/null;
+    const get = id => document.getElementById(id);
+    const put = (id, value) => { get(id).textContent = value; };
+    const number = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 6 });
+    const display = value => (value < 0 ? "−" : "") + number.format(Math.abs(value)) + " €";
+    const change = value => (value > 0 ? "+" : "") + display(value);
+    function percentage(value) {
+        const rounded = Number(value.toFixed(4));
+        return (rounded === value ? "" : "≈ ") + "+" + number.format(rounded) + " %";
+    }
+    const here = {
+        Brussels: "Bruxelles", Lisbon: "Lisbonne", Germany: "Allemagne", Spain: "Espagne",
+        Frankfurt: "Francfort", Finland: "Finlande", Austria: "Autriche", Vienna: "Vienne",
+        Athens: "Athènes", "BME Spain": "Espagne (BME)"
+    };
+    const plans = { "SAXO-BE": "Saxo Belgique", BOLERO: "Bolero Belgique" };
+    const planCode = row => row.source + "/" + row.tier;
+    const rate = get("plan"), venue = get("market");
+    const example = book.rows.find(row => row.id === book.example);
+    const samples = [...document.querySelectorAll("[data-count]")];
+    let byUnits = true;
+
+    function markets(preferred) {
+        const candidates = book.rows.filter(row => planCode(row) === rate.value);
+        const prompt = new Option("Choisir la place…", "");
+        venue.replaceChildren(prompt, ...candidates.map(row => new Option(here[row.market] || row.market, row.id)));
+        // A change of plan does not authorize assuming another venue.
+        const match = candidates.find(row => row.market === preferred);
+        venue.value = match ? match.id : "";
+    }
+
+    function showSource(row) {
+        const source = row && book.sources[row.source];
+        get("source").hidden = !source;
+        get("warning").hidden = true;
+        put("terms", "");
+        put("charge", "");
+        if (!source) return;
+        put("charge", row.fee.brackets ? "Courtage par tranches, recalculé à la revente."
+            : number.format(row.fee.commission_bps / 100) + " % du montant, minimum "
+            + display(row.fee.minimum_quote) + " par opération.");
+        const date = source.effective_from
+            ? "Effet au " + source.effective_from.split("-").reverse().join("/")
+            : "Édition " + source.dated.split("-").reverse().join("/") + ", jour d’effet inconnu";
+        const consultation = source.consulted_on.split("-").reverse().join("/");
+        put("terms", date + " · consulté le " + consultation + ". Tarif à vérifier.");
+        get("source").href = source.url;
+        const today = new Date().toISOString().slice(0, 10);
+        if (source.effective_until && today > source.effective_until) throw new Error("expired");
+        if (today >= source.review_due || today < source.consulted_on) {
+            get("warning").hidden = false;
+            put("warning", "Validité à revérifier. Le calcul utilise uniquement le catalogue daté.");
+        }
+    }
+
+    function feeRule(fee, amount) {
+        let minimum = fee.minimum_quote, bps = fee.commission_bps, band = "";
+        if (fee.brackets) {
+            let lower = 0;
+            for (const [upper, floor, rate] of fee.brackets) {
+                if (amount <= upper) {
+                    band = "plus de " + display(lower) + " et jusqu’à " + display(upper) + " → ";
+                    minimum = floor;
+                    bps = rate;
+                    break;
+                }
+                lower = upper;
+            }
+        }
+        if (!bps) return band + display(minimum);
+        return band + number.format(bps / 100) + " % × " + display(amount)
+             + (minimum ? ", minimum " + display(minimum) : "");
+    }
+
+    function table(r, row) {
+        const at = r.at_break_even;
+        const same = {unit_price: r.unit_price, value: r.gross_entry, gross: 0,
+            costs: -r.unchanged_net, net: r.unchanged_net};
+        const rows = [same, r.previous_tick, at, r.later_loss].filter((item, index) =>
+            item && (index !== 1 || item.value !== same.value));
+        put("formula", "Hausse sur le montant avant frais : " + display(r.rise_eur) + " ÷ "
+            + display(r.gross_entry) + " × 100 → " + percentage(r.rise_pct)
+            + ". Au seuil, la revente vaut " + display(at.value) + " avant frais.");
+        put("fee-rule", "Courtage à l’achat : " + feeRule(row.fee, r.gross_entry)
+            + ". Au seuil : " + feeRule(row.fee, at.value) + ". Chaque vente est recalculée.");
+        put("step", "Le pas supposé est de 0,01 € " + (byUnits ? "par action" : "sur le total théorique")
+            + ". À chaque prix, on retire le courtage des deux opérations à la variation brute totale.");
+        put("price-label", byUnits ? "Prix unitaire" : "Valeur totale");
+        const lines = rows.map(item => {
+            const tr = document.createElement("tr");
+            const fields = [display(item.unit_price ?? item.value), change(item.gross), display(item.costs), change(item.net)];
+            for (const label of fields) {
+                const cell = document.createElement("td");
+                cell.textContent = label;
+                tr.append(cell);
+            }
+            return tr;
+        });
+        get("lines").replaceChildren(...lines);
+        put("calc-note", "Premier prix sans perte après courtage seul. Le net peut dépasser zéro à cause du pas "
+            + "de prix. Les montants ne sont pas arrondis par le courtier dans ce calcul. Référence " + row.id + ".");
+    }
+
+    function quiz(r) {
+        // Use the live, fictional example. No answer or attempt survives a reset.
+        put("feedback", "");
+        put("quiz-text", "Si je revends au prix d’achat, quel est le solde de la seule revente, commission déduite ?");
+        const values = [r.gross_entry, r.unchanged_credit, r.debit];
+        const choices = values.map(value => {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.textContent = display(value);
+            button.setAttribute("aria-pressed", "false");
+            button.addEventListener("click", () => {
+                for (const other of choices) other.setAttribute("aria-pressed", String(other === button));
+                const hint = value === r.unchanged_credit ? "Exact. "
+                    : value === r.debit ? "C’est le montant payé à l’achat. " : "C’est le montant avant les frais. ";
+                put("feedback", hint + "À la revente, " + display(r.gross_entry) + " − "
+                    + display(r.exit_commission_unchanged) + " = " + display(r.unchanged_credit)
+                    + (r.unchanged_credit < 0 ? ". La revente coûte plus que la valeur des titres" : "")
+                    + ". Le résultat des deux opérations est " + display(r.unchanged_net) + ".");
+            });
+            return button;
+        });
+        get("choices").replaceChildren(...choices);
+    }
+
+    function render(r, row) {
+        const loss = display(r.unchanged_net);
+        const level = display(r.break_even_price ?? r.break_even_value);
+        const increase = percentage(r.rise_pct) + " (" + change(r.rise_eur) + " au total)";
+        put("flat", loss);
+        get("flat").classList.toggle("long", loss.length > 11);
+        put("context", (byUnits ? r.quantity.toLocaleString("fr-FR") + " × " + display(r.unit_price)
+            : display(r.gross_entry) + " hors frais") + " · " + (here[row.market] || row.market));
+        const strong = document.createElement("strong");
+        strong.textContent = increase;
+        get("verdict").replaceChildren("Pour couvrir le courtage seul, le seuil est de " + level
+            + (byUnits ? " par action" : " pour toute la ligne (théorique)") + ", soit ", strong, ".");
+        put("debit", display(r.debit));
+        put("debit-note", display(r.gross_entry) + " + " + display(r.entry_commission));
+        put("credit-label", r.unchanged_credit < 0 ? "Solde de la revente" : "Je récupère à la revente");
+        put("credit", display(r.unchanged_credit));
+        put("credit-note", display(r.gross_entry) + " − " + display(r.exit_commission_unchanged));
+        put("level-label", byUnits ? "Seuil par action" : "Seuil total théorique");
+        put("level", level);
+        put("move", byUnits ? display(r.unit_price) + " + " + display(r.rise_per_share)
+            + " par action. Résultat au seuil : " + change(r.at_break_even.net) + "."
+            : "Sans quantité ni prix unitaire, le seuil est calculé sur l’ensemble de la position.");
+        get("later").hidden = !r.later_loss;
+        if (r.later_loss) {
+            const jump = r.later_loss;
+            put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
+                + (byUnits ? " par action" : " au total") + ", la commission change et le net retombe à "
+                + display(jump.net) + ".");
+        }
+        put("zero", "Si la valeur tombe à zéro sans revente ni récupération, la perte serait de "
+            + display(-r.zero_value_net) + ". Les frais exclus pourraient s’y ajouter.");
+        table(r, row);
+        quiz(r);
+        for (const button of samples) {
+            const active = byUnits ? r.quantity === Number(button.dataset.count) && r.unit_price === 50
+                : r.gross_entry === Number(button.dataset.count) * 50;
+            button.setAttribute("aria-pressed", String(active));
+        }
+    }
+
+    function update() {
+        const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
+        const input = byUnits ? "price" : "amount";
+        for (const id of ["quantity", "price", "amount", "market"]) {
+            get(id).removeAttribute("aria-invalid");
+            if (id === "market") get(id).setAttribute("aria-describedby", "terms");
+            else get(id).removeAttribute("aria-describedby");
+        }
+        put("error", "");
+        try {
+            showSource(row);
+            if (!row) throw new Error("venue");
+            const result = checkFees(row, byUnits ? get("quantity").value : null, get(input).value);
+            render(result, row);
+            get("error").hidden = true;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = false;
+            get("no-result").hidden = true;
+        } catch (error) {
+            const messages = {
+                venue: "Choisissez une place compatible avec cette formule.",
+                quantity: "Indiquez un nombre entier positif d’actions.",
+                price: "Indiquez un montant positif en euros avec deux décimales au maximum.",
+                range: "Montant ou seuil hors des limites documentées. Aucun tarif extrapolé.",
+                expired: "La période du barème est terminée. Vérifiez le nouveau tarif."
+            };
+            const id = { quantity: "quantity", price: input, venue: "market" }[error.message];
+            if (id) {
+                get(id).setAttribute("aria-invalid", "true");
+                get(id).setAttribute("aria-describedby", id === "market" ? "terms error" : "error");
+            }
+            put("error", messages[error.message] || "Calcul indisponible. Vérifiez le barème et les montants.");
+            get("error").hidden = false;
+            get("no-result").hidden = false;
+            get("breakdown").hidden = get("math").hidden = get("quiz").hidden = true;
+            for (const button of samples) button.setAttribute("aria-pressed", "false");
+            put("context", "");
+            put("flat", "—");
+            put("verdict", "Calcul suspendu");
+            put("feedback", "");
+        }
+    }
+
+    function mode(units) {
+        byUnits = units;
+        get("units").hidden = !units;
+        get("amount-label").hidden = units;
+        get("units-mode").setAttribute("aria-pressed", String(units));
+        get("total-mode").setAttribute("aria-pressed", String(!units));
+        update();
+    }
+
+    function preset(count) {
+        get("quantity").value = String(count);
+        get("price").value = "50,00";
+        get("amount").value = String(count * 50) + ",00";
+        update();
+    }
+
+    function reset() {
+        rate.value = planCode(example);
+        markets(example.market);
+        get("math").open = get("quiz").open = false;
+        preset(10);
+        mode(true);
+    }
+
+    for (const [code, label] of new Map(book.rows.map(row => [planCode(row), plans[row.source] + " · " + row.tier]))) {
+        rate.add(new Option(label, code));
+    }
+    rate.addEventListener("change", () => {
+        const last = book.rows.find(row => row.id === venue.value);
+        markets(last?.market);
+        update();
+    });
+    venue.addEventListener("change", update);
+    for (const id of ["quantity", "price", "amount"]) get(id).addEventListener("input", update);
+    for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
+    get("reset").addEventListener("click", reset);
+    get("units-mode").addEventListener("click", () => {
+        if (!byUnits) {
+            let same = false;
+            const item = book.rows.find(row => row.id === venue.value);
+            try {
+                const entered = checkFees(item, null, get("amount").value);
+                const old = checkFees(item, get("quantity").value, get("price").value);
+                same = entered.gross_entry === old.gross_entry;
+            } catch {
+                // Incomplete data never supplies a replacement purchase.
+            }
+            if (!same) {
+                get("quantity").value = "";
+                get("price").value = "";
+            }
+        }
+        mode(true);
+    });
+    get("total-mode").addEventListener("click", () => {
+        if (byUnits) {
+            const q = get("quantity").value, p = get("price").value;
+            try {
+                const item = book.rows.find(row => row.id === venue.value);
+                get("amount").value = checkFees(item, q, p).gross_entry.toFixed(2).replace(".", ",");
+            } catch {
+                get("amount").value = "";
+            }
+        }
+        mode(false);
+    });
+    get("download").hidden = location.protocol === "file:";
+    reset();
+    get("app").hidden = false;
+})();

@@ -78,7 +78,7 @@ def working(r, fr):
     value = eur(at["value"])
     entry = (f"{r['quantity']} × {eur(r['unit_price'])} = {gross}" if r["quantity"] else
              gross + words(" hors frais, quantité inconnue", " before fees, quantity unknown"))
-    unchanged_credit = Decimal(str(r["gross_entry"])) - Decimal(str(r["exit_commission_unchanged"]))
+    unchanged_credit = r["unchanged_credit"]
     yield words("Hypothèse papier · un achat et une revente en ligne, compte et cours EUR, sans change.",
                 "Paper scenario · one online purchase and one online resale, account and price EUR, no FX.")
     yield words("Titres", "Shares") + " · " + entry

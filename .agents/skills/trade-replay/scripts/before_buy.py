@@ -127,6 +127,7 @@ def calculate(purchase):
                 quantity=purchase.quantity, unit_price=float(purchase.price) if purchase.quantity else None,
                 gross_entry=float(purchase.amount), entry_commission=float(buy),
                 exit_commission_unchanged=float(sell), debit=float(purchase.amount + buy),
+                unchanged_credit=float(purchase.amount - sell),
                 unchanged_net=float(-buy - sell), zero_value_net=float(-purchase.amount - buy), **threshold(purchase, costs, buy))
 
 

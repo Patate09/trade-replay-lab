@@ -90,7 +90,8 @@ def normalize(text):
 
 def number(text, *, quantity=False):
     # No exponential notation, ambiguous comma grouping, signs or sub-cent guesses.
-    if not re.fullmatch(r"[0-9]{1,9}" + ("" if quantity else r"(?:[.,][0-9]{1,2})?"), text):
+    pattern = r"[0-9]{1,9}" if quantity else r"[0-9]{1,10}(?:[.,][0-9]{1,2})?"
+    if not re.fullmatch(pattern, text):
         raise QuestionError("input")
     value = Decimal(text.replace(",", "."))
     if value <= 0:

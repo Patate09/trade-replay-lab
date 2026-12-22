@@ -2,6 +2,12 @@
 
 [English](../README.md) · [Français](../README.fr.md)
 
+## Sans terminal · No terminal required
+
+Ouvrir la [démo expérimentale](https://patate09.github.io/trade-replay-lab/) et choisir « Garder hors ligne ». Sur téléphone, utiliser l’icône de téléchargement dans l’en-tête. On peut aussi ouvrir directement `docs/index.html` dans le dossier du laboratoire. Le calcul s’exécute dans le navigateur, sans paquet, sans connexion à un courtier et sans envoi des valeurs. Le fichier enregistré contient l’exemple initial. Les saisies ne sont pas sauvegardées. Une copie hors ligne conserve ses tarifs datés. Avant toute réutilisation, vérifier leur actualité.
+
+Open [the standalone HTML](index.html) locally in a modern browser with JavaScript and BigInt. The page has no external assets, analytics or statement import. The local file stays on its original catalogue snapshot. Check the publication date and your own terms before relying on an example.
+
 ## Vérifier les frais sans installer de paquet
 
 Avec une copie du laboratoire contenant `replay.py`, ouvrir un terminal dans ce dossier. Le vérificateur ne requiert que Python 3.10+ déjà présent. Aucune clé d’accès, aucune connexion à un courtier. Employer uniquement des exemples anonymes.

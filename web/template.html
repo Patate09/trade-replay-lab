@@ -1,0 +1,156 @@
+<!doctype html>
+@@MARK@@
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '@@JS_HASH@@'; style-src '@@CSS_HASH@@'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#113d34">
+  <meta name="description" content="Vérifiez ce que coûtent l’achat et la revente de quelques actions fictives, même à prix inchangé. Démo expérimentale en euros, sans compte ni conseil financier.">
+  <title>Vérifier mes frais de courtage · Trade Replay Lab</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23113d34'/%3E%3Cpath d='M8 11h16M8 16h10M8 21h16' stroke='%23d2ef9b' stroke-width='3'/%3E%3C/svg%3E">
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <a class="skip" href="#main">Aller au calcul</a>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <svg width="35" height="35" viewBox="0 0 36 36" aria-hidden="true">
+          <rect width="36" height="36" rx="10" fill="#113d34"/>
+          <path d="M10 12h16M10 18h10M10 24h16" stroke="#d2ef9b" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="25" cy="18" r="1.7" fill="#d2ef9b"/>
+        </svg>
+        Trade Replay Lab
+      </div>
+      <span class="badge">Expérimental</span>
+      <a class="offline" title="Garder une copie hors ligne" id="download" href="./index.html" download="verificateur-frais.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        <span>Garder hors ligne</span>
+      </a>
+    </div>
+  </header>
+  <main class="wrap" id="main">
+    <div class="intro">
+      <p class="kicker">Vérificateur de frais avant achat</p>
+      <h1>Si je revends au même prix, <em>je perds combien&nbsp;?</em></h1>
+      <p>Achat fictif en euros, sans conseil financier. Seul le courtage à l’achat et à la revente est inclus. Taxes et autres frais exclus.</p>
+    </div>
+    <noscript>
+      <section class="notice">
+        <h2>Exemple sans JavaScript</h2>
+        <p>À 50 € pour chacune des 10 actions, 502 € sortent du compte et 498 € reviennent au même cours. Perte de 4 €. Pour couvrir le courtage seul, le seuil est 50,40 € par action, soit +0,80 % ou +4 € au total. À zéro sans revente, perte de 502 €.</p>
+        <p>Saxo Belgique Bronze, Bruxelles, effet au 01/10/2025. Catalogue consulté le 21/12/2026. Pour chaque transaction, retenir le plus élevé de 2 € et 0,08 % du montant. Tarif à vérifier. Activez JavaScript pour modifier l’exemple.</p>
+      </section>
+    </noscript>
+    <div id="app" hidden>
+      <div class="columns">
+        <section class="card inputs" aria-labelledby="input-title">
+          <div class="row heading">
+            <h2 id="input-title">Mon exemple</h2>
+            <button type="button" class="reset" id="reset">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/></svg>
+              Réinitialiser
+            </button>
+          </div>
+          <div class="switch" role="group" aria-label="Données disponibles">
+            <button id="units-mode" type="button" aria-pressed="true">Quantité et prix</button>
+            <button id="total-mode" type="button" aria-pressed="false">Montant seul</button>
+          </div>
+          <div id="units" class="fields">
+            <label>Actions entières<input type="text" inputmode="numeric" id="quantity" maxlength="24" autocomplete="off" spellcheck="false" value="10"></label>
+            <span class="times" aria-hidden="true">×</span>
+            <label>Prix par action<span class="with-euro"><input type="text" inputmode="decimal" id="price" maxlength="24" autocomplete="off" spellcheck="false" value="50,00"><span>€</span></span></label>
+          </div>
+          <label id="amount-label" hidden>Montant avant frais<span class="with-euro"><input type="text" inputmode="decimal" id="amount" maxlength="24" autocomplete="off" spellcheck="false" value="500,00"><span>€</span></span></label>
+          <div class="presets" role="group" aria-label="Changer le montant fictif à 50 euros par action">
+            <span>Essayer</span>
+            <button type="button" data-count="2">100 €</button>
+            <button type="button" data-count="10">500 €</button>
+            <button type="button" data-count="100">5 000 €</button>
+          </div>
+          <div class="rule"></div>
+          <label>Tarif de l’exemple
+            <select id="plan" aria-describedby="terms"></select>
+          </label>
+          <label>Place de cotation
+            <select id="market" aria-describedby="terms"></select>
+          </label>
+          <p id="charge" class="charge"></p>
+          <p id="terms" class="note"></p>
+          <p class="note"><a id="source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
+          <p id="warning" class="warning" hidden></p>
+          <p id="error" role="alert" hidden></p>
+        </section>
+        <section class="card result" aria-label="Résultat du calcul">
+          <div class="result-head" role="status" aria-atomic="true">
+            <svg class="rings" viewBox="0 0 280 250" aria-hidden="true">
+              <g fill="none" stroke="currentColor" stroke-width="1.1">
+                <circle cx="240" cy="50" r="47"/><circle cx="240" cy="50" r="72"/>
+                <circle cx="240" cy="50" r="97"/><circle cx="240" cy="50" r="122"/>
+                <circle cx="240" cy="50" r="147"/><circle cx="240" cy="50" r="172"/>
+              </g>
+            </svg>
+            <div class="kicker">Perte à prix inchangé</div>
+            <p id="context" class="context"></p>
+            <p class="hero-number" id="flat"></p>
+            <p id="verdict"></p>
+          </div>
+          <div id="breakdown" class="detail">
+            <div class="journey">
+              <div><p>Je paie à l’achat</p><strong id="debit"></strong><small id="debit-note"></small></div>
+              <svg viewBox="0 0 44 14" width="44" height="14" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M0 7h42M35 1l7 6-7 6"/></svg>
+              <div><p id="credit-label">Je récupère à la revente</p><strong id="credit"></strong><small id="credit-note"></small></div>
+            </div>
+            <div class="rule"></div>
+            <div class="row level"><p id="level-label">Prix pour couvrir le courtage</p><strong id="level"></strong></div>
+            <p id="move" class="note"></p>
+            <p id="later" class="warning" hidden></p>
+            <p class="risk"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="m12 3 10 18H2zM12 10v4m0 3v.2"/></svg><span id="zero"></span></p>
+          </div>
+          <p id="no-result" class="detail" hidden>Vérifiez les données de l’exemple. Aucun résultat n’est calculé tant qu’il reste une erreur.</p>
+        </section>
+      </div>
+      <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
+      <details id="math">
+        <summary>Comment le seuil est-il calculé ?</summary>
+        <div class="explanation">
+          <p id="formula"></p>
+          <p id="fee-rule"></p>
+          <p id="step"></p>
+          <div class="table-wrap">
+            <table>
+              <caption>Comparaison des prix de revente fictifs</caption>
+              <thead><tr><th id="price-label" scope="col">Prix</th><th scope="col">Brut</th><th scope="col">Frais</th><th scope="col">Net</th></tr></thead>
+              <tbody id="lines"></tbody>
+            </table>
+          </div>
+          <p id="calc-note" class="note"></p>
+        </div>
+      </details>
+      <details id="quiz">
+        <summary>Ai-je bien compris ?</summary>
+        <div class="explanation">
+          <p id="quiz-text"></p>
+          <div id="choices" class="choices" role="group" aria-labelledby="quiz-text"></div>
+          <p id="feedback" aria-live="polite"></p>
+        </div>
+      </details>
+    </div>
+    <details>
+      <summary>Quels frais restent à vérifier ?</summary>
+      <div class="explanation">
+        <p>Cette estimation suppose un compte et un cours en euros, des actions entières au comptant, un seul achat en ligne et une seule revente sur la même place au même tarif. Hors ordres téléphoniques, marchés spéciaux, ETF et achats fractionnés.</p>
+        <p>La taxe sur les opérations de bourse, les autres impôts, les frais de marché, l’écart entre les prix d’achat et de vente, le glissement et les arrondis du courtier sont exclus. Votre pays et votre fiscalité sont inconnus. Le seuil réel peut être plus élevé.</p>
+        <p>Le pas de 0,01 € est une hypothèse. Le tarif publié peut changer. Le seuil est un calcul conditionnel, sans prévision de cours. Une baisse peut entraîner une perte plus importante que les seuls frais.</p>
+      </div>
+    </details>
+  </main>
+  <footer class="wrap">
+    <p>Démo expérimentale sur papier · Aucun ordre réel · Aucun conseil financier</p>
+    <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" target="_blank" rel="noopener noreferrer">Code et tests sur GitHub ↗</a>
+  </footer>
+  <script>@@SCRIPT@@</script>
+</body>
+</html>

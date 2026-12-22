@@ -38,3 +38,11 @@ La relecture a fait corriger une chaîne d’égalités trompeuse et la descript
 Le [guide de démarrage](docs/install.md) donne la commande selon l’environnement. Après la relecture, le contrôle d’installation utilise les deux archives dans un dossier temporaire, refuse les liens et exécute la démo sans paquets de site. Un contrôle actif rejette les opérations Python de réseau et de lancement d’un sous-processus. Il ne constitue pas un bac à sable pour du code tiers.
 
 Les 23 contrôles ciblés passent. La suite lancée sur le jalon du verdict a également réussi avec 515 tests Python, 42 tests Node et les contrôles P0 à P5. Les contrôles complets seront rejoués sur la révision finale.
+
+## Démo · une page autonome et expérimentale
+
+Le [calculateur](docs/index.html) est un fichier HTML autonome. L’utilisateur peut choisir un prix et une quantité, ou un montant avant frais. Les [tests croisés](tests/test_fee_web.py) comparent 1 172 cas sur les 49 tarifs EUR à une seconde implémentation en entiers et rejettent 41 entrées invalides. La page n’accepte aucun relevé.
+
+La relecture a notamment conduit à préserver la distinction entre hausse et prix final et à retirer les anciennes valeurs lorsqu’on change de mode. Un lecteur automatique a correctement restitué les montants à partir d’une capture. Ce contrôle ne remplace pas un essai humain.
+
+Essais locaux sous Edge de 320 à 1 366 pixels, avec données fictives. Montant changé à 800 €, seuil théorique 804 €. Une quantité nulle suspend le calcul. Au palier allemand de Bolero, le prix de 1 000,01 € redonne une perte de 9,99 € sur une action à 990 €. La console ne présente aucune erreur. Seuls les chargements du document ont été observés dans les requêtes. Les 64 tests ciblés ont réussi. L’activation de la page reste conditionnée au contrôle de la révision complète.

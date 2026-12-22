@@ -4,6 +4,10 @@
 
 ## If I sell at the same price, how much do I lose?
 
+[**Try the experimental demo in French**](https://patate09.github.io/trade-replay-lab/) · [Standalone page in this checkout](docs/index.html)
+
+No setup or account needed. On the page, choose “Garder hors ligne” to keep a single HTML file. The calculator processes amounts in the browser. No financial advice.
+
 **A €4 loss on a fictional €500 purchase.** Ten shares at €50 cost €502 including brokerage. Selling at the same price returns just €498. Recovering €502 takes a **€4 total rise, or 0.80%, equivalent to €0.40 per share**.
 
 | Share price | Gross rise, all shares | Round-trip brokerage | Result |
