@@ -63,6 +63,12 @@ h1 {
 }
 .intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
 #offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.undo {
+    display: block; min-height: 2.75rem; width: 100%; margin: .55rem 0 .85rem;
+    color: var(--green); background: var(--pale); padding: .5rem .75rem; text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.undo:hover { border-color: var(--green) }
 .jump { display: none }
 #answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
 #answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
@@ -135,6 +141,6 @@ h1 {
     #answer:focus-visible { outline-color: Highlight }
 }
 @media print {
-    .picker, .tabs, .save, .jump, #language, .skip { display: none }
+    .picker, .tabs, .save, .jump, .undo, #language, .skip { display: none }
     #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
 }

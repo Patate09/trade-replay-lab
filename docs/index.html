@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-xb+6JYBUQ7jMLkzGlP3ugP0lzpylolHspzBjuqh3U3o='; style-src 'sha256-X5m0Ss4qNx4sHTmjDjnU1/k6a5exbJlVLmmu2CIQfGI='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8+5U/QuCSdS8JSFIm52z2FCdMe35zofiFzXuRoMvBuI='; style-src 'sha256-+Pnf2dqRhezu6VipvmJGiOvug+ylLLwQVlo1JTq775s='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -99,6 +99,12 @@ h1 {
 }
 .intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
 #offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.undo {
+    display: block; min-height: 2.75rem; width: 100%; margin: .55rem 0 .85rem;
+    color: var(--green); background: var(--pale); padding: .5rem .75rem; text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.undo:hover { border-color: var(--green) }
 .jump { display: none }
 #answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
 #answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
@@ -171,7 +177,7 @@ h1 {
     #answer:focus-visible { outline-color: Highlight }
 }
 @media print {
-    .picker, .tabs, .save, .jump, #language, .skip { display: none }
+    .picker, .tabs, .save, .jump, .undo, #language, .skip { display: none }
     #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
 }
 
@@ -406,6 +412,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
               Réinitialiser
             </button>
           </div>
+          <button id="undo-reset" class="undo" type="button" hidden>Annuler la réinitialisation</button>
           <div class="switch" role="group" aria-label="Données disponibles">
             <button id="units-mode" type="button" aria-pressed="true">Quantité et prix</button>
             <button id="total-mode" type="button" aria-pressed="false">Montant seul</button>
@@ -702,6 +709,34 @@ function checkFees(row, quantity, price, scenario) {
 
 if (typeof module !== "undefined" && module.exports) module.exports = { checkFees };
 
+/* A single recovery action lives only in this page, until the next edit or
+   navigation. Capture the old controls, never a calculated balance or a URL. */
+function paperRecovery(get, ids) {
+    "use strict";
+    let pending = null;
+    function discard() {
+        if (pending) pending.button.hidden = true;
+        pending = null;
+    }
+    for (const id of ids) {
+        const button = get(id);
+        button.addEventListener("click", () => {
+            if (pending?.button !== button) return;
+            const restore = pending.restore;
+            discard();
+            restore();
+        });
+    }
+    function offer(id, restore) {
+        discard();
+        const button = get(id);
+        pending = {button, restore};
+        button.hidden = false;
+    }
+    window.addEventListener("pagehide", discard);
+    return {discard, offer};
+}
+
 /* This file is embedded at build time. User edits stay in this document. */
 (function () {
     "use strict";
@@ -727,6 +762,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     const samples = [...document.querySelectorAll("[data-count]")];
     const moves = [...document.querySelectorAll("[data-move]")];
     const exitField = get("scenario-price");
+    const recovery = paperRecovery(get, ["undo-reset"]);
+    window.addEventListener("hashchange", recovery.discard);
     let purchase = null, move = -5;
     let byUnits = true;
 
@@ -1005,6 +1042,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     }
 
     function update() {
+        recovery.discard();
         purchase = null;
         const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
         const input = byUnits ? "price" : "amount";
@@ -1092,14 +1130,32 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
     get("scenario").addEventListener("toggle", explore);
     for (const button of moves) button.addEventListener("click", () => {
+        recovery.discard();
         move = Number(button.dataset.move);
         explore();
     });
     exitField.addEventListener("input", () => {
+        recovery.discard();
         move = null;
         explore();
     });
-    get("reset").addEventListener("click", reset);
+    get("reset").addEventListener("click", () => {
+        const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
+        const modeWasUnits = byUnits, variation = move;
+        const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);
+        const panels = ["math", "scenario", "quiz"].map(id => [id, get(id).open]);
+        reset();
+        recovery.offer("undo-reset", () => {
+            rate.value = plan;
+            markets(market);
+            for (const [id, raw] of fields) get(id).value = raw;
+            for (const [id, open] of panels) get(id).open = open;
+            byUnits = modeWasUnits;
+            move = variation;
+            mode(modeWasUnits);
+            get("reset").focus();
+        });
+    });
     get("units-mode").addEventListener("click", () => {
         if (!byUnits) {
             let same = false;

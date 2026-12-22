@@ -113,6 +113,7 @@
             <h2 id="inputs-title">[[Chiffres fictifs||Paper inputs]]</h2>
             <button type="button" class="quiet" id="reset">[[Rétablir l’exemple||Reset example]]</button>
           </div>
+          <button type="button" class="undo" id="undo-reset" hidden>[[Annuler la réinitialisation||Undo reset]]</button>
           <p class="hint">[[Le résultat se met à jour à chaque saisie. Utilisez des chiffres fictifs.||Results update as you type. Use fictional figures only.]]</p>
           <div id="tariffs" hidden>
             <label for="schedule">[[Courtage en ligne · tarif et place||Online brokerage · schedule and venue]]</label>
@@ -179,6 +180,7 @@
           <div id="fields-audit" hidden>
             <label for="audit-currency">[[Devise de la série||Series currency]]</label>
             <select id="audit-currency" autocomplete="off"></select>
+            <button type="button" class="undo" id="undo-unit" hidden>[[Rétablir la devise et la série précédentes||Restore previous currency and trades]]</button>
             <p class="hint">[[Par clôture fictive, donnez le résultat brut signé et tous les coûts des deux sens, une seule fois.||For each fictional close, enter signed gross result and all costs of both sides once.]]</p>
             <div class="audit-line" aria-hidden="true"><span>#</span><strong>[[Brut||Gross]]</strong><strong>[[Coûts||Costs]]</strong></div>
             <div id="closes"></div>
@@ -186,6 +188,7 @@
               <button type="button" class="quiet" id="remove">[[− Dernière ligne||− Last row]]</button>
               <button type="button" class="quiet" id="add">[[+ Une clôture||+ One close]]</button>
             </div>
+            <button type="button" class="undo" id="undo-close" hidden>[[Rétablir la clôture retirée||Restore removed trade]]</button>
             <label for="cut">[[Fin du premier groupe||End of first group]]</label>
             <select id="cut" autocomplete="off"></select>
             <label for="extra">[[Surcoût par clôture à tester||Extra cost per close to test]]</label>
@@ -201,6 +204,7 @@
               <button type="button" class="quiet" id="drop-line">[[− Dernière ligne||− Last row]]</button>
               <button type="button" class="quiet" id="add-line">[[+ Un titre||+ One holding]]</button>
             </div>
+            <button type="button" class="undo" id="undo-holding" hidden>[[Rétablir la ligne retirée||Restore removed holding]]</button>
             <p class="hint">[[Jusqu’à 12 lignes au même tarif. Cours après choc inférieur ou égal au cours actuel. Courtage de revente seul, taxes exclues.||Up to 12 holdings on one schedule. The shocked price cannot exceed the current price. Sale brokerage only, excluding taxes.]]</p>
             <label for="shock-cap">[[Limite de perte fictive (€)||Hypothetical loss limit (€)]]</label>
             <input id="shock-cap" type="text" value="700" inputmode="decimal" autocomplete="off" placeholder="[[Facultatif||Optional]]">

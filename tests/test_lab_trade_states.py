@@ -34,7 +34,13 @@ class Element {
     getAttribute(name) { return this.attrs[name] ?? null; }
     removeAttribute(name) { delete this.attrs[name]; }
     addEventListener(name, handler) { this.listeners[name] = handler; }
-    append(...items) { this.children.push(...items); }
+    append(...items) {
+        this.children.push(...items);
+        for (const item of items) if (item instanceof Element) item.parent = this;
+    }
+    get lastElementChild() {return this.children.at(-1);}
+    focus() {this.focused = true;}
+    remove() {this.parent.children.splice(this.parent.children.indexOf(this), 1);}
     add(item) { this.append(item); }
     replaceChildren(...items) { this.text = ""; this.children = items; }
     insertRow() { const row = new Element(); this.append(row); return row; }
@@ -50,7 +56,15 @@ window.location = location;
 const document = { documentElement: {lang: page.lang}, body: new Element(),
     getElementById: field, createElement: () => new Element() };
 field("switcher").children = page.cases.map(hash => Object.assign(new Element(), {hash}));
-field("fields-trade").querySelectorAll = tag => tag === "input" ? page.trade.map(field) : [];
+for (const [view, fixed] of [["trade", page.trade], ["shock", ["free-cash", "shock-cap", "shock-base"]],
+                            ["audit", ["audit-currency", "cut", "extra"]]]) {
+    field("fields-" + view).querySelectorAll = tag => {
+        if (tag === "details") return [];
+        const rows = view === "trade" ? [] : field(view === "shock" ? "holdings" : "closes").children;
+        const inputs = [...fixed.map(field), ...rows.flatMap(row => row.children.slice(1))];
+        return tag === "input" ? inputs.filter(item => item.type) : inputs;
+    };
+}
 """
 
 STATES = r"""
@@ -181,6 +195,67 @@ marked("cap"); paused(); scenario(true);
 assert.ok(text("ledger").includes("Gap " + money("1.90")));
 reset();
 marked(); assert.ok(!text("ledger").includes("Gap " + money("1.90")));
+
+// Recovery must restore the inputs, then recalculate, never replay a stale net.
+const click = id => field(id).listeners.click();
+const changePage = id => { location.hash = "#" + id; window.listeners.hashchange(); };
+const available = id => !field(id).hidden;
+const net = () => text("number");
+entered("schedule", "BOLERO-DE");
+entered("tob", true); stopped();
+reset(); assert.ok(available("undo-reset"));
+click("undo-reset"); stopped(); marked("schedule", "tob");
+assert.equal(field("schedule").value, "BOLERO-DE");
+reset(); entered("quantity", "20");
+assert.ok(!available("undo-reset"));
+click("undo-reset"); assert.equal(field("quantity").value, "20");
+reset(); changePage("shock");
+assert.ok(!available("undo-reset"));
+field("shock-base").value = "displayed";
+const holding = field("holdings").lastElementChild.children[3];
+holding.value = "33,12";
+entered("shock-cap", "600");
+const previous = text("conclusion");
+assert.ok(previous.includes(money("600.00")));
+click("drop-line");
+assert.equal(field("holdings").children.length, 1);
+assert.ok(field("drop-line").disabled && field("undo-holding").focused);
+click("undo-holding");
+assert.equal(field("holdings").children.length, 2);
+assert.equal(field("holdings").lastElementChild.children[3].value, "33,12");
+assert.equal(text("conclusion"), previous);
+reset(); click("undo-reset");
+assert.equal(field("shock-base").value, "displayed");
+assert.equal(text("conclusion"), previous);
+click("drop-line"); entered("free-cash", "0");
+assert.ok(!available("undo-holding"));
+click("undo-holding");
+assert.equal(field("holdings").children.length, 1);
+changePage("audit");
+field("closes").lastElementChild.children[2].value = "9.25";
+entered("cut", "3");
+const before = net();
+assert.equal(before, "−" + money("15.25"), text("conclusion"));
+click("remove"); assert.equal(field("cut").value, "");
+click("undo-close"); assert.equal(field("cut").value, "3");
+assert.equal(net(), before);
+entered("audit-currency", "USD");
+assert.equal(net(), ""); assert.ok(available("undo-unit"));
+assert.equal(field("closes").lastElementChild.children[2].value, "");
+click("undo-unit");
+assert.equal(field("audit-currency").value, "EUR");
+assert.equal(field("cut").value, "3");
+assert.equal(net(), before);
+entered("audit-currency", "USD");
+field("closes").lastElementChild.children[1].value = "2";
+entered("extra", "3");
+assert.ok(!available("undo-unit"));
+reset(); click("undo-reset");
+assert.equal(net(), "");
+assert.equal(field("audit-currency").value, "USD");
+assert.equal(field("closes").lastElementChild.children[1].value, "2");
+assert.equal(field("extra").value, "3");
+reset(); window.listeners.pagehide(); assert.ok(!available("undo-reset"));
 """
 
 

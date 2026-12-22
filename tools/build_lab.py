@@ -34,7 +34,7 @@ def render(lang):
     controller = load("lab.js")
     if controller.count("/*DATA*/null") != 1:
         raise ValueError("Expected one embedded data tag")
-    scripts = [load(name) for name in ("fees.js", "charges.js", "insights.js")]
+    scripts = [load(name) for name in ("fees.js", "charges.js", "insights.js", "recovery.js")]
     scripts.append(controller.replace("/*DATA*/null", catalog))
     scripts.append(load("navigation.js"))
     script = "\n" + "\n\n".join(scripts) + "\n"

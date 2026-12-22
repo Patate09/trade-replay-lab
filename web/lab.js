@@ -8,6 +8,8 @@
     const value = id => get(id).value;
     const set = (id, x) => { get(id).textContent = x; };
     const ledger = get("ledger"), detail = get("detail");
+    const recovery = paperRecovery(get, ["undo-reset", "undo-unit", "undo-close", "undo-holding"]);
+    let seriesUnit = "EUR";
     const locale = t("fr-FR", "en-GB");
     const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
     const decimals = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
@@ -500,6 +502,7 @@
 
     function audit() {
         const currency = value("audit-currency");
+        seriesUnit = currency;
         const delta = x => cash(x, currency, true), amount = x => cash(x, currency);
         const closes = Array.from(get("closes").children, line => ({
             gross: line.children[1].value.replace(/^\+(?=\d)/, ""), costs: line.children[2].value
@@ -637,6 +640,33 @@
             set("conclusion", message);
         }
     }
+    // Preserve the exact input strings (including incomplete amounts). Rebuild
+    // the dynamic choices before restoring them, then price the result again.
+    function beforeReplacement(focus) {
+        const scope = get("fields-" + active);
+        const rowBox = active === "audit" ? get("closes") : active === "shock" ? get("holdings") : null;
+        const rows = rowBox ? Array.from(rowBox.children) : [];
+        const fields = Array.from(scope.querySelectorAll("input, select"), field =>
+            ({field, raw: field.id === "audit-currency" ? seriesUnit : field.value, checked: field.checked}));
+        const panels = Array.from(scope.querySelectorAll("details"), panel => [panel, panel.open]);
+        const schedule = value("schedule");
+        return () => {
+            if (rowBox) rowBox.replaceChildren(...rows);
+            if (active === "audit") cuts();
+            if (active === "shock") updateHoldings();
+            for (const {field, raw, checked} of fields) {
+                field.value = raw;
+                if (field.type === "checkbox") field.checked = checked;
+            }
+            for (const [panel, open] of panels) panel.open = open;
+            if (Object.hasOwn(selected, active)) {
+                selected[active] = schedule;
+                get("schedule").value = schedule;
+            }
+            render();
+            get(focus).focus();
+        };
+    }
     function resetInputs() {
         const fields = get("fields-" + active);
         for (const input of fields.querySelectorAll("input")) {
@@ -714,15 +744,25 @@
         get("shock-base").value = "liquidation";
     }
     get("add-line").addEventListener("click", () => {
+        recovery.discard();
         addHolding();
         render();
         get("holdings").lastElementChild.children[1].focus();
     });
     get("drop-line").addEventListener("click", () => {
         const rows = get("holdings");
-        if (rows.children.length > 1) rows.lastElementChild.remove();
+        if (rows.children.length <= 1) return;
+        const removed = rows.lastElementChild;
+        removed.remove();
         updateHoldings();
         render();
+        recovery.offer("undo-holding", () => {
+            rows.append(removed);
+            updateHoldings();
+            render();
+            removed.children[1].focus();
+        });
+        if (get("drop-line").disabled) get("undo-holding").focus();
     });
     resetHoldings();
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
@@ -759,6 +799,7 @@
         set("example-control", expected);
     }
     function navigate() {
+        recovery.discard();
         const name = window.location.hash.slice(1);
         const sheet = name === "worksheet";
         document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
@@ -796,12 +837,16 @@
     for (const unit of book.currencies) get("flow-currency").add(new Option(unit, unit));
     get("flow-currency").value = "EUR";
     for (const unit of ["EUR", "USD", "GBP", "CHF", "CAD"]) get("audit-currency").add(new Option(unit, unit));
+    get("audit-currency").value = seriesUnit;
     fillCloses(book.audit);
     get("cut").value = "2";
     get("editor").addEventListener("input", event => {
+        recovery.discard();
         if (event.target.id === "schedule") selected[active] = event.target.value;
         if (event.target.id === "audit-currency") {
-            // A currency switch must not silently relabel a euro tariff.
+            // The input event already carries the new currency. The previous
+            // series stays in its original unit, even on repeated switches.
+            recovery.offer("undo-unit", beforeReplacement("audit-currency"));
             fillCloses([["", ""], ["", ""], ["", ""], ["", ""]]);
             get("extra").value = "";
             get("cut").value = "";
@@ -809,19 +854,32 @@
         render();
     });
     get("reset").addEventListener("click", () => {
+        recovery.offer("undo-reset", beforeReplacement("reset"));
         if (Object.hasOwn(selected, active)) selected[active] = book.example;
         resetInputs();
     });
     get("add").addEventListener("click", () => {
+        recovery.discard();
         addClose();
         cuts();
         render();
         get("closes").lastElementChild.children[1].focus();
     });
     get("remove").addEventListener("click", () => {
-        if (get("closes").children.length > 1) get("closes").lastElementChild.remove();
+        const rows = get("closes");
+        if (rows.children.length <= 1) return;
+        const removed = rows.lastElementChild, split = value("cut");
+        removed.remove();
         cuts();
         render();
+        recovery.offer("undo-close", () => {
+            rows.append(removed);
+            cuts();
+            get("cut").value = split;
+            render();
+            removed.children[1].focus();
+        });
+        if (get("remove").disabled) get("undo-close").focus();
     });
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;

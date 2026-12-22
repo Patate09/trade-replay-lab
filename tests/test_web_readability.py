@@ -49,7 +49,7 @@ class ReadingOrder(unittest.TestCase):
 
     def test_shared_local_styles_only_move_controls_with_explicit_motion_support(self):
         files = package.contents()
-        for path in ("web/layout.css", "web/navigation.js"):
+        for path in ("web/layout.css", "web/navigation.js", "web/recovery.js"):
             self.assertIn(path, files)
         common = build_demo.load("layout.css")
         for html, _, _ in pages():
@@ -123,6 +123,60 @@ window.handlers.hashchange();
 assert.equal(picker.hidden, false);
 """)
 
+    def test_reset_restores_the_original_unit_and_recalculates_price_and_exit(self):
+        html = build_demo.render()
+        js, = re.findall(r"<script>(.*?)</script>", html, re.S)
+        book = re.search(r"const book = (\{[^\n]+\});", js)[1]
+        reset = js.index('    get("reset").addEventListener("click", () => {')
+        node(build_demo.load("fees.js") + "\n" + build_demo.load("recovery.js") +
+             "\nconst book = " + book + ";\n" + r"""
+const assert = require("node:assert/strict");
+const el = () => ({
+    events: {}, value: "", hidden: true, open: false, focus() {this.focused = true;},
+    replaceChildren(...items) {this.items = items;},
+    setAttribute() {}, addEventListener(name, fn) {this.events[name] = fn;}
+});
+class Option { constructor(text, value) {this.value = value;} }
+const nodes = new Map(), get = id => {
+    if (!nodes.has(id)) nodes.set(id, el());
+    return nodes.get(id);
+};
+const window = el(), rate = get("plan"), venue = get("market"), here = {};
+const planCode = row => row.source + "/" + row.tier;
+const example = book.rows.find(row => row.id === book.example);
+const recovery = paperRecovery(get, ["undo-reset"]);
+let byUnits = false, move = null, result;
+function update() {
+    recovery.discard();
+    const row = book.rows.find(item => item.id === venue.value);
+    result = checkFees(row, byUnits ? get("quantity").value : null,
+        byUnits ? get("price").value : get("amount").value);
+}
+""" + js[js.index("    function markets("):js.index("    function showSource(")] +
+             js[js.index("    function mode(units)"):js.index("    for (const [code, label]")] +
+             js[reset:js.index('    get("units-mode").addEventListener', reset)] + r"""
+get("quantity").value = "3"; get("price").value = "330,00";
+get("amount").value = "990.00"; get("scenario-price").value = "1000,01";
+get("scenario").open = true;
+rate.value = "BOLERO/Standard"; markets("Germany");
+update();
+const before = result;
+get("reset").events.click();
+assert.ok(byUnits && result.quantity === 10 && !get("undo-reset").hidden);
+get("undo-reset").events.click();
+assert.ok(get("undo-reset").hidden && !byUnits && move === null);
+assert.equal(get("scenario-price").value, "1000,01");
+assert.ok(get("scenario").open && get("reset").focused);
+assert.equal(rate.value, "BOLERO/Standard");
+assert.equal(venue.value, "BOLERO-DE");
+assert.deepEqual(result, before);
+get("reset").events.click();
+get("price").value = "64"; update();
+get("undo-reset").events.click();
+assert.equal(result.unit_price, 64);
+assert.equal(result.quantity, 10);
+""")
+
     def test_home_controller_clears_a_previous_tariff_cliff_even_on_error(self):
         # Use the generated fee book, calculation and real view transitions.
         html = build_demo.render()
@@ -142,6 +196,7 @@ const document = {createElement: () => ({})};
 const venue = {value: "BOLERO-DE"}, rate = {value: "BOLERO"};
 const planCode = item => item.source;
 const samples = [], here = {}, plans = {BOLERO:"Bolero"};
+const recovery = {discard() {}};
 let purchase, byUnits = true;
 function showSource() {}
 function quiz() {}

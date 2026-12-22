@@ -23,6 +23,8 @@
     const samples = [...document.querySelectorAll("[data-count]")];
     const moves = [...document.querySelectorAll("[data-move]")];
     const exitField = get("scenario-price");
+    const recovery = paperRecovery(get, ["undo-reset"]);
+    window.addEventListener("hashchange", recovery.discard);
     let purchase = null, move = -5;
     let byUnits = true;
 
@@ -301,6 +303,7 @@
     }
 
     function update() {
+        recovery.discard();
         purchase = null;
         const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
         const input = byUnits ? "price" : "amount";
@@ -388,14 +391,32 @@
     for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
     get("scenario").addEventListener("toggle", explore);
     for (const button of moves) button.addEventListener("click", () => {
+        recovery.discard();
         move = Number(button.dataset.move);
         explore();
     });
     exitField.addEventListener("input", () => {
+        recovery.discard();
         move = null;
         explore();
     });
-    get("reset").addEventListener("click", reset);
+    get("reset").addEventListener("click", () => {
+        const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
+        const modeWasUnits = byUnits, variation = move;
+        const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);
+        const panels = ["math", "scenario", "quiz"].map(id => [id, get(id).open]);
+        reset();
+        recovery.offer("undo-reset", () => {
+            rate.value = plan;
+            markets(market);
+            for (const [id, raw] of fields) get(id).value = raw;
+            for (const [id, open] of panels) get(id).open = open;
+            byUnits = modeWasUnits;
+            move = variation;
+            mode(modeWasUnits);
+            get("reset").focus();
+        });
+    });
     get("units-mode").addEventListener("click", () => {
         if (!byUnits) {
             let same = false;

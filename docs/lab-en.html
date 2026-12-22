@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-YAw/NL/pYg/wQUwvZK6/npK/ApVppzO6Af4X0ZnlOLk='; style-src 'sha256-xyU3JgU2zDV7rOJ25ElCYD7dMn0e/UMOdEPouDOHRD8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-fbOeKLUHAVLWBhgpQ6Jhxl4GpjK/VkWchmUry9dj9HQ='; style-src 'sha256-xap2BC3e/iCa3pMpOXo4TdS/XSjKP+zt5tIMkJK1tYU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -99,6 +99,12 @@ h1 {
 }
 .intro p { margin-top: .63rem; color: var(--muted); font-size: 1.04rem; text-wrap: pretty }
 #offline-hint { font-size: .94rem; margin-block: .85rem; overflow-wrap: anywhere }
+.undo {
+    display: block; min-height: 2.75rem; width: 100%; margin: .55rem 0 .85rem;
+    color: var(--green); background: var(--pale); padding: .5rem .75rem; text-decoration: underline;
+    text-underline-offset: .2em;
+}
+.undo:hover { border-color: var(--green) }
 .jump { display: none }
 #answer { scroll-margin-block: .85rem; overflow-wrap: anywhere }
 #answer:focus-visible { outline-offset: -5px; outline-color: #b6e2fc }
@@ -171,7 +177,7 @@ h1 {
     #answer:focus-visible { outline-color: Highlight }
 }
 @media print {
-    .picker, .tabs, .save, .jump, #language, .skip { display: none }
+    .picker, .tabs, .save, .jump, .undo, #language, .skip { display: none }
     #answer .warning { padding: .4rem; border: 1px solid; color: black; background: white }
 }
 
@@ -475,6 +481,7 @@ footer p { margin-right: auto }
             <h2 id="inputs-title">Paper inputs</h2>
             <button type="button" class="quiet" id="reset">Reset example</button>
           </div>
+          <button type="button" class="undo" id="undo-reset" hidden>Undo reset</button>
           <p class="hint">Results update as you type. Use fictional figures only.</p>
           <div id="tariffs" hidden>
             <label for="schedule">Online brokerage · schedule and venue</label>
@@ -541,6 +548,7 @@ footer p { margin-right: auto }
           <div id="fields-audit" hidden>
             <label for="audit-currency">Series currency</label>
             <select id="audit-currency" autocomplete="off"></select>
+            <button type="button" class="undo" id="undo-unit" hidden>Restore previous currency and trades</button>
             <p class="hint">For each fictional close, enter signed gross result and all costs of both sides once.</p>
             <div class="audit-line" aria-hidden="true"><span>#</span><strong>Gross</strong><strong>Costs</strong></div>
             <div id="closes"></div>
@@ -548,6 +556,7 @@ footer p { margin-right: auto }
               <button type="button" class="quiet" id="remove">− Last row</button>
               <button type="button" class="quiet" id="add">+ One close</button>
             </div>
+            <button type="button" class="undo" id="undo-close" hidden>Restore removed trade</button>
             <label for="cut">End of first group</label>
             <select id="cut" autocomplete="off"></select>
             <label for="extra">Extra cost per close to test</label>
@@ -563,6 +572,7 @@ footer p { margin-right: auto }
               <button type="button" class="quiet" id="drop-line">− Last row</button>
               <button type="button" class="quiet" id="add-line">+ One holding</button>
             </div>
+            <button type="button" class="undo" id="undo-holding" hidden>Restore removed holding</button>
             <p class="hint">Up to 12 holdings on one schedule. The shocked price cannot exceed the current price. Sale brokerage only, excluding taxes.</p>
             <label for="shock-cap">Hypothetical loss limit (€)</label>
             <input id="shock-cap" type="text" value="700" inputmode="decimal" autocomplete="off" placeholder="Optional">
@@ -1317,6 +1327,34 @@ function checkAudit(input) {
 
 if (typeof module !== "undefined" && module.exports) module.exports = { checkFlows, checkAudit };
 
+/* A single recovery action lives only in this page, until the next edit or
+   navigation. Capture the old controls, never a calculated balance or a URL. */
+function paperRecovery(get, ids) {
+    "use strict";
+    let pending = null;
+    function discard() {
+        if (pending) pending.button.hidden = true;
+        pending = null;
+    }
+    for (const id of ids) {
+        const button = get(id);
+        button.addEventListener("click", () => {
+            if (pending?.button !== button) return;
+            const restore = pending.restore;
+            discard();
+            restore();
+        });
+    }
+    function offer(id, restore) {
+        discard();
+        const button = get(id);
+        pending = {button, restore};
+        button.hidden = false;
+    }
+    window.addEventListener("pagehide", discard);
+    return {discard, offer};
+}
+
 /* Local-only controller. Navigation and share links contain known lesson names only. */
 (function () {
     "use strict";
@@ -1327,6 +1365,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     const value = id => get(id).value;
     const set = (id, x) => { get(id).textContent = x; };
     const ledger = get("ledger"), detail = get("detail");
+    const recovery = paperRecovery(get, ["undo-reset", "undo-unit", "undo-close", "undo-holding"]);
+    let seriesUnit = "EUR";
     const locale = t("fr-FR", "en-GB");
     const count = new Intl.NumberFormat(locale, { maximumFractionDigits: 6 });
     const decimals = new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 6 });
@@ -1819,6 +1859,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
 
     function audit() {
         const currency = value("audit-currency");
+        seriesUnit = currency;
         const delta = x => cash(x, currency, true), amount = x => cash(x, currency);
         const closes = Array.from(get("closes").children, line => ({
             gross: line.children[1].value.replace(/^\+(?=\d)/, ""), costs: line.children[2].value
@@ -1956,6 +1997,33 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
             set("conclusion", message);
         }
     }
+    // Preserve the exact input strings (including incomplete amounts). Rebuild
+    // the dynamic choices before restoring them, then price the result again.
+    function beforeReplacement(focus) {
+        const scope = get("fields-" + active);
+        const rowBox = active === "audit" ? get("closes") : active === "shock" ? get("holdings") : null;
+        const rows = rowBox ? Array.from(rowBox.children) : [];
+        const fields = Array.from(scope.querySelectorAll("input, select"), field =>
+            ({field, raw: field.id === "audit-currency" ? seriesUnit : field.value, checked: field.checked}));
+        const panels = Array.from(scope.querySelectorAll("details"), panel => [panel, panel.open]);
+        const schedule = value("schedule");
+        return () => {
+            if (rowBox) rowBox.replaceChildren(...rows);
+            if (active === "audit") cuts();
+            if (active === "shock") updateHoldings();
+            for (const {field, raw, checked} of fields) {
+                field.value = raw;
+                if (field.type === "checkbox") field.checked = checked;
+            }
+            for (const [panel, open] of panels) panel.open = open;
+            if (Object.hasOwn(selected, active)) {
+                selected[active] = schedule;
+                get("schedule").value = schedule;
+            }
+            render();
+            get(focus).focus();
+        };
+    }
     function resetInputs() {
         const fields = get("fields-" + active);
         for (const input of fields.querySelectorAll("input")) {
@@ -2033,15 +2101,25 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         get("shock-base").value = "liquidation";
     }
     get("add-line").addEventListener("click", () => {
+        recovery.discard();
         addHolding();
         render();
         get("holdings").lastElementChild.children[1].focus();
     });
     get("drop-line").addEventListener("click", () => {
         const rows = get("holdings");
-        if (rows.children.length > 1) rows.lastElementChild.remove();
+        if (rows.children.length <= 1) return;
+        const removed = rows.lastElementChild;
+        removed.remove();
         updateHoldings();
         render();
+        recovery.offer("undo-holding", () => {
+            rows.append(removed);
+            updateHoldings();
+            render();
+            removed.children[1].focus();
+        });
+        if (get("drop-line").disabled) get("undo-holding").focus();
     });
     resetHoldings();
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
@@ -2078,6 +2156,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         set("example-control", expected);
     }
     function navigate() {
+        recovery.discard();
         const name = window.location.hash.slice(1);
         const sheet = name === "worksheet";
         document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
@@ -2115,12 +2194,16 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
     for (const unit of book.currencies) get("flow-currency").add(new Option(unit, unit));
     get("flow-currency").value = "EUR";
     for (const unit of ["EUR", "USD", "GBP", "CHF", "CAD"]) get("audit-currency").add(new Option(unit, unit));
+    get("audit-currency").value = seriesUnit;
     fillCloses(book.audit);
     get("cut").value = "2";
     get("editor").addEventListener("input", event => {
+        recovery.discard();
         if (event.target.id === "schedule") selected[active] = event.target.value;
         if (event.target.id === "audit-currency") {
-            // A currency switch must not silently relabel a euro tariff.
+            // The input event already carries the new currency. The previous
+            // series stays in its original unit, even on repeated switches.
+            recovery.offer("undo-unit", beforeReplacement("audit-currency"));
             fillCloses([["", ""], ["", ""], ["", ""], ["", ""]]);
             get("extra").value = "";
             get("cut").value = "";
@@ -2128,19 +2211,32 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFlo
         render();
     });
     get("reset").addEventListener("click", () => {
+        recovery.offer("undo-reset", beforeReplacement("reset"));
         if (Object.hasOwn(selected, active)) selected[active] = book.example;
         resetInputs();
     });
     get("add").addEventListener("click", () => {
+        recovery.discard();
         addClose();
         cuts();
         render();
         get("closes").lastElementChild.children[1].focus();
     });
     get("remove").addEventListener("click", () => {
-        if (get("closes").children.length > 1) get("closes").lastElementChild.remove();
+        const rows = get("closes");
+        if (rows.children.length <= 1) return;
+        const removed = rows.lastElementChild, split = value("cut");
+        removed.remove();
         cuts();
         render();
+        recovery.offer("undo-close", () => {
+            rows.append(removed);
+            cuts();
+            get("cut").value = split;
+            render();
+            removed.children[1].focus();
+        });
+        if (get("remove").disabled) get("undo-close").focus();
     });
     get("save-page").hidden = location.protocol === "file:";
     get("offline-hint").hidden = !get("save-page").hidden;
