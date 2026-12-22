@@ -43,6 +43,8 @@ def parser():
     a = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     a.add_argument("--version", action="version", version=RELEASE)
     sub = a.add_subparsers(dest="cmd", required=True)
+    import before_buy
+    before_buy.register(sub)
     p = sub.add_parser("example", help="FICT in one screen, offline / Fiche FICT hors ligne")
     view = p.add_mutually_exclusive_group()
     view.add_argument("--lang", choices=("en", "fr"), default="en", help="Terminal language / Langue")
@@ -358,6 +360,9 @@ def analyze(a):
 
 
 def execute(a):
+    if a.cmd in ("frais", "fee-check"):
+        from before_buy import check
+        return check(a)
     if a.cmd == "example":
         from first_look import example_card
         return example_card()
@@ -532,10 +537,15 @@ def main(argv=None):
         sys.stdout.reconfigure(errors="backslashreplace")
     try:
         args = parser().parse_args(argv)
-        if args.cmd == "example" and hasattr(sys.stdout, "reconfigure"):
+        if args.cmd in ("frais", "fee-check", "example") and hasattr(sys.stdout, "reconfigure"):
             # Windows pipes can use a legacy code page even when the terminal is UTF-8.
             sys.stdout.reconfigure(encoding="utf-8")
         result = execute(args)
+        if args.cmd in ("frais", "fee-check"):
+            from before_buy import answer
+            print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
+                  else answer(result, args.language))
+            return 0 if result["state"] == "ESTIMATE" else 2
         if args.cmd == "example" and not args.json:
             from first_look import summary
             print(summary(result, args.lang))

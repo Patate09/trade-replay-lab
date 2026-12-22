@@ -2,11 +2,24 @@
 
 [Français](README.fr.md) · [Check the math](docs/fict.md#english) · [Find the test](tests/test_first_minute.py)
 
+## How much would the fees cost me?
+
+Version **0.8.0** runs with Python 3.10+. Ask a question from the lab root. No accounts, network, extra packages or personal details required.
+
+```console
+$ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"
+Brokerage only at unchanged price · €4.00 round trip · SAXO-BE-BRU-BRONZE · 2025-10-01
+```
+
+Fictional cash purchase with both account and price in EUR. Give a quantity and price, or an amount before fees such as “€500 worth”. Include broker entity, plan and exchange. [Dated terms and limitations](.agents/skills/trade-replay/references/FEES.md).
+
+## Check the risk of loss too
+
 **BLOCK · The target covers costs, but the risk exceeds the budget by €1.13.**
 
 Trade Replay Lab checks the cost and risk of a paper trade offline, before any simulation. In the fictional FICT example, the target would leave **€1.32 net**. If the price drops straight to 5% below the stop, that means a **€36.13 loss on a €35 budget**.
 
-Version **0.7.9** runs with Python 3.10+. Try this from the lab root. No extra packages, account, network access or output files required.
+Try the complete fictional card offline, without creating files.
 
 ```sh
 python -B replay.py example

@@ -13,7 +13,7 @@ SKILL = Path(".agents/skills/trade-replay")
 TOP = """.gitignore CONTRIBUTING.md LICENSE README.fr.md README.md SECURITY.md
 docs/fict.md docs/install.md docs/reuse.md docs/validation.md docs/verification.md examples/costs.py examples/costs.mjs
 examples/commission.py examples/lesson.py
-pyproject.toml replay.py tests/base.py tests/portable.test.mjs tests/test_first_minute.py tests/test_reuse.py
+pyproject.toml replay.py tests/base.py tests/portable.test.mjs tests/test_first_minute.py tests/test_reuse.py tests/test_fee_question.py
 tests/dialogues.json tests/test_flows.py tests/test_p0.py tests/test_p1.py tests/test_p2.py tests/test_p3.py tests/test_p4.py tests/test_p5.py tests/test_pricing.py tests/test_protections.py tests/test_replay.py tests/test_sources.py
 tests/test_lot1.py tests/test_lot2.py tests/test_lot3.py tests/test_lot4.py tests/test_lot5.py tests/test_priority1.py tests/test_verification.py
 tools/check_p0.py tools/check_p1.py tools/check_p2.py tools/check_p3.py tools/check_p4.py tools/check_p5.py tools/evaluate.py
@@ -28,7 +28,7 @@ references/LICENSE-UPSTREAM.txt references/METHOD.md references/ORIGIN.md refere
 MODULES = """agenda basis basket batch card coach common companies company_accounts company_html company_sample
 documents economics engine evidence funding journal market observation openings paper pricing reconcile reference report
 fee_trials financing first_look history_check lessons local_html maintenance pilot pilot_html protocol review review_html review_passive review_sample run sample scanner sessions simulation sources study study_html tape tracking universe validation""".split()
-MODULES += ["spot_cash", "spot_demo"]
+MODULES += ["spot_cash", "spot_demo", "fee_question", "before_buy"]
 FILES += ["scripts/" + name + ".py" for name in MODULES] + ["scripts/replay.d.mts", "scripts/replay.mjs"]
 
 

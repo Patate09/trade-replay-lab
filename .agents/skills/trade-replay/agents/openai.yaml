@@ -1,6 +1,6 @@
 interface:
   display_name: "Trade Replay Lab"
-  short_description: "Frais, point mort et risque de perte sur papier"
-  default_prompt: "Avec $trade-replay, lance l’exemple fictif FICT hors ligne. Pourquoi le budget peut-il être dépassé même si la cible couvre les frais ? Montre le net, le point mort, la perte si le prix saute sous le stop et l’épargne comparable. Aucun fichier ni journal."
+  short_description: "Frais avant achat et point mort sur papier"
+  default_prompt: "Avec $trade-replay, combien me coûterait un aller-retour pour 10 actions fictives à 50 € chez Saxo Belgique Bronze à Bruxelles ? Compte en euros. Montre la source, sa date et les frais exclus. Aucun ordre."
 policy:
   allow_implicit_invocation: true

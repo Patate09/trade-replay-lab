@@ -21,11 +21,11 @@ On Windows use the path to your existing Python interpreter instead of `python3`
 
 [Le constructeur](../tools/package.py) énumère chaque chemin. Pour chaque changement, vérifier le rôle du fichier avant de modifier la liste concernée.
 
-| Périmètre 0.7.9 | Fichiers | Composition |
+| Périmètre 0.8.0 | Fichiers | Composition |
 | --- | ---: | --- |
-| Skill | 73 | `FILES` dans le dossier du skill |
-| Laboratoire | 124 | Skill et `TOP` avec documentation, outils et tests |
-| Révision Git | 129 | Laboratoire et `REPOSITORY_ONLY` avec trois modèles de signalement, un modèle de revue et le workflow |
+| Skill | 75 | `FILES` dans le dossier du skill |
+| Laboratoire | 127 | Skill et `TOP` avec documentation, outils et tests |
+| Révision Git | 132 | Laboratoire et `REPOSITORY_ONLY` avec trois modèles de signalement, un modèle de revue et le workflow |
 
 Les sorties, bases SQLite et fichiers associés, registres, historiques, identifiants et archives locales ne font partie d’aucune liste. Le contrôle teste 50 chemins privés contre les exclusions du dépôt. Inspecter aussi les ajouts et l’historique avant tout partage. Un contrôle de chemins et de motifs ne suffit pas à exclure tout contenu confidentiel.
 
@@ -38,12 +38,12 @@ For [pull requests](https://docs.github.com/en/actions/reference/workflows-and-a
 To prepare local release files, choose a **new** output directory. With the exact target commit checked out, run
 
 ```sh
-python3 -B tools/package.py --out dist/0.7.9
-python3 -B tools/release_check.py --archives dist/0.7.9 --revision HEAD
+python3 -B tools/package.py --out dist/0.8.0
+python3 -B tools/release_check.py --archives dist/0.8.0 --revision HEAD
 ```
 
 Compare both ZIP digests with `SHA256SUMS.txt` and the verification JSON from the same commit and build environment. Python and zlib versions can affect compression. Investigate any discrepancy before distributing anything. From an extracted lab without Git, omit `--revision HEAD` and use the [individual tests](validation.md). This checks the distributions only.
 
-For a separate migration rehearsal, append `--legacy-dir dist` to the release check **only** if all twelve pinned local lab ZIPs from 0.4.0 through 0.7.8 are available. The default result is `legacy_checked: false`. Never insert private journals or claim a public migration test from a local run. Read [upgrade and rollback](install.md) before changing any local research files.
+For a separate migration rehearsal, append `--legacy-dir dist` to the release check **only** if all thirteen pinned local lab ZIPs from 0.4.0 through 0.7.9 are available. The default result is `legacy_checked: false`. Never insert private journals or claim a public migration test from a local run. Read [upgrade and rollback](install.md) before changing any local research files.
 
 After explicit approval, link the review, exact merged commit, successful hosted run, version tag and [release](https://github.com/Patate09/trade-replay-lab/releases). Attach only `trade-replay.zip`, `trade-replay-lab.zip` and `SHA256SUMS.txt`. Verify the displayed README, skill version and downloadable bytes separately. Keep the previous source and closed backups. If a check fails, suspend distribution and either restore a verified earlier copy or reproduce the failure on isolated generated data.

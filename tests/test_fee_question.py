@@ -1,0 +1,172 @@
+"""Beginner checks use only public catalogue terms and invented, anonymous purchases."""
+import contextlib
+import io
+import json
+import subprocess
+import sys
+from unittest.mock import patch
+
+from base import Local, ROOT, SKILL
+from common import RELEASE
+from fee_question import EXAMPLE, read_question
+from pricing import find
+from run import execute, parser
+
+
+BRUSSELS = "SAXO-BE-BRU-BRONZE"
+
+
+def ask(*args):
+    return execute(parser().parse_args(["frais", *args]))
+
+
+def call(folder, *args, skill=False, env=None):
+    main = SKILL/"scripts/run.py" if skill else ROOT/"replay.py"
+    return subprocess.run([sys.executable, "-B", main, *map(str, args)], cwd=folder, env=env,
+                          input=b"", capture_output=True, timeout=30)
+
+
+class FeeQuestions(Local):
+    def test_natural_question_without_an_instrument_or_profile(self):
+        for text in (EXAMPLE["fr"], EXAMPLE["en"], "10 titres à 50,00 euros chez Saxo Belgique Bronze à Bruxelles",
+                     "10 × 50 € SAXO-BE-BRU-BRONZE", "10x50€ avec le tarif saxo-be-bru-bronze",
+                     "Chez Saxo Belgique Bronze à Bruxelles, j’achète 10 actions au prix de 50 EUR. Quels frais ?"):
+            with self.subTest(question=text):
+                result = ask(text)
+                self.assertEqual(result["state"], "ESTIMATE")
+                self.assertTrue(result["paper_only"])
+                self.assertEqual(result["version"], RELEASE)
+                self.assertEqual((result["quantity"], result["unit_price"], result["gross_entry"]), (10, 50, 500))
+                self.assertEqual((result["entry_commission"], result["unchanged_net"], result["debit"]), (2, -4, 502))
+                self.assertEqual(result["tariff"]["id"], BRUSSELS)
+                self.assertNotIn("sim", result)
+
+    def test_single_share_and_the_sale_price_are_valid_questions(self):
+        for text in ("Si j’achète une action à 50 € quel prix de vente couvre les frais ?",
+                     "Un titre à 50 euros", "If I buy a share at €50 what are the fees?"):
+            with self.subTest(text=text):
+                self.assertEqual(ask(text, "--tarif", BRUSSELS)["quantity"], 1)
+
+    def test_notional_is_explicitly_before_fees_and_has_no_made_up_quantity(self):
+        for text in ("J’investis 1 000,50 €", "Pour 1\u202f000,50 EUR hors frais", "1000.50 euros d’actions",
+                     "Si je mets 1000,50 € avant les frais ?", "J’achète 1000,50 € d’actions"):
+            result = ask(text, "--tarif", BRUSSELS)
+            self.assertEqual(result["gross_entry"], 1000.5)
+            self.assertIsNone(result["quantity"])
+            self.assertIsNone(result["unit_price"])
+            self.assertEqual(result["debit"], 1002.5)
+
+    def test_ask_for_missing_data_no_default_tariff_no_guessed_price(self):
+        for text, reason in (("10 actions", "price"), ("50 € par action", "quantity"),
+                             ("10 actions à 50 €", "tariff"), ("10 actions à 50 € chez Saxo", "tariff"),
+                             ("10 actions à 50 € chez Saxo Bronze à Bruxelles", "tariff"),
+                             ("10 actions à 50 € chez Saxo Belgique à Bruxelles", "tariff"),
+                             ("10 actions à 50", "currency"), ("10 actions à 50 USD", "currency"),
+                             ("500 € frais inclus", "amount"), ("10 actions pour 500 €", "amount"),
+                             ("Un prix de 50 € pour couvrir les frais", "amount"),
+                             ("Un budget de 500 € hors frais", "amount"),
+                             ("10 actions à 50 € sur compte SEK", "currency")):
+            with self.subTest(text=text):
+                result = ask(text)
+                self.assertEqual(result["reason"], reason)
+                self.assertNotIn("debit", result)
+                self.assertNotIn("tariff", result)
+
+    def test_never_silently_discard_extras_or_conflicts(self):
+        for text in ("10 actions à 50 € puis 20 à 40 €", "10 actions à 50 € avec 2 € de frais",
+                     "10 actions à 50 € et 3 %", "10 actions à 50 € chez Bolero", "10 actions à 50 € à Paris",
+                     "10 actions à 50 € GOLD", "10 actions à 50 € chez Saxo ou Bolero",
+                     "10 actions à 50 € BOLERO-DE", "10 actions à 50 € le 2026-12-22",
+                     "0 action à 50 €", "1,5 action à 50 €", "1 action à 0 €", "1 action à 1,000 €",
+                     "2 actions à -10 €", "2 actions à 1e4 €", "2 actions à 15,33.20 €", "9"*550):
+            with self.subTest(text=text):
+                self.assertEqual(ask(text, "--tarif", BRUSSELS)["state"], "INCOMPLETE")
+
+    def test_advice_leverage_and_order_requests_never_reach_the_pricer(self):
+        with patch("before_buy.resolve", side_effect=AssertionError):
+            for text in ("Achète 10 actions à 50 €", "Dois-je acheter 10 actions à 50 € ?",
+                         "Passe un ordre pour 10 actions à 50 €", "10 actions à 50 € avec levier",
+                         "Pour 500 € en CFD", "10 actions à 50 € sur marge", "Pour 500 € de crypto"):
+                self.assertEqual(ask(text, "--tarif", BRUSSELS)["reason"], "scope")
+
+    def test_unknown_unsupported_and_undated_schedules_stop(self):
+        for code, reason in (("NONE", "unknown"), ("SAXO-BE-NASDAQ-BRONZE", "currency"),
+                             ("IBKR-BE-EUR", "source")):
+            result = ask("10 actions à 50 €", "--tarif", code)
+            self.assertEqual(result["state"], "INCOMPLETE")
+            self.assertEqual(result["reason"], reason)
+
+    def test_the_catalogue_is_the_only_tariff_source(self):
+        row, ref = find("equity", BRUSSELS)
+        result = ask("--demo")
+        self.assertTrue(result["synthetic"])
+        source = result["tariff"]
+        self.assertEqual(source["url"], ref["url"])
+        self.assertEqual(source["dated"], "2025-10-01")
+        self.assertEqual(source["consulted_on"], "2026-12-21")
+        self.assertIsNone(source["effective_until"])
+        self.assertFalse(source["live_verified"])
+        self.assertEqual(row["fee"], source["fee"])
+        for field, value in (("url", ""), ("url", "file:///x"), ("version", None),
+                             ("consulted_on", ""), ("effective_from", "2026-02-29"),
+                             ("effective_from", None), ("scope", ""), ("effective_from", "2027-01-01")):
+            with self.subTest(field=field), patch("fee_question.find", return_value=(row, {**ref, field: value})):
+                invalid = ask("--demo")
+                self.assertEqual(invalid["reason"], "source")
+                self.assertNotIn("gross_entry", invalid)
+
+    def test_no_backdating_or_fabricated_day_for_a_monthly_edition(self):
+        result = ask("10 actions à 50 € chez Bolero à Paris")
+        self.assertEqual(result["tariff"]["id"], "BOLERO-PAR")
+        self.assertIsNone(result["tariff"]["effective_from"])
+        self.assertEqual(result["tariff"]["dated"], "2026-01")
+        self.assertIn("unknown_effect", result["tariff"]["issues"])
+        for invalid in ("2025-10-01", "2026-12-20", "2026-02-29", "yesterday"):
+            self.assertEqual(ask(EXAMPLE["fr"], "--date", invalid)["reason"], "when")
+        self.assertIn("review_due", ask(EXAMPLE["fr"], "--date", "2027-03-21")["tariff"]["issues"])
+
+    def test_private_text_is_not_in_the_response_or_a_file(self):
+        marker = "TEST_MARKER"
+        with patch("socket.socket.connect", side_effect=AssertionError), \
+                patch("sqlite3.connect", side_effect=AssertionError), \
+                patch("engine.simulate", side_effect=AssertionError):
+            result = ask(EXAMPLE["fr"] + " " + marker)
+            self.assertEqual(result["state"], "ESTIMATE")
+            self.assertNotIn(marker, json.dumps(result))
+        bad = call(self.d, "frais", "IBAN " + marker, "--json")
+        self.assertEqual(bad.returncode, 2)
+        self.assertNotIn(marker.encode(), bad.stdout+bad.stderr)
+        self.assertFalse(list(self.d.iterdir()))
+
+    def test_both_launchers_and_an_interactive_followup(self):
+        for cmd in ("frais", "fee-check"):
+            for skill in (False, True):
+                result = call(self.d, cmd, "--demo", "--json", skill=skill)
+                self.assertEqual(result.returncode, 0)
+                self.assertEqual(json.loads(result.stdout), ask("--demo"))
+        with patch("sys.stdin.isatty", return_value=True), \
+                patch("builtins.input", side_effect=["10 actions à 50 €", BRUSSELS]), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(ask()["tariff"]["id"], BRUSSELS)
+        self.assertFalse(list(self.d.iterdir()))
+
+    def test_prompt_clarifies_a_price_or_quantity_and_stops_on_a_conflict(self):
+        for inputs in (["10 actions", "50", "Saxo Belgique Bronze à Bruxelles"],
+                       ["50 € par action", "10", BRUSSELS], ["10 actions", "50 euros", BRUSSELS]):
+            with self.subTest(inputs=inputs), patch("sys.stdin.isatty", return_value=True), \
+                    patch("builtins.input", side_effect=inputs) as read, contextlib.redirect_stderr(io.StringIO()):
+                result = ask()
+                self.assertEqual(read.call_count, len(inputs))
+                self.assertEqual(result["gross_entry"], 500)
+        with patch("sys.stdin.isatty", return_value=True), \
+                patch("builtins.input", side_effect=["10 actions à 50 €", "50 €"]), \
+                contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(ask()["reason"], "conflict")
+
+    def test_demo_cannot_fill_in_or_replace_user_inputs(self):
+        for args in (("10 actions à 50 €",), ("--date", "2026-12-21"), ("--tarif", BRUSSELS)):
+            self.assertEqual(ask("--demo", *args)["state"], "INCOMPLETE")
+        with contextlib.redirect_stderr(io.StringIO()):
+            for option in ("--out", "--journal", "--download", "--profile"):
+                with self.assertRaises(SystemExit):
+                    parser().parse_args(["frais", "--demo", option])

@@ -2,11 +2,24 @@
 
 [English](README.md) · [Calcul détaillé](docs/fict.md#français) · [Test de l’exemple](tests/test_first_minute.py)
 
+## Combien me coûtent les frais avant un achat ?
+
+La version **0.8.0** utilise Python 3.10 ou plus récent. À la racine du laboratoire, pose une question en français. Aucune connexion, installation ou donnée personnelle requise.
+
+```console
+$ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"
+Courtage seul à prix inchangé · 4,00 € aller-retour · SAXO-BE-BRU-BRONZE · 2025-10-01
+```
+
+Achat fictif au comptant, compte et cours en euros. Fournis une quantité et un prix ou un montant hors frais, par exemple « pour 500 € ». Précise le courtier, la formule et la place. [Barème daté et limites](.agents/skills/trade-replay/references/FEES.md).
+
+## Vérifier aussi le risque de perte
+
 **BLOCK · La cible couvre les frais, mais le risque dépasse le budget de 1,13 €.**
 
 Trade Replay Lab vérifie hors ligne le coût et le risque d’un scénario sur papier avant toute simulation. Dans l’exemple fictif FICT, la cible laisserait **1,32 € nets**. Si le prix tombe directement 5 % sous le stop, la perte atteint **36,13 € pour 35 € de budget**.
 
-La version **0.7.9** utilise Python 3.10 ou plus récent. Lance cette commande à la racine du laboratoire. Aucun compte, réseau, paquet supplémentaire ou fichier de sortie.
+Lance la fiche fictive complète hors ligne, sans créer de fichier.
 
 ```sh
 python -B replay.py example --lang fr

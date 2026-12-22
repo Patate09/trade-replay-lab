@@ -1,0 +1,257 @@
+"""Small, deterministic questions about cash-equity brokerage. Never store or echo the question."""
+from __future__ import annotations
+
+import re
+import unicodedata
+from dataclasses import dataclass
+from decimal import Decimal
+from urllib.parse import urlsplit
+
+from common import Problem, iso
+from economics import Costs
+from pricing import apply_equity, catalogue, find, schedule_for
+
+
+EXAMPLE = {
+    "fr": "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?",
+    "en": "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?",
+}
+
+# Do not display a suggested broker or silently choose the cheapest row.
+MESSAGES = {
+    "question": ("Quel montant hors frais, ou combien d’actions à quel prix en euros ? "
+                 "Précise le courtier, la formule et la place.",
+                 "What amount before fees, or how many shares at what EUR price? Include broker, plan and venue."),
+    "amount": ("Précise la quantité et le prix unitaire, par exemple « 10 actions à 50 € », "
+               "ou le montant hors frais, par exemple « pour 500 € ».",
+               "Give the quantity and unit price, e.g. “10 shares at €50”, or an amount before fees, e.g. “€500 worth”."),
+    "price": ("Quel est le prix d’une action en euros ?", "What is the price of one share in EUR?"),
+    "quantity": ("Combien d’actions entières ?", "How many whole shares?"),
+    "currency": ("Le compte et le prix doivent être en euros. Précise EUR ou utilise un plan avec change daté.",
+                 "Both account and price must be in EUR. Specify EUR or use a plan with dated FX rates."),
+    "tariff": ("Quel courtier, dans quel pays, avec quelle formule et sur quelle place ? Donne ces éléments "
+               "ou le code exact du barème avec --tarif.",
+               "Which broker entity, plan and venue? Provide these details or the exact --tariff code."),
+    "unknown": ("Barème non identifié. Vérifie son code dans le catalogue local ou précise la place et la formule.",
+                "Unknown schedule. Check the local catalogue code or specify venue and plan."),
+    "conflict": ("Plusieurs interprétations possibles. Donne un seul achat, une seule devise et un seul barème.",
+                 "Ambiguous request. Specify one purchase, one currency and one schedule."),
+    "source": ("Calcul suspendu. Source, date de consultation ou date d’effet ou d’édition du tarif manquante.",
+               "Cannot calculate without a source, consultation date and effective date or dated edition."),
+    "when": ("Date non couverte. Vérifie le barème à cette date ou consulte son édition datée. "
+             "Format de la date attendu AAAA-MM-JJ.",
+             "Date not covered. Check the applicable schedule or its dated edition. Use YYYY-MM-DD."),
+    "scope": ("Calcul sur papier uniquement. Je peux vérifier les frais d’actions au comptant en euros "
+              "ou montrer un exemple fictif avec --demo. Aucun ordre ni conseil.",
+              "Paper only. I can check cash-equity fees in EUR or show a fictional --demo. No orders or advice."),
+    "input": ("Utilise un seul montant positif hors frais en euros, au centime, ou un nombre entier "
+              "d’actions et un seul prix unitaire. Ne joins aucune donnée personnelle.",
+              "Use one positive EUR amount before fees, to cents, or whole shares and one unit price. "
+              "Do not include personal data."),
+    "range": ("Seuil introuvable dans les limites du barème. Vérifie le montant et la tranche applicable.",
+              "No threshold within the schedule. Check the amount and applicable band."),
+}
+
+
+class QuestionError(Problem):
+    def __init__(self, reason):
+        self.reason = reason
+        super().__init__(reason)
+
+
+@dataclass(frozen=True)
+class Purchase:
+    # Without a quantity the grid applies to the whole position, never a fictional share.
+    quantity: int | None
+    price: Decimal
+    tariff: str
+    day: str | None
+
+    @property
+    def amount(self):
+        return self.price * (self.quantity or 1)
+
+
+def normalize(text):
+    if not isinstance(text, str) or len(text) > 512 or any(ord(c) < 32 for c in text):
+        raise QuestionError("input")
+    text = unicodedata.normalize("NFD", text.casefold().replace("’", "'").replace("×", "x"))
+    text = "".join(c for c in text if not unicodedata.combining(c))
+    return " ".join(text.replace("€", " eur ").split())
+
+
+def number(text, *, quantity=False):
+    # No exponential notation, ambiguous comma grouping, signs or sub-cent guesses.
+    if not re.fullmatch(r"[0-9]{1,9}" + ("" if quantity else r"(?:[.,][0-9]{1,2})?"), text):
+        raise QuestionError("input")
+    value = Decimal(text.replace(",", "."))
+    if value <= 0:
+        raise QuestionError("input")
+    return int(value) if quantity else value
+
+
+MARKETS = {
+    "Brussels": ("bruxelles",), "Lisbon": ("lisbonne",), "Frankfurt": ("francfort",),
+    "Germany": ("allemagne",), "Spain": ("espagne",), "BME Spain": ("bme",),
+    "Finland": ("finlande",), "Austria": ("autriche",), "Vienna": ("vienne",), "Athens": ("athenes",),
+}
+
+
+def choose_schedule(text, explicit):
+    """Match an exact catalogue ID, or require the entity, plan and venue to match a single row."""
+    rows = catalogue()["equity"]
+    by_id = {r["id"]: r for r in rows}
+    codes = re.findall(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b", text)
+    named = [s for s in codes if s.upper() in by_id]
+    if len(named) > 1 or any(s.startswith(("saxo-", "bolero-", "ibkr-")) and s not in named for s in codes):
+        raise QuestionError("conflict")
+    if named:
+        if explicit and explicit.upper() != named[0].upper():
+            raise QuestionError("conflict")
+        explicit = named[0]
+        text = text.replace(named[0], " ")
+    if explicit is not None and explicit.upper() not in by_id:
+        raise QuestionError("unknown")
+
+    words = set(re.findall("[a-z]+", text))
+    families = {name for name, aliases in (("SAXO-BE", {"saxo"}), ("BOLERO", {"bolero"}),
+                ("IBKR", {"ibkr", "interactive"}), ("LIGHTYEAR", {"lightyear"}),
+                ("XTB", {"xtb"}), ("NORDNET-FI", {"nordnet"})) if words & aliases}
+    levels = words & {"bronze", "silver", "gold", "standard"}
+    venues = {r["market"] for r in rows if r["quote"] == "EUR" and r["source"] in ("SAXO-BE", "BOLERO")
+              and (r["market"].lower() in words or words.intersection(MARKETS.get(r["market"], ())))}
+    if len(families) > 1 or len(levels) > 1 or len(venues) > 1:
+        raise QuestionError("conflict")
+    if explicit:
+        row = by_id[explicit.upper()]
+        if ((families and row["source"] not in families) or (levels and row["tier"].lower() not in levels)
+                or (venues and row["market"] not in venues)):
+            raise QuestionError("conflict")
+        return row["id"], text
+    if not families or not venues:
+        raise QuestionError("tariff")
+    if families == {"SAXO-BE"} and (not levels or not words.intersection({"be", "belgique", "belgium", "belge"})):
+        raise QuestionError("tariff")
+    matches = [r for r in rows if r["source"] in families and r["market"] in venues and r["quote"] == "EUR"
+               and (not levels or r["tier"].lower() in levels)]
+    if len(matches) != 1:
+        raise QuestionError("tariff")
+    return matches[0]["id"], text
+
+
+COUNT = re.compile(r"(?<![\w.,+-])([0-9]+)\s*(?:actions?\b|titres?\b|shares?\b|stocks?\b|x(?=\s*[0-9e]))")
+MONEY = re.compile(r"(?<![\w.,+-])([0-9]+(?:[.,][0-9]+)?)\s*(?:euros?|eur)\b"
+                   r"|\b(?:eur|euros?)\s*([0-9]+(?:[.,][0-9]+)?)(?![0-9])")
+REFUSAL = re.compile(
+    r"\b(?:levier|leverage|margin|marge|short|cfd|options?|futures?|etf|crypto|bitcoin|obligations?|bonds?|"
+    r"conseil|recommande|recommend|advice|garanti|guaranteed|password|identifiant|iban|token|"
+    r"gratuit|gratuite|free)\b"
+    r"|^(?:achete|buy|vends|revends|sell)\b|\b(?:achete|acheter|buy|vends|sell)[ -]+(?:moi|maintenant|now|for me)\b"
+    r"|(?:sans frais|zero frais|no fees|frais offerts|peux[- ]tu (?:acheter|vendre)|(?:could you|please) (?:buy|sell)|achete pour moi)"
+    r"|(?:passe|execute|place|envoie)\b.{0,30}\b(?:ordre|order)\b"
+    r"|(?:dois[- ]je|faut[- ]il|devrais[- ]je)\s+(?:acheter|vendre)|should i (?:buy|sell)|signal d'achat|https?://|@"
+)
+FOREIGN = re.compile(r"[$£¥₹₽₩]|\b(?:usd|dollars?|gbp|livres?|chf|cad|yen|jpy|francs?|aud|usdollar|"
+                     r"dkk|sek|nok|pln|hkd|nzd|huf|czk|inr|cny|brl|rub|mxn|sgd|zar|try|btc|usdt)\b")
+
+
+def read_question(raw, tariff=None, day=None):
+    text = normalize(raw)
+    if not text:
+        raise QuestionError("question")
+    if REFUSAL.search(text):
+        raise QuestionError("scope")
+    if FOREIGN.search(text):
+        raise QuestionError("currency")
+    if re.search(r"\b(?:frais compris|tout compris|frais inclus|all in|including fees|fees included)\b", text):
+        raise QuestionError("amount")
+    if re.search(r"[−+]|-\s*[0-9]|[0-9]\s*%|\b(?:moins|minus)\s+[0-9]", text):
+        raise QuestionError("input")
+    # Normalize space-grouped thousands only when every group is unambiguous.
+    text = re.sub(r"(?<=[0-9]) (?=[0-9]{3}(?:\D|$))", "", text)
+    text = re.sub(r"(?<=[0-9])x(?=[0-9])", " x ", text)
+    text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text)
+    quantities, amounts = list(COUNT.finditer(text)), list(MONEY.finditer(text))
+    if len(quantities) > 1 or len(amounts) > 1:
+        raise QuestionError("conflict")
+    if not amounts:
+        if quantities and not re.search("[0-9]", text[quantities[0].end():]):
+            raise QuestionError("price")
+        raise QuestionError("currency" if re.search("[0-9]", text) else "amount")
+    money = amounts[0]
+    price = number(money[1] or money[2])
+    quantity = None
+    if quantities:
+        count = quantities[0]
+        quantity = number(count[1], quantity=True)
+        if count.end() > money.start():
+            raise QuestionError("amount")
+        join = text[count.end():money.start()].strip()
+        if not (count[0].endswith("x") or join in ("a", "de", "au prix de", "a raison de", "at", "priced at")
+                or re.search(r"\b(?:chaque|par action|each|per share)\b|l'unite", text[money.end():])):
+            raise QuestionError("amount")
+        text = text[:count.start()] + " " + join + " " + text[money.end():]
+    else:
+        if re.search(r"par (?:action|titre)|l'unite|chaque|per share|each|prix unitaire", text):
+            raise QuestionError("quantity")
+        # A trailing "pour couvrir les frais" says nothing about a preceding unit price.
+        prefix, suffix = text[:money.start()].strip(), text[money.end():].strip()
+        if re.search(r"\b(?:budget|solde|available)\b", text) or not (
+                re.search(r"\b(?:pour|investis|investir|invest|investing|mets|mettre|achete|acheter|montant de|hors frais|before fees)$", prefix)
+                or re.match(r"(?:d'actions|de titres|of shares|hors frais|worth|before fees)\b", suffix)
+                or money[0] == text):
+            raise QuestionError("amount")
+        text = text[:money.start()] + " " + text[money.end():]
+    name, rest = choose_schedule(text, tariff)
+    if re.search(r"[0-9]", rest):
+        raise QuestionError("input")
+    return Purchase(quantity, price, name, day)
+
+
+def checked_day(value):
+    try:
+        return iso(value)
+    except Problem:
+        raise QuestionError("when") from None
+
+
+def resolve(purchase):
+    """Use only dated terms, never an illustrative profile or an inferred rate."""
+    if purchase.amount > Decimal("1000000000"):
+        raise QuestionError("range")
+    row, ref = find("equity", purchase.tariff)
+    if row["quote"] != "EUR":
+        raise QuestionError("currency")
+    try:
+        address = urlsplit(ref.get("url") or "")
+        if address.scheme != "https" or not address.hostname or address.username or address.password:
+            raise QuestionError("source")
+        consulted = iso(ref.get("consulted_on"))
+        effective = ref.get("effective_from")
+        last = ref.get("effective_until")
+        edition = ref.get("version")
+        if effective:
+            stamp = iso(effective)
+        elif row["source"] == "BOLERO" and edition == "S101-2026-01":
+            # The stored edition has month precision. Never supply an invented day.
+            stamp = "2026-01"
+        else:
+            raise QuestionError("source")
+        if (not edition or not ref.get("name") or not ref.get("scope") or stamp > consulted
+                or (last is not None and iso(last) < stamp)):
+            raise QuestionError("source")
+    except (ValueError, TypeError):
+        raise QuestionError("source") from None
+
+    day = checked_day(purchase.day) if purchase.day is not None else consulted
+    if day < consulted or (last and day > last):
+        raise QuestionError("when")
+    schedule = schedule_for(row["source"], day)
+    base = Costs("EUR", "EUR", 1, 0, 0, 0, 0, 0, 0)
+    costs = apply_equity(base, row["id"])
+    costs.verify_tariff()
+    record = dict(id=row["id"], provider=ref["name"], market=row["market"], tier=row["tier"],
+                  url=ref["url"], edition=edition, dated=stamp, effective_from=effective,
+                  effective_until=last, consulted_on=consulted, as_of=day, review_due=schedule["due"],
+                  issues=schedule["issues"], fee=row["fee"], exclusions=ref.get("excluded"), live_verified=False)
+    return costs, record
