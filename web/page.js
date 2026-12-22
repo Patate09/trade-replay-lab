@@ -128,6 +128,73 @@
         get("choices").replaceChildren(...choices);
     }
 
+    function challenge() {
+        // Separate exercise. Neither edits to the calculator nor a retry change the other example.
+        const row = book.rows.find(item => item.id === "SAXO-BE-BRU-BRONZE");
+        const source = row && book.sources[row.source];
+        if (source?.effective_from !== "2025-10-01" || row.market !== "Brussels" || row.tier !== "Bronze") return;
+        const buy = checkFees(row, "2", "50");
+        // The engine recalculates the sale commission at the higher price.
+        const sale = checkFees(row, String(buy.quantity), (buy.unit_price * 1.01).toFixed(2));
+        const gross = sale.gross_entry - buy.gross_entry;
+        const net = sale.unchanged_credit - buy.debit;
+        const answer = net < 0 ? "loss" : net > 0 ? "gain" : "even";
+        const choices = get("defi-choices"), result = get("defi-result");
+        const buttons = choices.querySelectorAll("button");
+        const date = value => value.split("-").reverse().join("/");
+        put("defi-case", "J’achète " + buy.quantity + " actions à " + display(buy.unit_price)
+            + " chacune. Je les revends à " + display(sale.unit_price) + " chacune.");
+        put("defi-entry", buy.quantity + " × " + display(buy.unit_price));
+        put("defi-sale", sale.quantity + " × " + display(sale.unit_price));
+        get("defi-source").href = source.url;
+        put("defi-rate", plans[row.source] + " " + row.tier + " à " + here[row.market]
+            + ". Tarif en ligne du " + date(source.effective_from) + ", consulté le " + date(source.consulted_on)
+            + ". Chaque opération coûte " + number.format(row.fee.commission_bps / 100)
+            + " %, avec un minimum de " + display(row.fee.minimum_quote) + ". Tarif à vérifier.");
+
+        for (const button of buttons) {
+            button.addEventListener("click", () => {
+                const verdict = net < 0 ? "Je perds " + display(-net) : net > 0
+                    ? "Je gagne " + display(net) : "Je suis à l’équilibre";
+                put("defi-feedback", (button.dataset.answer === answer ? "Exact. " : "") + verdict + " après courtage.");
+                put("defi-flow", "Les deux actions passent de " + display(buy.gross_entry)
+                    + " à " + display(sale.gross_entry) + ", soit " + change(gross) + " brut.");
+                put("defi-net", "Je paie " + display(buy.entry_commission) + " de courtage à l’achat et "
+                    + display(sale.exit_commission_unchanged) + " à la revente. Je débourse "
+                    + display(buy.debit) + " et je récupère " + display(sale.unchanged_credit) + ".");
+                put("defi-threshold", "Au pas de 0,01 €, le premier prix sans perte est de "
+                    + display(buy.break_even_price) + " par action, soit " + percentage(buy.rise_pct)
+                    + " (" + change(buy.rise_eur) + " au total).");
+                choices.hidden = true;
+                result.hidden = false;
+                get("defi-feedback").focus();
+            });
+        }
+        get("defi-again").addEventListener("click", () => {
+            result.hidden = true;
+            choices.hidden = false;
+            buttons[0].focus();
+        });
+        get("defi").hidden = false;
+        // Only this one constant fragment has meaning. Never pass amounts through a URL.
+        function switchView() {
+            const solo = location.hash === "#defi";
+            get("main").classList.toggle("challenge-view", solo);
+            get("defi-link").href = solo ? "#main" : "#defi";
+            put("defi-link", solo ? "Ouvrir le calculateur" : "Ouvrir le défi seul");
+            get("defi-title").setAttribute("aria-level", solo ? "1" : "2");
+            get("defi-feedback").setAttribute("aria-level", solo ? "2" : "3");
+            if (solo) {
+                result.hidden = true;
+                choices.hidden = false;
+                // Browsers may restore a previous scroll offset when reloading the same fragment.
+                requestAnimationFrame(() => { if (location.hash === "#defi") window.scrollTo(0, 0); });
+            }
+        }
+        switchView();
+        window.addEventListener("hashchange", switchView);
+    }
+
     function render(r, row) {
         const loss = display(r.unchanged_net);
         const level = display(r.break_even_price ?? r.break_even_value);
@@ -279,4 +346,5 @@
     get("download").hidden = location.protocol === "file:";
     reset();
     get("app").hidden = false;
+    challenge();
 })();

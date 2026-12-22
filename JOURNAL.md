@@ -72,3 +72,9 @@ Le nouveau [bilan](.agents/skills/trade-replay/references/BRIEF.md) reçoit uniq
 Le lecteur indépendant a testé 700 cas sur les 49 tarifs EUR datés. L’oracle inclut 158 objectifs déficitaires au-dessus du premier point mort. La relecture a révélé un stress sous le premier centime qui effaçait à tort le coût de la revente. Le bilan signale désormais qu’aucun prix ne peut être chiffré sur la grille. Les dépassements du dernier palier sont distingués d’une erreur de saisie.
 
 Les 100 tests ciblés du bilan, des comparaisons, des relevés, des commissions et de la page ont réussi. Les quatre exercices, le relevé fictif et l’exemple en français et anglais donnent les mêmes montants dans le code source et les deux dossiers extraits, sans paquets tiers ni accès aux sockets Python. Aucun test utilisateur externe à ce stade.
+
+## Défi autonome sur le coût d’une hausse de 1 %
+
+Le lien `#defi` affiche un exercice isolé, sans reprendre les champs du calculateur. Un achat fictif de deux actions de 50 € devient 101 € avant frais. Les deux commissions de 2 € portent le résultat à −3 €. La réponse et les formules n’apparaissent qu’après le choix. L’utilisateur peut refaire l’exercice ou revenir au calculateur.
+
+Le premier essai mobile a révélé un mauvais positionnement après rechargement. La vue dédiée a ensuite été vérifiée dans Edge aux largeurs de 320, 375, 390 et 1 280 pixels. Les trois réponses, le clavier, le retour au premier bouton et le retour à l’exemple de 5 000 € fonctionnent. Aucun appel de données supplémentaire ni erreur de console pendant les interactions. Les cinq tests de la page et les trois contrôles JavaScript/Python ont réussi. L’aperçu local a été arrêté.

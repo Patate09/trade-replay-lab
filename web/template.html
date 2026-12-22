@@ -146,6 +146,35 @@
         <p>Le pas de 0,01 € est une hypothèse. Le tarif publié peut changer. Le seuil est un calcul conditionnel, sans prévision de cours. Une baisse peut entraîner une perte plus importante que les seuls frais.</p>
       </div>
     </details>
+    <section class="card" id="defi" tabindex="-1" aria-labelledby="defi-title" hidden>
+      <div>
+        <div class="row">
+          <p class="kicker">Défi sur papier</p>
+          <a id="defi-link" href="#defi">Ouvrir le défi seul</a>
+        </div>
+        <div id="defi-title" role="heading" aria-level="2">Le cours monte de 1 %. Est-ce que je gagne ?</div>
+        <p id="defi-case"></p>
+        <div class="defi-price" aria-hidden="true">
+          <span>Achat <strong id="defi-entry"></strong></span>
+          <span class="defi-arrow">→</span>
+          <span>Revente <strong id="defi-sale"></strong></span>
+        </div>
+        <p class="note"><span id="defi-rate"></span> <a id="defi-source" target="_blank" rel="noopener noreferrer">Barème officiel (PDF) ↗</a></p>
+        <p class="note">Exemple fictif indépendant de vos saisies. Compte et cours en euros. Courtage seul, hors taxes et autres frais. Aucune prévision.</p>
+      </div>
+      <div id="defi-choices" role="group" aria-labelledby="defi-title" aria-describedby="defi-case defi-rate">
+        <button type="button" data-answer="gain">Je gagne</button>
+        <button type="button" data-answer="even">Je suis à l’équilibre</button>
+        <button type="button" data-answer="loss">Je perds</button>
+      </div>
+      <div id="defi-result" hidden>
+        <div id="defi-feedback" tabindex="-1" role="heading" aria-level="3" aria-describedby="defi-flow defi-net defi-threshold"></div>
+        <p id="defi-flow"></p>
+        <p id="defi-net"></p>
+        <p id="defi-threshold"></p>
+        <button type="button" id="defi-again">Refaire l’essai</button>
+      </div>
+    </section>
   </main>
   <footer class="wrap">
     <p>Démo expérimentale sur papier · Aucun ordre réel · Aucun conseil financier</p>

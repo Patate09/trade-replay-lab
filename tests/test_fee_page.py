@@ -110,3 +110,17 @@ class FeePage(TestCase):
             self.assertIn(fragment.casefold(), self.html.casefold())
         for doc in ("README.fr.md", "README.md", "docs/install.md"):
             self.assertIn("https://patate09.github.io/trade-replay-lab/", (ROOT/doc).read_text(encoding="utf-8"))
+
+    def test_fixed_challenge_has_a_data_free_link_and_hides_the_solution(self):
+        challenge = self.html.split('id="defi"', 1)[1].split("</section>", 1)[0]
+        self.assertIn("Le cours monte de 1 %. Est-ce que je gagne ?", challenge)
+        self.assertIn("indépendant de vos saisies", challenge)
+        self.assertEqual(re.findall(r'href="([^"]+)"', challenge), ["#defi"])
+        self.assertNotRegex(challenge, r"<(?:input|select|form)\b")
+        before, after = challenge.split('<div id="defi-result" hidden>')
+        self.assertEqual(re.findall(r'<button type="button" data-answer="(\w+)"', before),
+                         ["gain", "even", "loss"])
+        self.assertIn('aria-labelledby="defi-title"', before)
+        self.assertIn('id="defi-feedback" tabindex="-1"', after)
+        self.assertIn("Refaire l’essai", after)
+        self.assertNotRegex(self.html, r"\b(?:clipboard|share|sendBeacon)\b")
