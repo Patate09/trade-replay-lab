@@ -162,9 +162,23 @@
         }
     }
 
+    function scenarioLinks() {
+        const panel = get("scenario");
+        const visible = !panel.hidden && panel.open && location.hash !== "#defi";
+        get("replay-scenario").hidden = !visible;
+        // Switching language opens a public exercise. Only fixed routes can leave the page.
+        const english = get("language");
+        english.setAttribute("href", visible ? "./lab-en.html#rebound" : "./lab-en.html#trade");
+        english.setAttribute("title", visible ? "English · original 20% drop example" : "English · fees and risk");
+        const warning = get("warning");
+        const terms = get("terms").textContent + (!warning.hidden && warning.textContent ? " " + warning.textContent : "");
+        put("scenario-terms", visible ? terms : "");
+    }
+
     function explore() {
         const panel = get("scenario");
         panel.hidden = !purchase;
+        scenarioLinks();
         get("scenario-result").hidden = get("scenario-error").hidden = true;
         get("scenario-rise").hidden = get("scenario-check").hidden = true;
         for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error", "rebound", "rise", "check"]) {
@@ -280,6 +294,7 @@
         // Only constant fragments select a view. Never pass amounts through a URL.
         function switchView() {
             const solo = location.hash === "#defi";
+            scenarioLinks();
             get("main").classList.toggle("challenge-view", solo);
             get("defi-link").href = solo ? "#main" : "#defi";
             put("defi-link", solo ? "Ouvrir le calculateur" : "Ouvrir le défi seul");
@@ -414,7 +429,7 @@
         rate.value = planCode(example);
         markets(example.market);
         move = -5;
-        get("scenario").open = get("math").open = get("quiz").open = false;
+        get("scenario").open = get("math").open = get("quiz").open = get("replay-prompt").open = false;
         preset(10);
         mode(true);
     }
@@ -446,7 +461,7 @@
         const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
         const modeWasUnits = byUnits, variation = move;
         const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);
-        const panels = ["math", "scenario", "quiz"].map(id => [id, get(id).open]);
+        const panels = ["math", "scenario", "quiz", "replay-prompt"].map(id => [id, get(id).open]);
         reset();
         recovery.offer("undo-reset", () => {
             rate.value = plan;

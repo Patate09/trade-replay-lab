@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4FW8kcG3ebCdPk8OoQJcqXvKHEYra2FxMAC+QUxEFKo='; style-src 'sha256-wxYZwD7cSJCn6pYQ8ul93a/l4opKR/mxiXYgj63I18g='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-h5D0fq/xjCUdDrnkOzDC241Gc6/iqU1l9e293rX0lN8='; style-src 'sha256-rfxVNolNZ1SjbC8bAPVhDy4u29E8YrnpRviCzJGWngY='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -269,6 +269,15 @@ details[open] summary::after { content: "−" }
 .rebound { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); text-wrap: pretty }
 .rebound strong { line-height: 1.35; font-size: 1.06rem }
 .rebound p { margin-top: .38rem }
+#replay-scenario { padding: .2rem 0 1.15rem; overflow-wrap: anywhere }
+#replay-scenario h2 { font-size: 1.14rem; text-wrap: balance }
+#replay-scenario .note { margin-block: .4rem .25rem }
+.lesson-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.25rem }
+.lesson-links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600 }
+#replay-prompt { border: 0 }
+#replay-prompt summary { padding-block: .6rem; font-size: .96rem }
+#replay-prompt blockquote { margin: .65rem 0; padding-left: 1rem; border-left: .2rem solid var(--green); line-height: 1.5 }
+#replay-prompt a { display: inline-block; padding-block: .7rem }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin-top: 1rem }
@@ -347,7 +356,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .reset, .presets, #quiz, #defi, #scenario, .caption { display: none }
+    .reset, .presets, #quiz, #defi, #scenario, #replay-scenario, .caption { display: none }
     .result-head, .hero-number, #out-title, .context:not(:empty), #verdict, #verdict strong { background: white; color: black }
     :root, body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }
@@ -499,9 +508,25 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
           <div class="scenario-context">
             <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
             <p class="note">Exemple expérimental en euros, courtage seul. Taxes et autres frais exclus. Aucune prévision ni conseil financier.</p>
+            <p class="note" id="scenario-terms"></p>
           </div>
         </div>
       </details>
+      <section id="replay-scenario" aria-labelledby="replay-title" hidden>
+        <h2 id="replay-title">Et avec deux actions au lieu de dix ?</h2>
+        <p class="note">Essayez l’exemple fictif d’une baisse de 20 %. Ces liens et la question ci-dessous ne contiennent aucune de vos saisies.</p>
+        <p class="lesson-links">
+          <a href="./lab.html#rebound">Comparer les deux achats</a>
+          <a href="./lab-en.html#rebound" lang="en">Try it in English</a>
+        </p>
+        <details id="replay-prompt">
+          <summary>Refaire le calcul avec le skill dans Codex</summary>
+          <p>Dans le projet ouvert, posez cette question.</p>
+          <blockquote>$trade-replay Vérifie la version du lanceur de ce projet, puis rejoue la démo fictive du rebond sans créer de fichier. Pourquoi +25 % ne suffit-il pas ? Refais le calcul avec deux actions au lieu de dix.</blockquote>
+          <p class="note">Depuis le terminal du laboratoire · <code>python -B replay.py bilan --demo rebond</code></p>
+          <p><a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex-en-français" target="_blank" rel="noopener noreferrer">Ouvrir la bonne version du skill ↗</a></p>
+        </details>
+      </section>
       <details id="math">
         <summary>Comment le seuil est-il calculé ?</summary>
         <div class="explanation">
@@ -964,9 +989,23 @@ function paperRecovery(get, ids) {
         }
     }
 
+    function scenarioLinks() {
+        const panel = get("scenario");
+        const visible = !panel.hidden && panel.open && location.hash !== "#defi";
+        get("replay-scenario").hidden = !visible;
+        // Switching language opens a public exercise. Only fixed routes can leave the page.
+        const english = get("language");
+        english.setAttribute("href", visible ? "./lab-en.html#rebound" : "./lab-en.html#trade");
+        english.setAttribute("title", visible ? "English · original 20% drop example" : "English · fees and risk");
+        const warning = get("warning");
+        const terms = get("terms").textContent + (!warning.hidden && warning.textContent ? " " + warning.textContent : "");
+        put("scenario-terms", visible ? terms : "");
+    }
+
     function explore() {
         const panel = get("scenario");
         panel.hidden = !purchase;
+        scenarioLinks();
         get("scenario-result").hidden = get("scenario-error").hidden = true;
         get("scenario-rise").hidden = get("scenario-check").hidden = true;
         for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error", "rebound", "rise", "check"]) {
@@ -1082,6 +1121,7 @@ function paperRecovery(get, ids) {
         // Only constant fragments select a view. Never pass amounts through a URL.
         function switchView() {
             const solo = location.hash === "#defi";
+            scenarioLinks();
             get("main").classList.toggle("challenge-view", solo);
             get("defi-link").href = solo ? "#main" : "#defi";
             put("defi-link", solo ? "Ouvrir le calculateur" : "Ouvrir le défi seul");
@@ -1216,7 +1256,7 @@ function paperRecovery(get, ids) {
         rate.value = planCode(example);
         markets(example.market);
         move = -5;
-        get("scenario").open = get("math").open = get("quiz").open = false;
+        get("scenario").open = get("math").open = get("quiz").open = get("replay-prompt").open = false;
         preset(10);
         mode(true);
     }
@@ -1248,7 +1288,7 @@ function paperRecovery(get, ids) {
         const plan = rate.value, market = book.rows.find(row => row.id === venue.value)?.market;
         const modeWasUnits = byUnits, variation = move;
         const fields = ["quantity", "price", "amount", "scenario-price"].map(id => [id, get(id).value]);
-        const panels = ["math", "scenario", "quiz"].map(id => [id, get(id).open]);
+        const panels = ["math", "scenario", "quiz", "replay-prompt"].map(id => [id, get(id).open]);
         reset();
         recovery.offer("undo-reset", () => {
             rate.value = plan;

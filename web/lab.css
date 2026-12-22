@@ -173,6 +173,46 @@ footer p { margin-right: auto }
     #cent-prices td:last-child { font-weight: 700 }
     #cent-source { margin-bottom: .7rem }
 }
+#rebound-exercise { max-width: 44rem; margin-inline: auto; overflow-wrap: anywhere; padding-bottom: 1rem }
+#rebound-exercise .intro { padding-bottom: .85rem }
+#rebound-title { font-size: clamp(1.95rem, 3.65vw, 2.85rem) }
+#rebound-choose { font-size: 1rem; margin-top: 1.15rem }
+#rebound-exercise .cent-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 25rem }
+#rebound-exercise .cent-controls button { min-height: 2.8rem; align-items: center }
+.rebound-case, #rebound-return, #rebound-target, #rebound-why { text-wrap: pretty; margin-block: .52rem }
+.rebound-balance {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem;
+    padding-block: .9rem; margin-bottom: .9rem; border-block: 1px solid var(--line);
+}
+.rebound-balance p { display: flex; flex-direction: column; justify-content: space-between; font-weight: 610 }
+.rebound-balance strong { color: var(--deep); font: 600 clamp(2rem, 5vw, 2.9rem)/1.2 Georgia, serif }
+#rebound-net, #rebound-error, #rebound-review { color: var(--rust) }
+#rebound-prices { margin-top: 1.3rem }
+#rebound-prices td:last-child { font-weight: 700 }
+#rebound-prices tbody tr:last-child { background: var(--pale) }
+#rebound-source { margin-block: 1rem .5rem; border-top: 1px solid var(--line); padding-top: .35rem }
+#print-rebound { min-height: 2.75rem; text-align: left }
+@media screen { #rebound-exercise .rebound-print { display: none } }
+@media screen and (max-width: 480px) {
+    .rebound-balance { grid-template-columns: 1fr; gap: .48rem }
+    .rebound-balance p { flex-direction: row; align-items: center; gap: .4rem; font-size: .94rem }
+    .rebound-balance strong { font-size: clamp(1.46rem, 6.5vw, 1.9rem); white-space: nowrap }
+    #rebound-prices th, #rebound-prices td { padding-inline: .28rem }
+    #rebound-prices th:first-child { min-width: 0 }
+}
+@media print {
+    .lesson-mode #offline-hint, #rebound-choose, #print-rebound { display: none }
+    #rebound-exercise { max-width: none; padding: 0; font-size: 10.5pt; line-height: 1.33; color: black }
+    #rebound-exercise .intro { padding-block: .65rem .26rem }
+    #rebound-title { font-size: 20pt }
+    #rebound-exercise .note { font-size: 9.5pt; margin-top: .35rem; color: black }
+    .rebound-balance { padding-block: .45rem; margin-block: .6rem }
+    .rebound-balance strong { font-size: 19pt }
+    #rebound-prices { margin-top: .8rem; break-inside: avoid }
+    #rebound-prices .scroll { margin-block: .42rem }
+    #rebound-prices th, #rebound-prices td { font-size: 10pt; padding-block: .32rem }
+    #rebound-source { margin-block: .55rem .35rem; padding-top: 0 }
+}
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
 .worksheet-tools a { font-size: .91rem }

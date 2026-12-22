@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-MovIujFb8X7o/3Agxh4dnya7tv6vWlUf6d6NOHulkKk='; style-src 'sha256-En36G49znxwR9ZeeWNBSbKHhtd/3305Xt0F76+Oc+EE='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BO5ofJcJRNTC7EPpU9ybRnKV1HWyHY8I0hFd6iCE0iE='; style-src 'sha256-LpIndw0XzYIajFc1+iOTtW12k/53Edu9yzhhmtj8TE8='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -356,6 +356,46 @@ footer p { margin-right: auto }
     #cent-prices td:last-child { font-weight: 700 }
     #cent-source { margin-bottom: .7rem }
 }
+#rebound-exercise { max-width: 44rem; margin-inline: auto; overflow-wrap: anywhere; padding-bottom: 1rem }
+#rebound-exercise .intro { padding-bottom: .85rem }
+#rebound-title { font-size: clamp(1.95rem, 3.65vw, 2.85rem) }
+#rebound-choose { font-size: 1rem; margin-top: 1.15rem }
+#rebound-exercise .cent-controls { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 25rem }
+#rebound-exercise .cent-controls button { min-height: 2.8rem; align-items: center }
+.rebound-case, #rebound-return, #rebound-target, #rebound-why { text-wrap: pretty; margin-block: .52rem }
+.rebound-balance {
+    display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem;
+    padding-block: .9rem; margin-bottom: .9rem; border-block: 1px solid var(--line);
+}
+.rebound-balance p { display: flex; flex-direction: column; justify-content: space-between; font-weight: 610 }
+.rebound-balance strong { color: var(--deep); font: 600 clamp(2rem, 5vw, 2.9rem)/1.2 Georgia, serif }
+#rebound-net, #rebound-error, #rebound-review { color: var(--rust) }
+#rebound-prices { margin-top: 1.3rem }
+#rebound-prices td:last-child { font-weight: 700 }
+#rebound-prices tbody tr:last-child { background: var(--pale) }
+#rebound-source { margin-block: 1rem .5rem; border-top: 1px solid var(--line); padding-top: .35rem }
+#print-rebound { min-height: 2.75rem; text-align: left }
+@media screen { #rebound-exercise .rebound-print { display: none } }
+@media screen and (max-width: 480px) {
+    .rebound-balance { grid-template-columns: 1fr; gap: .48rem }
+    .rebound-balance p { flex-direction: row; align-items: center; gap: .4rem; font-size: .94rem }
+    .rebound-balance strong { font-size: clamp(1.46rem, 6.5vw, 1.9rem); white-space: nowrap }
+    #rebound-prices th, #rebound-prices td { padding-inline: .28rem }
+    #rebound-prices th:first-child { min-width: 0 }
+}
+@media print {
+    .lesson-mode #offline-hint, #rebound-choose, #print-rebound { display: none }
+    #rebound-exercise { max-width: none; padding: 0; font-size: 10.5pt; line-height: 1.33; color: black }
+    #rebound-exercise .intro { padding-block: .65rem .26rem }
+    #rebound-title { font-size: 20pt }
+    #rebound-exercise .note { font-size: 9.5pt; margin-top: .35rem; color: black }
+    .rebound-balance { padding-block: .45rem; margin-block: .6rem }
+    .rebound-balance strong { font-size: 19pt }
+    #rebound-prices { margin-top: .8rem; break-inside: avoid }
+    #rebound-prices .scroll { margin-block: .42rem }
+    #rebound-prices th, #rebound-prices td { font-size: 10pt; padding-block: .32rem }
+    #rebound-source { margin-block: .55rem .35rem; padding-top: 0 }
+}
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
 .worksheet-tools a { font-size: .91rem }
@@ -491,6 +531,47 @@ footer p { margin-right: auto }
       </div>
       <a class="cent-back" href="#trade">Open the fees and risk calculator →</a>
     </article>
+    <article id="rebound-exercise" hidden aria-labelledby="rebound-title">
+      <div class="rebound-print sheet-brand"><strong>Trade Replay Lab</strong><span>Fictional exercise in euros</span></div>
+      <div class="intro">
+        <h1 id="rebound-title" tabindex="-1">After a 20% drop, what rise covers the fees?</h1>
+      </div>
+      <p id="rebound-review" class="note" role="status" hidden>This schedule is due for review. The figures illustrate historical terms only.</p>
+      <p id="rebound-error" role="alert" hidden>Example paused. The fee schedule or its dates need checking.</p>
+      <div id="rebound-example" hidden>
+        <p class="rebound-case">A fictional share falls from €50 to €40. Would selling at €50 recover the full outlay? <span class="disclaimer">Experimental example. Brokerage only, tax excluded.</span></p>
+        <h2 id="rebound-choose">Compare two purchase sizes</h2>
+        <div class="cent-controls" role="group" aria-labelledby="rebound-choose">
+          <button type="button" id="rebound-ten" aria-pressed="true">10 shares</button>
+          <button type="button" id="rebound-two" aria-pressed="false">2 shares</button>
+        </div>
+        <div role="status" aria-atomic="true">
+          <div class="rebound-balance">
+            <p>Net if sold at €40 <strong id="rebound-net"></strong></p>
+            <p>Rise needed from €40 <strong id="rebound-rise"></strong></p>
+          </div>
+          <p id="rebound-return"></p>
+          <p id="rebound-target"></p>
+          <p id="rebound-why"></p>
+        </div>
+        <div id="rebound-prices"></div>
+        <p id="rebound-check"></p>
+        <p id="rebound-fees" class="note"></p>
+        <p id="rebound-risk" class="note"></p>
+        <p class="note">Each row is a separate way to sell the same purchase once. No buyback. Account and shares in euros at 1 to 1. Whole shares paid in full, one online order each way. Excludes taxes, other fees, spread and slippage. No holding period or savings rate supplied. No forecast or financial advice.</p>
+        <div id="rebound-source"></div>
+        <button id="print-rebound" type="button" class="quiet">Print the four prices for the selected quantity</button>
+        <details class="skill-bridge">
+          <summary>Check with the skill in Codex</summary>
+          <blockquote>$trade-replay Run the rebound demo with 10 fictional shares falling from €50 to €40. Repeat with 2 shares at the same Saxo Belgium Bronze rate in Brussels. Why does the rise needed to cover the fees change?</blockquote>
+          <code>python -B replay.py brief --demo rebound</code>
+          <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex" rel="noopener noreferrer" target="_blank">Use the skill in Codex ↗</a>
+        </details>
+      </div>
+      <p class="note">Starting link for 10 shares · <a href="https://patate09.github.io/trade-replay-lab/lab-en.html#rebound" target="_blank" rel="noopener noreferrer">patate09.github.io/trade-replay-lab/lab-en.html#rebound</a></p>
+      <p class="rebound-print note">© 2026 Trade Replay Lab contributors · MIT · AI-assisted</p>
+      <a class="cent-back" href="#trade">← Back to fees and risk</a>
+    </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">
       <div class="worksheet-tools">
         <a href="#flows">← Back to exercises</a>
@@ -597,6 +678,7 @@ footer p { margin-right: auto }
               </div>
               <p class="hint">Exits are alternatives. Leave blank for no limit.</p>
             </details>
+            <p class="hint"><a href="#rebound">After a 20% drop, what rise covers the fees?</a></p>
             <p class="hint"><a href="#cent">Can one cent more leave you with less?</a></p>
             <div class="tax">
               <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">Include Belgian tax for this specific case</label>
@@ -1618,6 +1700,7 @@ function paperRecovery(get, ids) {
         Athens: "Athènes", "BME Spain": "Espagne (BME)" };
     function rowFor(id) { return book.rows.find(r => r.id === id); }
     function label(row) {
+        if (!book.sources?.[row.source]?.provider) return row.id;
         return ((fr && row.source === "SAXO-BE") ? "Saxo Belgique" : book.sources[row.source].provider) + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
     }
     function pricing(row) {
@@ -2326,6 +2409,87 @@ function paperRecovery(get, ids) {
     }
     centButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateCent(index)));
 
+    const reboundButtons = ["rebound-ten", "rebound-two"];
+    function illustrateRebound(count) {
+        const prices = get("rebound-prices"), origin = get("rebound-source");
+        get("rebound-review").hidden = true;
+        // Only a fixed sample may follow a language change, never editor content.
+        get("language").href = "./" + other + (count === 2 ? "#rebound-pair" : "#rebound");
+        prices.replaceChildren();
+        origin.replaceChildren();
+        try {
+            // This lesson is tied to one reviewed schedule, never the active editor.
+            const row = rowFor("SAXO-BE-BRU-BRONZE"), ref = book.sources?.[row?.source];
+            const today = new Date().toISOString().slice(0, 10);
+            const validDate = day => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
+                new Date(day + "T00:00:00Z").toISOString().slice(0, 10) === day;
+            if (![10, 2].includes(count) || !ref || row.source !== "SAXO-BE" || row.market !== "Brussels" ||
+                row.tier !== "Bronze" || row.quote !== "EUR" || row.fee.minimum_quote !== 2 ||
+                row.fee.commission_bps !== 8 || ref.provider !== "Saxo Belgium" ||
+                ref.url !== "https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205" ||
+                ref.effective_from !== "2025-10-01" || ref.dated !== ref.effective_from ||
+                ref.edition !== ref.dated || ref.effective_until !== null ||
+                !validDate(ref.consulted_on) || !validDate(ref.review_due) ||
+                ref.consulted_on < ref.dated || today < ref.consulted_on || ref.review_due <= ref.consulted_on) {
+                throw new Error("schedule");
+            }
+            // A review reminder is not proof of expiry. Keep this dated example clearly marked.
+            get("rebound-review").hidden = today < ref.review_due;
+            const qty = String(count), move = {move_pct: -20};
+            const base = checkFees(row, qty, "50");
+            const low = checkFees(row, qty, "50", move);
+            const flat = checkFees(row, qty, "50", {exit: "50"});
+            const rise = checkRebound(row, qty, "50", move);
+            const prior = base.previous_tick, end = base.at_break_even;
+            const sales = [low, flat, prior, end];
+            if (rise.state !== "below" || rise.from_price !== low.unit_price || low.unit_price !== 40 ||
+                base.entry_commission !== 2 || sales.some(s => s.exit_commission !== 2 || s.costs !== 4) ||
+                flat.net !== -4 || rise.to_price !== end.unit_price || rise.at_price !== 0 || end.net !== 0 ||
+                prior.net !== rise.prior_net || prior.net !== -count / 100 || rise.rise_eur !== -low.net ||
+                rise.rise_pct !== rise.rise_eur * 100 / low.value) throw new Error("example");
+
+            const size = qty + t(" actions", " shares"), back = pct(100 * (flat.value - low.value) / low.value, true);
+            const write = (id, message) => set("rebound-" + id,
+                fr ? message.replace(/(\d) ([€%])/g, "$1\u00a0$2") : message);
+            write("net", euro(low.net));
+            write("rise", pct(rise.rise_pct, true));
+            write("return", back + t(" ramène le cours à ", " brings the price back to ") + cash(flat.unit_price) +
+                t(". Après courtage, il reste ", ". After brokerage, that leaves ") + euro(flat.net) + t(" net.", " net."));
+            write("target", t("Pour ", "For ") + size + t(", le seuil est de ", ", break-even is ") +
+                cash(rise.to_price) + t(" par action. Depuis ", " per share. From ") +
+                cash(rise.from_price) + t(", cela représente ", ", that takes ") +
+                euro(rise.rise_eur) + " ÷ " + cash(low.value) + " = " + pct(rise.rise_pct, true) + ".");
+            write("why", t("Le minimum par ordre s’applique à l’achat et à la vente. Les ", "The minimum fee applies on both orders. The ") +
+                cash(flat.costs) + t(" de frais représentent ", " in fees work out to ") +
+                cash(flat.costs / count) + t(" par action.", " per share."));
+            section(t("Quatre prix de vente en euros", "Four sale prices in euros") + " · " + size,
+                [t("Prix", "Price"), t("Brut", "Gross"), t("Frais", "Fees"), "Net"],
+                sales.map(s => [num(s.unit_price), num(s.gross, true), num(s.costs), num(s.net, true)]), prices);
+            write("check", t("À ", "At ") + cash(prior.unit_price) +
+                t(", le net est encore de ", ", the net result is still ") + euro(prior.net) +
+                t(". Un centime de plus par action donne ", ". One cent more per share gives ") + cash(end.net) + t(" net.", " net."));
+            write("fees", t("Brut = ", "Gross = ") + qty + t(" × (prix de vente − ", " × (sale price − ") +
+                cash(base.unit_price) + t("). Net = brut − ", "). Net = gross − ") + cash(base.entry_commission) +
+                t(" à l’achat − ", " to buy − ") + cash(flat.exit_commission) + t(" à la vente. ", " to sell. ") + pricing(row));
+            write("risk", t("Débit à l’achat ", "Cash paid ") + cash(base.gross_entry) + " + " +
+                cash(base.entry_commission) + " = " + cash(base.debit) +
+                t(". À zéro sans revente ni récupération, le résultat serait de ",
+                  ". At zero, with no sale or recovery, the result would be ") + euro(base.zero_value_net) + ".");
+            source(origin, row);
+        } catch {
+            get("rebound-example").hidden = get("rebound-review").hidden = true;
+            prices.replaceChildren();
+            origin.replaceChildren();
+            for (const id of ["net", "rise", "return", "target", "why", "check", "fees", "risk"]) set("rebound-" + id, "");
+            get("rebound-error").hidden = false;
+            return;
+        }
+        reboundButtons.forEach((id, index) => get(id).setAttribute("aria-pressed", String(count === (index ? 2 : 10))));
+        get("rebound-error").hidden = true;
+        get("rebound-example").hidden = false;
+    }
+    reboundButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateRebound(index ? 2 : 10)));
+
     const prompts = {
         flows: [t("apports", "flows"),
             t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
@@ -2361,8 +2525,9 @@ function paperRecovery(get, ids) {
         recovery.discard();
         const name = window.location.hash.slice(1);
         const cent = name === "cent";
-        const sheet = name === "worksheet" || cent;
-        const heading = cent ? "cent-title" : "sheet-title";
+        const rebound = name === "rebound" || name === "rebound-pair";
+        const sheet = name === "worksheet" || cent || rebound;
+        const heading = cent ? "cent-title" : rebound ? "rebound-title" : "sheet-title";
         const from = previousRoute;
         previousRoute = name;
         document.title = sheet ? get(heading).textContent + " · Trade Replay Lab" : pageTitle;
@@ -2370,13 +2535,15 @@ function paperRecovery(get, ids) {
         get("workshop").hidden = sheet;
         get("intro").hidden = sheet;
         get("switcher").hidden = sheet;
-        get("worksheet").hidden = !sheet || cent;
+        get("worksheet").hidden = !sheet || cent || rebound;
         get("cent-exercise").hidden = !cent;
+        get("rebound-exercise").hidden = !rebound;
         get("skip-question").href = sheet ? "#" + heading : "#question";
         if (cent) illustrateCent(1);
+        if (rebound) illustrateRebound(name === "rebound-pair" ? 2 : 10);
         if (sheet) {
             get("language").href = "./" + other + "#" + name;
-            if (cent && from !== undefined) get(heading).focus();
+            if ((cent || rebound) && from !== undefined) get(heading).focus();
             return;
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
@@ -2385,7 +2552,7 @@ function paperRecovery(get, ids) {
         set("question", title);
         document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
-        if (from === "cent") get("question").focus();
+        if (from === "cent" || from === "rebound" || from === "rebound-pair") get("question").focus();
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
@@ -2452,12 +2619,16 @@ function paperRecovery(get, ids) {
     get("offline-hint").hidden = !get("save-page").hidden;
     get("print-sheet").addEventListener("click", () => window.print());
     get("print-cent").addEventListener("click", () => window.print());
+    get("print-rebound").addEventListener("click", () => {
+        if (!get("rebound-exercise").hidden && !get("rebound-example").hidden) window.print();
+    });
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
             const name = window.location.hash.slice(1);
-            const heading = name === "cent" ? "cent-title" : name === "worksheet" ? "sheet-title" : "question";
+            const heading = name === "cent" ? "cent-title" : (name === "rebound" || name === "rebound-pair") ? "rebound-title" :
+                name === "worksheet" ? "sheet-title" : "question";
             const target = get(destination === "question" ? heading : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });

@@ -155,9 +155,25 @@
           <div class="scenario-context">
             <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
             <p class="note">Exemple expérimental en euros, courtage seul. Taxes et autres frais exclus. Aucune prévision ni conseil financier.</p>
+            <p class="note" id="scenario-terms"></p>
           </div>
         </div>
       </details>
+      <section id="replay-scenario" aria-labelledby="replay-title" hidden>
+        <h2 id="replay-title">Et avec deux actions au lieu de dix ?</h2>
+        <p class="note">Essayez l’exemple fictif d’une baisse de 20 %. Ces liens et la question ci-dessous ne contiennent aucune de vos saisies.</p>
+        <p class="lesson-links">
+          <a href="./lab.html#rebound">Comparer les deux achats</a>
+          <a href="./lab-en.html#rebound" lang="en">Try it in English</a>
+        </p>
+        <details id="replay-prompt">
+          <summary>Refaire le calcul avec le skill dans Codex</summary>
+          <p>Dans le projet ouvert, posez cette question.</p>
+          <blockquote>$trade-replay Vérifie la version du lanceur de ce projet, puis rejoue la démo fictive du rebond sans créer de fichier. Pourquoi +25 % ne suffit-il pas ? Refais le calcul avec deux actions au lieu de dix.</blockquote>
+          <p class="note">Depuis le terminal du laboratoire · <code>python -B replay.py bilan --demo rebond</code></p>
+          <p><a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex-en-français" target="_blank" rel="noopener noreferrer">Ouvrir la bonne version du skill ↗</a></p>
+        </details>
+      </section>
       <details id="math">
         <summary>Comment le seuil est-il calculé ?</summary>
         <div class="explanation">

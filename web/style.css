@@ -86,6 +86,15 @@ details[open] summary::after { content: "−" }
 .rebound { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); text-wrap: pretty }
 .rebound strong { line-height: 1.35; font-size: 1.06rem }
 .rebound p { margin-top: .38rem }
+#replay-scenario { padding: .2rem 0 1.15rem; overflow-wrap: anywhere }
+#replay-scenario h2 { font-size: 1.14rem; text-wrap: balance }
+#replay-scenario .note { margin-block: .4rem .25rem }
+.lesson-links { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem 1.25rem }
+.lesson-links a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600 }
+#replay-prompt { border: 0 }
+#replay-prompt summary { padding-block: .6rem; font-size: .96rem }
+#replay-prompt blockquote { margin: .65rem 0; padding-left: 1rem; border-left: .2rem solid var(--green); line-height: 1.5 }
+#replay-prompt a { display: inline-block; padding-block: .7rem }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin-top: 1rem }
@@ -164,7 +173,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .reset, .presets, #quiz, #defi, #scenario, .caption { display: none }
+    .reset, .presets, #quiz, #defi, #scenario, #replay-scenario, .caption { display: none }
     .result-head, .hero-number, #out-title, .context:not(:empty), #verdict, #verdict strong { background: white; color: black }
     :root, body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }

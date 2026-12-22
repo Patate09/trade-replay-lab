@@ -95,6 +95,47 @@
       </div>
       <a class="cent-back" href="#trade">[[Ouvrir le calculateur de frais et de risque||Open the fees and risk calculator]] →</a>
     </article>
+    <article id="rebound-exercise" hidden aria-labelledby="rebound-title">
+      <div class="rebound-print sheet-brand"><strong>Trade Replay Lab</strong><span>[[Exercice fictif en euros||Fictional exercise in euros]]</span></div>
+      <div class="intro">
+        <h1 id="rebound-title" tabindex="-1">[[Après une baisse de 20&nbsp;%, quelle hausse couvre les frais&nbsp;?||After a 20% drop, what rise covers the fees?]]</h1>
+      </div>
+      <p id="rebound-review" class="note" role="status" hidden>[[Révision du tarif à faire. Les calculs illustrent le barème historique uniquement.||This schedule is due for review. The figures illustrate historical terms only.]]</p>
+      <p id="rebound-error" role="alert" hidden>[[Exemple suspendu. Le barème ou sa date de validité doit être vérifié.||Example paused. The fee schedule or its dates need checking.]]</p>
+      <div id="rebound-example" hidden>
+        <p class="rebound-case">[[Le cours fictif passe de 50&nbsp;€ à 40&nbsp;€. Revenir à 50&nbsp;€ suffit-il pour récupérer sa mise&nbsp;?||A fictional share falls from €50 to €40. Would selling at €50 recover the full outlay?]] <span class="disclaimer">[[Exemple expérimental hors taxes, courtage seul.||Experimental example. Brokerage only, tax excluded.]]</span></p>
+        <h2 id="rebound-choose">[[Comparez deux tailles d’achat||Compare two purchase sizes]]</h2>
+        <div class="cent-controls" role="group" aria-labelledby="rebound-choose">
+          <button type="button" id="rebound-ten" aria-pressed="true">[[10 actions||10 shares]]</button>
+          <button type="button" id="rebound-two" aria-pressed="false">[[2 actions||2 shares]]</button>
+        </div>
+        <div role="status" aria-atomic="true">
+          <div class="rebound-balance">
+            <p>[[Net à la revente à 40 €||Net if sold at €40]] <strong id="rebound-net"></strong></p>
+            <p>[[Hausse nécessaire depuis 40 €||Rise needed from €40]] <strong id="rebound-rise"></strong></p>
+          </div>
+          <p id="rebound-return"></p>
+          <p id="rebound-target"></p>
+          <p id="rebound-why"></p>
+        </div>
+        <div id="rebound-prices"></div>
+        <p id="rebound-check"></p>
+        <p id="rebound-fees" class="note"></p>
+        <p id="rebound-risk" class="note"></p>
+        <p class="note">[[Chaque ligne suppose une seule vente du même achat, sans rachat. Compte et cours en euros, change 1. Actions entières au comptant, un ordre en ligne par sens. Hors taxes, autres frais, écart de cotation et glissement. Durée et taux d’épargne inconnus. Sans prévision ni conseil financier.||Each row is a separate way to sell the same purchase once. No buyback. Account and shares in euros at 1 to 1. Whole shares paid in full, one online order each way. Excludes taxes, other fees, spread and slippage. No holding period or savings rate supplied. No forecast or financial advice.]]</p>
+        <div id="rebound-source"></div>
+        <button id="print-rebound" type="button" class="quiet">[[Imprimer les quatre prix pour la quantité choisie||Print the four prices for the selected quantity]]</button>
+        <details class="skill-bridge">
+          <summary>[[Vérifier avec le skill dans Codex||Check with the skill in Codex]]</summary>
+          <blockquote>$trade-replay [[Reprends la démo rebond avec 10 actions fictives à 50 € qui baissent à 40 €. Recommence avec 2 actions au même tarif Saxo Belgique Bronze à Bruxelles. Pourquoi la hausse nécessaire pour couvrir le courtage change-t-elle ?||Run the rebound demo with 10 fictional shares falling from €50 to €40. Repeat with 2 shares at the same Saxo Belgium Bronze rate in Brussels. Why does the rise needed to cover the fees change?]]</blockquote>
+          <code>python -B replay.py [[bilan --demo rebond||brief --demo rebound]]</code>
+          <a href="https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#[[codex-en-français||codex]]" rel="noopener noreferrer" target="_blank">[[Utiliser le skill dans Codex||Use the skill in Codex]] ↗</a>
+        </details>
+      </div>
+      <p class="note">[[Lien de départ pour 10 actions||Starting link for 10 shares]] · <a href="https://patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#rebound" target="_blank" rel="noopener noreferrer">patate09.github.io/trade-replay-lab/[[lab||lab-en]].html#rebound</a></p>
+      <p class="rebound-print note">© 2026 Trade Replay Lab contributors · MIT · [[Avec aide de l’IA||AI-assisted]]</p>
+      <a class="cent-back" href="#trade">← [[Retour à l’exercice sur les frais et le risque||Back to fees and risk]]</a>
+    </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">
       <div class="worksheet-tools">
         <a href="#flows">← [[Retour aux exercices||Back to exercises]]</a>
@@ -201,6 +242,7 @@
               </div>
               <p class="hint">[[Chaque sortie est indépendante. Laissez vide pour ne fixer aucun plafond.||Exits are alternatives. Leave blank for no limit.]]</p>
             </details>
+            <p class="hint"><a href="#rebound">[[Après −20 %, quelle hausse couvre les frais ?||After a 20% drop, what rise covers the fees?]]</a></p>
             <p class="hint"><a href="#cent">[[Un centime de plus peut-il faire perdre de l’argent ?||Can one cent more leave you with less?]]</a></p>
             <div class="tax">
               <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">[[Inclure la TOB belge de ce cas fictif||Include Belgian tax for this specific case]]</label>

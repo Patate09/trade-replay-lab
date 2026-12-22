@@ -134,6 +134,7 @@
         Athens: "Athènes", "BME Spain": "Espagne (BME)" };
     function rowFor(id) { return book.rows.find(r => r.id === id); }
     function label(row) {
+        if (!book.sources?.[row.source]?.provider) return row.id;
         return ((fr && row.source === "SAXO-BE") ? "Saxo Belgique" : book.sources[row.source].provider) + " · " + row.tier + " · " + (fr && names[row.market] || row.market);
     }
     function pricing(row) {
@@ -842,6 +843,87 @@
     }
     centButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateCent(index)));
 
+    const reboundButtons = ["rebound-ten", "rebound-two"];
+    function illustrateRebound(count) {
+        const prices = get("rebound-prices"), origin = get("rebound-source");
+        get("rebound-review").hidden = true;
+        // Only a fixed sample may follow a language change, never editor content.
+        get("language").href = "./" + other + (count === 2 ? "#rebound-pair" : "#rebound");
+        prices.replaceChildren();
+        origin.replaceChildren();
+        try {
+            // This lesson is tied to one reviewed schedule, never the active editor.
+            const row = rowFor("SAXO-BE-BRU-BRONZE"), ref = book.sources?.[row?.source];
+            const today = new Date().toISOString().slice(0, 10);
+            const validDate = day => typeof day === "string" && /^\d{4}-\d\d-\d\d$/.test(day) &&
+                new Date(day + "T00:00:00Z").toISOString().slice(0, 10) === day;
+            if (![10, 2].includes(count) || !ref || row.source !== "SAXO-BE" || row.market !== "Brussels" ||
+                row.tier !== "Bronze" || row.quote !== "EUR" || row.fee.minimum_quote !== 2 ||
+                row.fee.commission_bps !== 8 || ref.provider !== "Saxo Belgium" ||
+                ref.url !== "https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205" ||
+                ref.effective_from !== "2025-10-01" || ref.dated !== ref.effective_from ||
+                ref.edition !== ref.dated || ref.effective_until !== null ||
+                !validDate(ref.consulted_on) || !validDate(ref.review_due) ||
+                ref.consulted_on < ref.dated || today < ref.consulted_on || ref.review_due <= ref.consulted_on) {
+                throw new Error("schedule");
+            }
+            // A review reminder is not proof of expiry. Keep this dated example clearly marked.
+            get("rebound-review").hidden = today < ref.review_due;
+            const qty = String(count), move = {move_pct: -20};
+            const base = checkFees(row, qty, "50");
+            const low = checkFees(row, qty, "50", move);
+            const flat = checkFees(row, qty, "50", {exit: "50"});
+            const rise = checkRebound(row, qty, "50", move);
+            const prior = base.previous_tick, end = base.at_break_even;
+            const sales = [low, flat, prior, end];
+            if (rise.state !== "below" || rise.from_price !== low.unit_price || low.unit_price !== 40 ||
+                base.entry_commission !== 2 || sales.some(s => s.exit_commission !== 2 || s.costs !== 4) ||
+                flat.net !== -4 || rise.to_price !== end.unit_price || rise.at_price !== 0 || end.net !== 0 ||
+                prior.net !== rise.prior_net || prior.net !== -count / 100 || rise.rise_eur !== -low.net ||
+                rise.rise_pct !== rise.rise_eur * 100 / low.value) throw new Error("example");
+
+            const size = qty + t(" actions", " shares"), back = pct(100 * (flat.value - low.value) / low.value, true);
+            const write = (id, message) => set("rebound-" + id,
+                fr ? message.replace(/(\d) ([€%])/g, "$1\u00a0$2") : message);
+            write("net", euro(low.net));
+            write("rise", pct(rise.rise_pct, true));
+            write("return", back + t(" ramène le cours à ", " brings the price back to ") + cash(flat.unit_price) +
+                t(". Après courtage, il reste ", ". After brokerage, that leaves ") + euro(flat.net) + t(" net.", " net."));
+            write("target", t("Pour ", "For ") + size + t(", le seuil est de ", ", break-even is ") +
+                cash(rise.to_price) + t(" par action. Depuis ", " per share. From ") +
+                cash(rise.from_price) + t(", cela représente ", ", that takes ") +
+                euro(rise.rise_eur) + " ÷ " + cash(low.value) + " = " + pct(rise.rise_pct, true) + ".");
+            write("why", t("Le minimum par ordre s’applique à l’achat et à la vente. Les ", "The minimum fee applies on both orders. The ") +
+                cash(flat.costs) + t(" de frais représentent ", " in fees work out to ") +
+                cash(flat.costs / count) + t(" par action.", " per share."));
+            section(t("Quatre prix de vente en euros", "Four sale prices in euros") + " · " + size,
+                [t("Prix", "Price"), t("Brut", "Gross"), t("Frais", "Fees"), "Net"],
+                sales.map(s => [num(s.unit_price), num(s.gross, true), num(s.costs), num(s.net, true)]), prices);
+            write("check", t("À ", "At ") + cash(prior.unit_price) +
+                t(", le net est encore de ", ", the net result is still ") + euro(prior.net) +
+                t(". Un centime de plus par action donne ", ". One cent more per share gives ") + cash(end.net) + t(" net.", " net."));
+            write("fees", t("Brut = ", "Gross = ") + qty + t(" × (prix de vente − ", " × (sale price − ") +
+                cash(base.unit_price) + t("). Net = brut − ", "). Net = gross − ") + cash(base.entry_commission) +
+                t(" à l’achat − ", " to buy − ") + cash(flat.exit_commission) + t(" à la vente. ", " to sell. ") + pricing(row));
+            write("risk", t("Débit à l’achat ", "Cash paid ") + cash(base.gross_entry) + " + " +
+                cash(base.entry_commission) + " = " + cash(base.debit) +
+                t(". À zéro sans revente ni récupération, le résultat serait de ",
+                  ". At zero, with no sale or recovery, the result would be ") + euro(base.zero_value_net) + ".");
+            source(origin, row);
+        } catch {
+            get("rebound-example").hidden = get("rebound-review").hidden = true;
+            prices.replaceChildren();
+            origin.replaceChildren();
+            for (const id of ["net", "rise", "return", "target", "why", "check", "fees", "risk"]) set("rebound-" + id, "");
+            get("rebound-error").hidden = false;
+            return;
+        }
+        reboundButtons.forEach((id, index) => get(id).setAttribute("aria-pressed", String(count === (index ? 2 : 10))));
+        get("rebound-error").hidden = true;
+        get("rebound-example").hidden = false;
+    }
+    reboundButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateRebound(index ? 2 : 10)));
+
     const prompts = {
         flows: [t("apports", "flows"),
             t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
@@ -877,8 +959,9 @@
         recovery.discard();
         const name = window.location.hash.slice(1);
         const cent = name === "cent";
-        const sheet = name === "worksheet" || cent;
-        const heading = cent ? "cent-title" : "sheet-title";
+        const rebound = name === "rebound" || name === "rebound-pair";
+        const sheet = name === "worksheet" || cent || rebound;
+        const heading = cent ? "cent-title" : rebound ? "rebound-title" : "sheet-title";
         const from = previousRoute;
         previousRoute = name;
         document.title = sheet ? get(heading).textContent + " · Trade Replay Lab" : pageTitle;
@@ -886,13 +969,15 @@
         get("workshop").hidden = sheet;
         get("intro").hidden = sheet;
         get("switcher").hidden = sheet;
-        get("worksheet").hidden = !sheet || cent;
+        get("worksheet").hidden = !sheet || cent || rebound;
         get("cent-exercise").hidden = !cent;
+        get("rebound-exercise").hidden = !rebound;
         get("skip-question").href = sheet ? "#" + heading : "#question";
         if (cent) illustrateCent(1);
+        if (rebound) illustrateRebound(name === "rebound-pair" ? 2 : 10);
         if (sheet) {
             get("language").href = "./" + other + "#" + name;
-            if (cent && from !== undefined) get(heading).focus();
+            if ((cent || rebound) && from !== undefined) get(heading).focus();
             return;
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
@@ -901,7 +986,7 @@
         set("question", title);
         document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
-        if (from === "cent") get("question").focus();
+        if (from === "cent" || from === "rebound" || from === "rebound-pair") get("question").focus();
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
@@ -968,12 +1053,16 @@
     get("offline-hint").hidden = !get("save-page").hidden;
     get("print-sheet").addEventListener("click", () => window.print());
     get("print-cent").addEventListener("click", () => window.print());
+    get("print-rebound").addEventListener("click", () => {
+        if (!get("rebound-exercise").hidden && !get("rebound-example").hidden) window.print();
+    });
     // Keep the address tied to the exercise even when moving focus on mobile.
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
             const name = window.location.hash.slice(1);
-            const heading = name === "cent" ? "cent-title" : name === "worksheet" ? "sheet-title" : "question";
+            const heading = name === "cent" ? "cent-title" : (name === "rebound" || name === "rebound-pair") ? "rebound-title" :
+                name === "worksheet" ? "sheet-title" : "question";
             const target = get(destination === "question" ? heading : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });

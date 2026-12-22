@@ -128,6 +128,20 @@ class FeePage(TestCase):
         self.assertLess(body.index('id="scenario-net"'), body.index('id="scenario-help"'))
         self.assertLess(self.html.index('<details id="scenario">'), self.html.index('id="defi"'))
 
+    def test_only_the_fixed_original_exercise_is_reused_or_translated(self):
+        block = self.html.split('<section id="replay-scenario"', 1)[1].split('</section>', 1)[0]
+        self.assertIn("aucune de vos saisies", block)
+        self.assertIn("$trade-replay", block)
+        self.assertIn("python -B replay.py bilan --demo rebond", block)
+        self.assertEqual(re.findall(r'href="([^"]+)"', block), [
+            "./lab.html#rebound", "./lab-en.html#rebound",
+            "https://github.com/Patate09/trade-replay-lab/blob/verificateur-frais/docs/install.md#codex-en-français",
+        ])
+        self.assertNotRegex(block, r"<form|<input|<textarea")
+        links = self.html.split("function scenarioLinks()", 1)[1].split("function explore()", 1)[0]
+        self.assertNotRegex(links, r"\.value|JSON|[?&]price|encodeURI|location\.(?:search|href)")
+        self.assertIn('visible ? "./lab-en.html#rebound" : "./lab-en.html#trade"', links)
+
     def test_fixed_challenge_has_a_data_free_link_and_hides_the_solution(self):
         challenge = self.html.split('id="defi"', 1)[1].split("</section>", 1)[0]
         self.assertIn("Le cours monte de 1 %. Est-ce que je gagne ?", challenge)

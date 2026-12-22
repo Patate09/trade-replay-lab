@@ -92,6 +92,49 @@ class WorkshopPages(unittest.TestCase):
             self.assertEqual(other["href"], "./" + build_lab.PAGES[other["hreflang"]])
         self.assertIn('href="./lab-en.html#trade"', home)
 
+    def test_rebound_is_a_fixed_keyboard_accessible_exercise_with_a_clean_link(self):
+        for lang, (body, parser) in self.pages.items():
+            with self.subTest(lang=lang):
+                self.assertIn("#rebound", [link["href"] for link in parser.links])
+                article = body.split('<article id="rebound-exercise"', 1)[1].split("</article>", 1)[0]
+                self.assertIn('aria-labelledby="rebound-title"', article.split(">", 1)[0])
+                self.assertRegex(article, r'<h1 [^>]*id="rebound-title"[^>]*tabindex="-1"')
+                self.assertRegex(article, r'<[^>]+id="rebound-error"[^>]*role="alert"[^>]*hidden')
+                self.assertIn('role="status"', article)
+                self.assertIn('aria-atomic="true"', article)
+                self.assertIn('role="group"', article)
+                for key, pressed in (("ten", "true"), ("two", "false")):
+                    button = re.search(r'<button [^>]*id="rebound-' + key + r'"[^>]*>', article)[0]
+                    self.assertIn('type="button"', button)
+                    self.assertIn(f'aria-pressed="{pressed}"', button)
+                    self.assertNotRegex(button, r'disabled|tabindex="-1"')
+                lesson = ResourceList()
+                lesson.feed(article)
+                self.assertFalse(lesson.inputs)
+                self.assertIn("print-rebound", lesson.identifiers)
+                self.assertIn("rebound-review", lesson.identifiers)
+                self.assertIn("@media screen { #rebound-exercise .rebound-print { display: none } }", body)
+                links = [a["href"] for a in lesson.links]
+                self.assertIn("#trade", links)
+                self.assertIn("https://patate09.github.io/trade-replay-lab/" + build_lab.PAGES[lang] + "#rebound", links)
+                self.assertFalse(any("?" in url for url in links))
+                self.assertIn("conseil financier" if lang == "fr" else "financial advice", article)
+                self.assertIn("sans rachat" if lang == "fr" else "No buyback", article)
+                command = "bilan --demo rebond" if lang == "fr" else "brief --demo rebound"
+                self.assertIn("python -B replay.py " + command, article)
+                # The public exercise can only use its two fixed choices and the embedded fee engine.
+                block = body.split("const reboundButtons =", 1)[1].split("const prompts =", 1)[0]
+                self.assertIn("function illustrateRebound(count)", block)
+                self.assertIn("checkRebound(", block)
+                self.assertNotRegex(block, r"\bvalue\s*\(|get\([^)]+\)\.value|\blocation\b|readInput|clipboard")
+                style = body.split("<style>", 1)[1].split("</style>", 1)[0]
+                height = re.search(r"#rebound-exercise \.cent-controls button\s*\{[^}]*min-height:\s*([\d.]+)rem",
+                                   style)
+                self.assertIsNotNone(height)
+                self.assertGreaterEqual(float(height[1]), 2.75)
+                self.assertRegex(style, r"@media screen and \(max-width: \d+px\)\s*\{\s*"
+                                        r"\.rebound-balance\s*\{\s*grid-template-columns: 1fr;")
+
     def test_self_contained_downloads_keep_local_links_and_mit_notice(self):
         names = {"index.html", *build_lab.PAGES.values()}
         license_text = (ROOT / "LICENSE").read_text(encoding="utf-8").strip()
