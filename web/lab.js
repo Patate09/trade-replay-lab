@@ -768,6 +768,56 @@
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
     // Fixed exercises only. Changing a price, currency or budget never changes
     // this text. There is deliberately no link that sends a question to a service.
+    // A fixed public exercise. Never import or overwrite the workshop's inputs.
+    const centButtons = ["cent-less", "cent-even", "cent-more"];
+    function illustrateCent(index) {
+        const row = rowFor("BOLERO-DE");
+        const origin = get("cent-source");
+        if (!origin.children.length && row && book.sources[row.source]) source(origin, row);
+        get("cent-error").hidden = true;
+        let base, above;
+        try {
+            base = checkFees(row, "1", "990");
+            above = checkFees(row, "1", "990", {exit: "1000.01"});
+            // Refuse to show the lesson if a future catalogue no longer supports it.
+            if (!origin.children.length || row.market !== "Germany" || row.tier !== "Standard" ||
+                base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
+                base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
+        } catch {
+            get("cent-example").hidden = true;
+            get("cent-error").hidden = false;
+            return;
+        }
+        const exits = [base.previous_tick, base.at_break_even, above];
+        const sale = exits[index];
+        centButtons.forEach((id, i) => get(id).setAttribute("aria-pressed", String(index === i)));
+        ["cent-low", "cent-mid", "cent-high"].forEach((id, i) => set(id, cash(exits[i].unit_price)));
+        set("cent-net", euro(sale.net));
+        get("cent-net").classList.toggle("loss", sale.net < 0);
+        const fee = cash(base.at_break_even.exit_commission);
+        const why = [
+            t("il manque un centime pour couvrir les frais.", "you are one cent short of covering both fees."),
+            t("les deux frais sont juste couverts. Essayez un centime de plus.",
+              "the gain just covers both fees. Try one cent more."),
+            t("le courtage de vente passe de ", "the sale fee jumps from ") + fee +
+                t(" à ", " to ") + cash(above.exit_commission) + "."
+        ];
+        set("cent-why", t("À ", "At ") + cash(sale.unit_price) + ", " + why[index]);
+        set("cent-gross", euro(sale.gross));
+        set("cent-buy", cash(base.entry_commission));
+        set("cent-sell", cash(sale.exit_commission));
+        set("cent-math", cash(sale.gross) + " − " + cash(sale.costs) + " = " + euro(sale.net));
+        set("cent-first", t("Premier point mort à ", "First break-even at ") + cash(base.break_even_price) +
+            " (" + euro(base.rise_eur) + ", " + pct(base.rise_pct, true) + "). " +
+            t("Un centime plus haut, le net redevient négatif.", "One cent higher, the net turns negative again."));
+        set("cent-risk", t("Débit initial ", "Entry debit ") + cash(base.unit_price) + " + " +
+            cash(base.entry_commission) + " = " + cash(base.debit) +
+            t(". À prix inchangé, ", ". At an unchanged price, ") + euro(base.unchanged_net) +
+            t(". À zéro sans revente, ", ". At zero without a sale, ") + euro(base.zero_value_net) + ".");
+        get("cent-example").hidden = false;
+    }
+    centButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateCent(index)));
+
     const prompts = {
         flows: [t("apports", "flows"),
             t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
@@ -798,19 +848,27 @@
         set("example-command", "python -B replay.py " + command + " --demo");
         set("example-control", expected);
     }
+    let previousRoute;
     function navigate() {
         recovery.discard();
         const name = window.location.hash.slice(1);
-        const sheet = name === "worksheet";
-        document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
+        const cent = name === "cent";
+        const sheet = name === "worksheet" || cent;
+        const heading = cent ? "cent-title" : "sheet-title";
+        const from = previousRoute;
+        previousRoute = name;
+        document.title = sheet ? get(heading).textContent + " · Trade Replay Lab" : pageTitle;
         document.body.classList.toggle("lesson-mode", sheet);
         get("workshop").hidden = sheet;
         get("intro").hidden = sheet;
         get("switcher").hidden = sheet;
-        get("worksheet").hidden = !sheet;
-        get("skip-question").href = sheet ? "#sheet-title" : "#question";
+        get("worksheet").hidden = !sheet || cent;
+        get("cent-exercise").hidden = !cent;
+        get("skip-question").href = sheet ? "#" + heading : "#question";
+        if (cent) illustrateCent(1);
         if (sheet) {
-            get("language").href = "./" + other + "#worksheet";
+            get("language").href = "./" + other + "#" + name;
+            if (cent && from !== undefined) get(heading).focus();
             return;
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
@@ -819,6 +877,7 @@
         set("question", title);
         document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
+        if (from === "cent") get("question").focus();
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
@@ -888,7 +947,9 @@
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
-            const target = get(destination === "question" && !get("worksheet").hidden ? "sheet-title" : destination);
+            const name = window.location.hash.slice(1);
+            const heading = name === "cent" ? "cent-title" : name === "worksheet" ? "sheet-title" : "question";
+            const target = get(destination === "question" ? heading : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });
         });

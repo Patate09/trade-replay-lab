@@ -53,6 +53,41 @@
         <p>[[Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.||Enable JavaScript to change this exercise and open the other four.]]</p>
       </section>
     </noscript>
+    <article id="cent-exercise" hidden aria-labelledby="cent-title">
+      <div class="intro">
+        <h1 id="cent-title" tabindex="-1">[[Le prix monte d’un centime. Et le net ?||One cent higher. What happens after fees?]]</h1>
+        <p>[[Une action fictive à 990 €, courtage Bolero Standard en Allemagne.||One fictional share at €990, Bolero Standard brokerage in Germany.]] <span class="disclaimer">[[Simulation expérimentale. Sans conseil financier.||Experimental exercise. No financial advice.]]</span></p>
+      </div>
+      <p id="cent-error" role="alert" hidden>[[Le barème ne permet plus de reproduire cet exemple. Vérifiez la source.||This example no longer matches the fee schedule. Check the source.]]</p>
+      <div id="cent-example" hidden>
+        <h2 id="cent-choose">[[Choisissez le prix de revente||Choose a sale price]]</h2>
+        <div class="cent-controls" role="group" aria-labelledby="cent-choose">
+          <button type="button" id="cent-less" aria-pressed="false"><span>[[−1 centime||−1 cent]]</span><strong id="cent-low"></strong></button>
+          <button type="button" id="cent-even" aria-pressed="true"><span>[[Point mort||Break-even]]</span><strong id="cent-mid"></strong></button>
+          <button type="button" id="cent-more" aria-pressed="false"><span>[[+1 centime||+1 cent]]</span><strong id="cent-high"></strong></button>
+        </div>
+        <div class="cent-balance" role="status" aria-atomic="true">
+          <p>[[Net après courtage||Net after brokerage]] <strong id="cent-net"></strong></p>
+          <p id="cent-why"></p>
+        </div>
+        <dl>
+          <div><dt>[[Hausse brute||Gross gain]]</dt><dd id="cent-gross"></dd></div>
+          <div><dt>[[Courtage à l’achat||Buy fee]]</dt><dd id="cent-buy"></dd></div>
+          <div><dt>[[Courtage à la revente||Sale fee]]</dt><dd id="cent-sell"></dd></div>
+          <div><dt>[[Brut − les deux frais||Gross − both fees]]</dt><dd id="cent-math"></dd></div>
+        </dl>
+        <p id="cent-first"></p>
+        <p class="note" id="cent-risk"></p>
+        <p class="note">[[Compte et cotation en euros, change 1. Une exécution en ligne par sens, hors taxes, écart de cotation et glissement. Sans stop, horizon ni taux d’épargne, les pertes au stop et en cas de gap, le taux de réussite minimal et la comparaison passive restent inconnus.||Account and quote in euros at 1. One online fill per side, excluding tax, spread and slippage. Without a stop, horizon or savings rate, stop and gap losses, a required win rate and a passive comparison are unknown.]]</p>
+        <details class="skill-bridge">
+          <summary>[[Vérifier avec le skill hors ligne||Check with the offline skill]]</summary>
+          <blockquote>$trade-replay [[Pourquoi le net peut-il baisser si une action fictive achetée 990 € passe de 1 000 € à 1 000,01 € à la revente ? Reprends la démo palier.||Why can a fictional €990 share leave me less at €1,000.01 than at €1,000? Run the fee step demo.]]</blockquote>
+          <code>python -B replay.py [[bilan --demo palier||brief --demo step]]</code>
+        </details>
+      </div>
+      <div id="cent-source"></div>
+      <a class="cent-back" href="#trade">[[Ouvrir le calculateur de frais et de risque||Open the fees and risk calculator]] →</a>
+    </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">
       <div class="worksheet-tools">
         <a href="#flows">← [[Retour aux exercices||Back to exercises]]</a>
@@ -159,6 +194,7 @@
               </div>
               <p class="hint">[[Chaque sortie est indépendante. Laissez vide pour ne fixer aucun plafond.||Exits are alternatives. Leave blank for no limit.]]</p>
             </details>
+            <p class="hint"><a href="#cent">[[Un centime de plus peut-il faire perdre de l’argent ?||Can one cent more leave you with less?]]</a></p>
             <div class="tax">
               <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">[[Inclure la TOB belge de ce cas fictif||Include Belgian tax for this specific case]]</label>
               <p class="hint" id="tob-scope">[[Cocher suppose toutes ces conditions. Particulier résident belge, action ordinaire directe éligible sur le marché secondaire de Bruxelles, intermédiaire professionnel belge, opérations au comptant en ligne, une exécution par sens, sans exonération. Hors ETF, fonds, certificats et SIR.||Checking assumes all conditions apply. Belgian resident individual, qualifying direct ordinary share on the Brussels secondary market, Belgian professional intermediary, online cash trades with one fill per side and no exemption. Excludes ETFs, funds, certificates and regulated real estate companies.]]</p>

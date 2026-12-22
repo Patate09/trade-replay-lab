@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-BaJu2ctYvV/fwv3WAtvoAP2f5QjkqVXCNjBiuNc6STs='; style-src 'sha256-xap2BC3e/iCa3pMpOXo4TdS/XSjKP+zt5tIMkJK1tYU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sY+dwCkzZ3bdh3SA+ILCI9+Lvm3lNFh1qMBh3a6uIV8='; style-src 'sha256-qMM2lD4B16SV6rgA8f9tedf8QH5BZQDmVw+PPaWUzbU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -328,6 +328,26 @@ footer p { margin-right: auto }
     .section-top { justify-content: start; gap: 0 .6rem }
     .pair { grid-template-columns: 1fr; gap: 0 }
 }
+#cent-exercise { max-width: 45rem; margin-inline: auto; overflow-wrap: anywhere }
+#cent-exercise h1 { font-size: clamp(2rem, 3.5vw, 2.85rem) }
+#cent-choose { font-size: 1.06rem }
+.cent-controls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.25rem,1vw,.65rem); margin-block: .6rem 1rem }
+.cent-controls button { display: grid; gap: .12rem; padding: .58rem .1rem; color: var(--green) }
+.cent-controls button:hover { border-color: var(--green) }
+.cent-controls button[aria-pressed=true] { border-color: var(--deep); background: var(--deep); color: white; text-decoration: underline; text-underline-offset: .2em }
+.cent-controls button span { font-size: clamp(.82rem, 2.5vw, .94rem); font-weight: 500 }
+.cent-controls strong { font-size: clamp(.93rem, 3.6vw, 1.2rem) }
+.cent-balance { padding-block: .9rem; border-block: 1px solid var(--line) }
+.cent-balance p:first-child { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .12rem .5rem; font-weight: 650 }
+#cent-net { font: 600 clamp(2rem, 4vw, 2.85rem)/1.16 Georgia, serif; color: var(--green) }
+#cent-net.loss, #cent-error { color: var(--rust) }
+#cent-why { margin-top: .5rem; text-wrap: pretty }
+#cent-example dl { margin-block: .65rem }
+#cent-source { margin-block: 1rem; padding-top: .5rem; border-top: 1px solid var(--line) }
+.cent-back { display: inline-block; font-weight: 660; padding-block: .7rem }
+@media print {
+    .cent-back, .cent-controls, #cent-choose { display: none }
+}
 #worksheet { max-width: 53rem; margin-inline: auto; padding-bottom: 1.5rem }
 .worksheet-tools { display: flex; align-items: center; gap: .75rem 1rem; flex-wrap: wrap; margin-block: 1.25rem }
 .worksheet-tools a { font-size: .91rem }
@@ -421,6 +441,41 @@ footer p { margin-right: auto }
         <p>Activez JavaScript pour modifier cet exercice et ouvrir les quatre autres.</p>
       </section>
     </noscript>
+    <article id="cent-exercise" hidden aria-labelledby="cent-title">
+      <div class="intro">
+        <h1 id="cent-title" tabindex="-1">Le prix monte d’un centime. Et le net ?</h1>
+        <p>Une action fictive à 990 €, courtage Bolero Standard en Allemagne. <span class="disclaimer">Simulation expérimentale. Sans conseil financier.</span></p>
+      </div>
+      <p id="cent-error" role="alert" hidden>Le barème ne permet plus de reproduire cet exemple. Vérifiez la source.</p>
+      <div id="cent-example" hidden>
+        <h2 id="cent-choose">Choisissez le prix de revente</h2>
+        <div class="cent-controls" role="group" aria-labelledby="cent-choose">
+          <button type="button" id="cent-less" aria-pressed="false"><span>−1 centime</span><strong id="cent-low"></strong></button>
+          <button type="button" id="cent-even" aria-pressed="true"><span>Point mort</span><strong id="cent-mid"></strong></button>
+          <button type="button" id="cent-more" aria-pressed="false"><span>+1 centime</span><strong id="cent-high"></strong></button>
+        </div>
+        <div class="cent-balance" role="status" aria-atomic="true">
+          <p>Net après courtage <strong id="cent-net"></strong></p>
+          <p id="cent-why"></p>
+        </div>
+        <dl>
+          <div><dt>Hausse brute</dt><dd id="cent-gross"></dd></div>
+          <div><dt>Courtage à l’achat</dt><dd id="cent-buy"></dd></div>
+          <div><dt>Courtage à la revente</dt><dd id="cent-sell"></dd></div>
+          <div><dt>Brut − les deux frais</dt><dd id="cent-math"></dd></div>
+        </dl>
+        <p id="cent-first"></p>
+        <p class="note" id="cent-risk"></p>
+        <p class="note">Compte et cotation en euros, change 1. Une exécution en ligne par sens, hors taxes, écart de cotation et glissement. Sans stop, horizon ni taux d’épargne, les pertes au stop et en cas de gap, le taux de réussite minimal et la comparaison passive restent inconnus.</p>
+        <details class="skill-bridge">
+          <summary>Vérifier avec le skill hors ligne</summary>
+          <blockquote>$trade-replay Pourquoi le net peut-il baisser si une action fictive achetée 990 € passe de 1 000 € à 1 000,01 € à la revente ? Reprends la démo palier.</blockquote>
+          <code>python -B replay.py bilan --demo palier</code>
+        </details>
+      </div>
+      <div id="cent-source"></div>
+      <a class="cent-back" href="#trade">Ouvrir le calculateur de frais et de risque →</a>
+    </article>
     <article id="worksheet" hidden aria-labelledby="sheet-title">
       <div class="worksheet-tools">
         <a href="#flows">← Retour aux exercices</a>
@@ -527,6 +582,7 @@ footer p { margin-right: auto }
               </div>
               <p class="hint">Chaque sortie est indépendante. Laissez vide pour ne fixer aucun plafond.</p>
             </details>
+            <p class="hint"><a href="#cent">Un centime de plus peut-il faire perdre de l’argent ?</a></p>
             <div class="tax">
               <label for="tob"><input id="tob" type="checkbox" autocomplete="off" aria-describedby="tob-scope">Inclure la TOB belge de ce cas fictif</label>
               <p class="hint" id="tob-scope">Cocher suppose toutes ces conditions. Particulier résident belge, action ordinaire directe éligible sur le marché secondaire de Bruxelles, intermédiaire professionnel belge, opérations au comptant en ligne, une exécution par sens, sans exonération. Hors ETF, fonds, certificats et SIR.</p>
@@ -2130,6 +2186,56 @@ function paperRecovery(get, ids) {
     const selected = { trade: book.example, cadence: book.example, shock: book.example };
     // Fixed exercises only. Changing a price, currency or budget never changes
     // this text. There is deliberately no link that sends a question to a service.
+    // A fixed public exercise. Never import or overwrite the workshop's inputs.
+    const centButtons = ["cent-less", "cent-even", "cent-more"];
+    function illustrateCent(index) {
+        const row = rowFor("BOLERO-DE");
+        const origin = get("cent-source");
+        if (!origin.children.length && row && book.sources[row.source]) source(origin, row);
+        get("cent-error").hidden = true;
+        let base, above;
+        try {
+            base = checkFees(row, "1", "990");
+            above = checkFees(row, "1", "990", {exit: "1000.01"});
+            // Refuse to show the lesson if a future catalogue no longer supports it.
+            if (!origin.children.length || row.market !== "Germany" || row.tier !== "Standard" ||
+                base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
+                base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
+        } catch {
+            get("cent-example").hidden = true;
+            get("cent-error").hidden = false;
+            return;
+        }
+        const exits = [base.previous_tick, base.at_break_even, above];
+        const sale = exits[index];
+        centButtons.forEach((id, i) => get(id).setAttribute("aria-pressed", String(index === i)));
+        ["cent-low", "cent-mid", "cent-high"].forEach((id, i) => set(id, cash(exits[i].unit_price)));
+        set("cent-net", euro(sale.net));
+        get("cent-net").classList.toggle("loss", sale.net < 0);
+        const fee = cash(base.at_break_even.exit_commission);
+        const why = [
+            t("il manque un centime pour couvrir les frais.", "you are one cent short of covering both fees."),
+            t("les deux frais sont juste couverts. Essayez un centime de plus.",
+              "the gain just covers both fees. Try one cent more."),
+            t("le courtage de vente passe de ", "the sale fee jumps from ") + fee +
+                t(" à ", " to ") + cash(above.exit_commission) + "."
+        ];
+        set("cent-why", t("À ", "At ") + cash(sale.unit_price) + ", " + why[index]);
+        set("cent-gross", euro(sale.gross));
+        set("cent-buy", cash(base.entry_commission));
+        set("cent-sell", cash(sale.exit_commission));
+        set("cent-math", cash(sale.gross) + " − " + cash(sale.costs) + " = " + euro(sale.net));
+        set("cent-first", t("Premier point mort à ", "First break-even at ") + cash(base.break_even_price) +
+            " (" + euro(base.rise_eur) + ", " + pct(base.rise_pct, true) + "). " +
+            t("Un centime plus haut, le net redevient négatif.", "One cent higher, the net turns negative again."));
+        set("cent-risk", t("Débit initial ", "Entry debit ") + cash(base.unit_price) + " + " +
+            cash(base.entry_commission) + " = " + cash(base.debit) +
+            t(". À prix inchangé, ", ". At an unchanged price, ") + euro(base.unchanged_net) +
+            t(". À zéro sans revente, ", ". At zero without a sale, ") + euro(base.zero_value_net) + ".");
+        get("cent-example").hidden = false;
+    }
+    centButtons.forEach((id, index) => get(id).addEventListener("click", () => illustrateCent(index)));
+
     const prompts = {
         flows: [t("apports", "flows"),
             t("Dans l’exemple fictif du versement, pourquoi mon solde augmente-t-il alors que je perds de l’argent ?",
@@ -2160,19 +2266,27 @@ function paperRecovery(get, ids) {
         set("example-command", "python -B replay.py " + command + " --demo");
         set("example-control", expected);
     }
+    let previousRoute;
     function navigate() {
         recovery.discard();
         const name = window.location.hash.slice(1);
-        const sheet = name === "worksheet";
-        document.title = sheet ? get("sheet-title").textContent + " · Trade Replay Lab" : pageTitle;
+        const cent = name === "cent";
+        const sheet = name === "worksheet" || cent;
+        const heading = cent ? "cent-title" : "sheet-title";
+        const from = previousRoute;
+        previousRoute = name;
+        document.title = sheet ? get(heading).textContent + " · Trade Replay Lab" : pageTitle;
         document.body.classList.toggle("lesson-mode", sheet);
         get("workshop").hidden = sheet;
         get("intro").hidden = sheet;
         get("switcher").hidden = sheet;
-        get("worksheet").hidden = !sheet;
-        get("skip-question").href = sheet ? "#sheet-title" : "#question";
+        get("worksheet").hidden = !sheet || cent;
+        get("cent-exercise").hidden = !cent;
+        get("skip-question").href = sheet ? "#" + heading : "#question";
+        if (cent) illustrateCent(1);
         if (sheet) {
-            get("language").href = "./" + other + "#worksheet";
+            get("language").href = "./" + other + "#" + name;
+            if (cent && from !== undefined) get(heading).focus();
             return;
         }
         active = Object.hasOwn(lessons, name) ? name : "flows";
@@ -2181,6 +2295,7 @@ function paperRecovery(get, ids) {
         set("question", title);
         document.title = title + " · Trade Replay Lab";
         set("subtitle", subtitle);
+        if (from === "cent") get("question").focus();
         get("language").href = "./" + other + "#" + active;
         get("example-link").href = "https://patate09.github.io/trade-replay-lab/" + page + "#" + active;
         for (const link of get("switcher").children) {
@@ -2250,7 +2365,9 @@ function paperRecovery(get, ids) {
     function bindJump(control, destination) {
         get(control).addEventListener("click", event => {
             event.preventDefault();
-            const target = get(destination === "question" && !get("worksheet").hidden ? "sheet-title" : destination);
+            const name = window.location.hash.slice(1);
+            const heading = name === "cent" ? "cent-title" : name === "worksheet" ? "sheet-title" : "question";
+            const target = get(destination === "question" ? heading : destination);
             target.focus({ preventScroll: true });
             target.scrollIntoView({ block: "start" });
         });

@@ -259,6 +259,44 @@ assert.equal(field("audit-currency").value, "USD");
 assert.equal(field("closes").lastElementChild.children[1].value, "2");
 assert.equal(field("extra").value, "3");
 reset(); window.listeners.pagehide(); assert.ok(!available("undo-reset"));
+
+// The shared link always opens with fictional figures, even after unrelated edits.
+changePage("trade"); entered("price", "54"); entered("quantity", "7");
+const oldResult = net();
+changePage("cent");
+assert.ok(available("cent-exercise") && available("cent-example"));
+assert.ok(!available("worksheet") && !available("workshop") && !available("cent-error"));
+assert.equal(field("language").href, (fr ? "./lab-en" : "./lab") + ".html#cent");
+assert.equal(field("skip-question").href, "#cent-title");
+assert.equal(field("cent-even").getAttribute("aria-pressed"), "true");
+assert.equal(text("cent-net"), money("0.00"));
+assert.ok(text("cent-first").includes(money("10.00")));
+assert.ok(text("cent-risk").includes("−" + money("995.00")));
+assert.ok(text("cent-source").includes("2026-01") && text("cent-source").includes("2026-12-21"));
+for (const [id, gross, out, fees, due] of [
+        ["cent-less", "9.99", "5.00", "10.00", "−" + money("0.01")],
+        ["cent-even", "10.00", "5.00", "10.00", money("0.00")],
+        ["cent-more", "10.01", "15.00", "20.00", "−" + money("9.99")]]) {
+    click(id);
+    assert.equal(text("cent-net"), due);
+    assert.equal(text("cent-gross"), "+" + money(gross));
+    assert.equal(text("cent-buy"), money("5.00"));
+    assert.equal(text("cent-sell"), money(out));
+    assert.equal(text("cent-math"), money(gross) + " − " + money(fees) + " = " + due);
+    for (const other of ["cent-less", "cent-even", "cent-more"])
+        assert.equal(field(other).getAttribute("aria-pressed"), String(other === id));
+    assert.equal(location.hash, "#cent");
+}
+assert.ok(text("cent-why").includes(money("15.00")));
+changePage("trade");
+assert.equal(field("quantity").value, "7");
+assert.equal(field("price").value, "54");
+assert.equal(net(), oldResult);
+assert.ok(!available("cent-exercise") && available("workshop"));
+changePage("cent"); assert.equal(text("cent-net"), money("0.00"));
+changePage("worksheet"); assert.ok(!available("cent-exercise") && available("worksheet"));
+changePage("cent?price=100"); assert.ok(available("workshop") && !available("cent-exercise"));
+
 """
 
 
