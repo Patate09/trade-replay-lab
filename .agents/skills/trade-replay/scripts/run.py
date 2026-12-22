@@ -17,6 +17,22 @@ from sample import example_window, files, sample_plan
 from tape import capsule
 from pricing import add_commands, run_pricing
 
+import brief_view
+import paper_flows
+import paper_series
+import paper_tickets
+import trade_brief
+
+# Pair each anonymous JSON command with its translation and safe result renderer.
+# The same table guards argument errors before argparse can echo untrusted input.
+PAPER_CHECKS = (
+    ("bilan", "brief", trade_brief, brief_view.answer),
+    ("serie", "series", paper_series, paper_series.answer),
+    ("lots", "tickets", paper_tickets, paper_tickets.answer),
+    ("apports", "flows", paper_flows, paper_flows.answer),
+)
+CHECKS = {name: (fr, module, render) for fr, en, module, render in PAPER_CHECKS for name in (fr, en)}
+
 
 def options(p):
     p.add_argument("--out", type=Path, required=True, help="Local output directory")
@@ -43,7 +59,7 @@ class ReplayParser(argparse.ArgumentParser):
     def parse_args(self, args=None, namespace=None):
         # A misspelled flag or unquoted path can otherwise echo private text on stderr.
         args = sys.argv[1:] if args is None else args
-        if not args or args[0] not in ("frais", "fee-check", "bilan", "brief", "serie", "series", "lots", "tickets"):
+        if not args or (args[0] not in CHECKS and args[0] not in ("frais", "fee-check")):
             return super().parse_args(args, namespace)
         from contextlib import redirect_stderr
         from io import StringIO
@@ -55,9 +71,9 @@ class ReplayParser(argparse.ArgumentParser):
                 message = ("Arguments invalides ou répétés. Mets le chemin ou la question entre guillemets. "
                            "Voir frais --help." if args[0] == "frais" else
                            "Invalid or repeated arguments. Quote the path or question. See fee-check --help.")
-                if args[0] in ("bilan", "brief", "serie", "series", "lots", "tickets"):
+                if args[0] in CHECKS:
                     message = (f"Arguments invalides ou répétés. Voir {args[0]} --help."
-                               if args[0] in ("bilan", "serie", "lots")
+                               if args[0] == CHECKS[args[0]][0]
                                else f"Invalid or repeated arguments. See {args[0]} --help.")
                 print(message, file=sys.stderr)
             raise
@@ -69,12 +85,8 @@ def parser():
     sub = a.add_subparsers(dest="cmd", required=True)
     import before_buy
     before_buy.register(sub)
-    import trade_brief
-    trade_brief.register(sub)
-    import paper_series
-    paper_series.register(sub)
-    import paper_tickets
-    paper_tickets.register(sub)
+    for _, _, module, _ in PAPER_CHECKS:
+        module.register(sub)
     p = sub.add_parser("example", help="FICT in one screen, offline / Fiche FICT hors ligne")
     view = p.add_mutually_exclusive_group()
     view.add_argument("--lang", choices=("en", "fr"), default="en", help="Terminal language / Langue")
@@ -391,15 +403,8 @@ def analyze(a):
 
 
 def execute(a):
-    if a.cmd in ("bilan", "brief"):
-        from trade_brief import command
-        return command(a)
-    if a.cmd in ("lots", "tickets"):
-        from paper_tickets import command
-        return command(a)
-    if a.cmd in ("serie", "series"):
-        from paper_series import command
-        return command(a)
+    if a.cmd in CHECKS:
+        return CHECKS[a.cmd][1].command(a)
     if a.cmd in ("frais", "fee-check"):
         from before_buy import check
         return check(a)
@@ -586,13 +591,8 @@ def main(argv=None):
                      else rehearsal_lines(result, args.summary))
             print("\n".join(lines))
             return 0
-        if args.cmd in ("bilan", "brief", "serie", "series", "lots", "tickets"):
-            if args.cmd in ("bilan", "brief"):
-                from brief_view import answer
-            elif args.cmd in ("lots", "tickets"):
-                from paper_tickets import answer
-            else:
-                from paper_series import answer
+        if args.cmd in CHECKS:
+            answer = CHECKS[args.cmd][2]
             print(json.dumps(result, indent=2, allow_nan=False, ensure_ascii=False) if args.json
                   else answer(result, args.language))
             return 0 if result["state"] == "ESTIMATE" else 2

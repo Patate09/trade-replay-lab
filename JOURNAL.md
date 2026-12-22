@@ -124,3 +124,9 @@ Le validateur officiel de structure du skill et les 135 tests ciblés passent su
 Une relecture indépendante a reproduit la confusion entre « dix actions à 500 € » et « 500 € pour les dix actions », des plafonds assimilés à du capital hors frais et des consignes anglaises ambiguës sur les unités. Le contrôle intégral en cours a refusé la différence entre Git et les modifications locales. Son résultat ne valide pas cette correction.
 
 Le vérificateur garde une quantité isolée de un à dix écrite en français ou en anglais, demande une précision sur les totaux ambigus et suspend tout cas de plafond ou de frais inclus. Le verbe anglais « be » ne suffit plus à identifier une entité belge. Les trois parcours structurés précisent qu’un prix de 50 € s’écrit 50.00. Les nouvelles formulations ont d’abord échoué. Les 65 tests ciblés passent après les corrections. Les neuf exercices et les calculs des deux README ont aussi été relus à partir de données fictives. Ces vérifications ne prouvent pas que toutes les formulations possibles sont comprises.
+
+## 2026-12-22 · Distinguer une hausse du solde d’un gain
+
+Le cas d’essai devait retrouver une perte de 70 EUR malgré une hausse du compte de 430 EUR et un apport de 500 EUR. Les commandes `apports` et `flows` l’affichent, puis isolent le chemin d’une unité investie et l’écart avec les mêmes flux laissés en espèces sans intérêts. Les coûts manquants restent inconnus. Le routage commun des commandes anonymes protège aussi les erreurs d’arguments.
+
+Le premier essai échouait en l’absence du module. Les 61 tests ciblés de flux, séries, ordres séparés, bilan et question passent ensuite. Les huit tests de flux couvrent entre autres 125 chemins comparés à un calcul rationnel indépendant, les retraits, les frais déjà prélevés et le risque de double compte. Les deux démos ont été lancées hors ligne. Cette vérification ne mesure pas la compréhension humaine.
