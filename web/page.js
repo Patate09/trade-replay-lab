@@ -133,11 +133,41 @@
         get("choices").replaceChildren(...choices);
     }
 
+    function showRebound(result, entry, sale) {
+        const quantity = entry.quantity;
+        const unit = quantity === null ? " au total (théorique)" : " par action";
+        if (result.state === "zero") {
+            put("scenario-rebound", "À partir de zéro, aucune hausse en pourcentage ne peut être calculée.");
+        } else if (result.state === "unavailable") {
+            put("scenario-rebound", "Aucun seuil sans perte dans les limites du barème et du calcul (un milliard d’euros au total).");
+        } else if (result.state === "covered") {
+            put("scenario-rebound", "La mise est déjà couverte après courtage à " + display(result.from_price) + unit + ".");
+        } else {
+            const rate = result.rise_pct < 0.0001 ? "Moins de 0,0001 %" : percentage(result.rise_pct);
+            const prior = (Math.round(result.to_price * 100) - 1) / 100;
+            put("scenario-rebound", rate + " de hausse brute pour retrouver la mise.");
+            const line = quantity > 1 ? " pour " + quantity.toLocaleString("fr-FR") + " actions" : "";
+            put("scenario-rise", "De " + display(result.from_price) + " à " + display(result.to_price) + unit +
+                ", soit " + change(result.rise_eur) + line + ".");
+            let back = "";
+            if (sale.gross < 0) {
+                const percent = -Math.round(sale.gross * 100) * 100 / Math.round(sale.value * 100);
+                const gain = percent < 0.0001 ? "Moins de 0,0001 %" : percentage(percent);
+                back = gain + " ramène à la valeur d’achat, soit " + change(entry.unchanged_net) + " net. ";
+            }
+            put("scenario-check", back + "À " + display(prior) + ", le net est de " + change(result.prior_net) +
+                ". Au seuil, il est de " + change(result.at_price) + ". Une seule revente, sans rachat." +
+                " Courtage recalculé à chaque prix.");
+            get("scenario-rise").hidden = get("scenario-check").hidden = false;
+        }
+    }
+
     function explore() {
         const panel = get("scenario");
         panel.hidden = !purchase;
         get("scenario-result").hidden = get("scenario-error").hidden = true;
-        for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error"]) {
+        get("scenario-rise").hidden = get("scenario-check").hidden = true;
+        for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error", "rebound", "rise", "check"]) {
             put("scenario-" + id, "");
         }
         exitField.removeAttribute("aria-invalid");
@@ -154,9 +184,11 @@
         put("scenario-label", units ? "Prix de revente fictif par action" : "Valeur totale de revente fictive");
         for (const button of moves) button.setAttribute("aria-pressed", String(Number(button.dataset.move) === move));
         const request = move === null ? {exit: exitField.value} : {move_pct: move};
-        let sale;
+        let sale, rebound;
         try {
-            sale = checkFees(row, units ? String(entry.quantity) : null, price.toFixed(2), request);
+            const quantity = units ? String(entry.quantity) : null;
+            sale = checkFees(row, quantity, price.toFixed(2), request);
+            rebound = checkRebound(row, quantity, price.toFixed(2), request);
         } catch (error) {
             const messages = {
                 exit: "Saisissez un montant en euros, positif ou nul, avec deux décimales au maximum.",
@@ -185,10 +217,15 @@
         get("scenario-debit").hidden = sale.exit_commission <= sale.value;
         get("scenario-rounding").hidden = !sale.rounded_down;
         if (sale.rounded_down) {
+            const cents = Math.round(entry.gross_entry * 100);
+            const actual = (Math.round(sale.value * 100) - cents) * 100 / cents;
+            const effective = actual < 0 ? percentage(-actual).replace("+", "−")
+                : actual > 0 ? percentage(actual) : "0 %";
             put("scenario-rounding", "La variation donne " + display(sale.before_tick)
                 + (units ? " par action" : " au total") + ". Montant ramené au centime inférieur, soit "
-                + display(execution) + ".");
+                + display(execution) + ". Variation effective " + effective + ".");
         }
+        showRebound(rebound, entry, sale);
         get("scenario-result").hidden = false;
     }
 
@@ -240,7 +277,7 @@
             buttons[0].focus();
         });
         get("defi").hidden = false;
-        // Only this one constant fragment has meaning. Never pass amounts through a URL.
+        // Only constant fragments select a view. Never pass amounts through a URL.
         function switchView() {
             const solo = location.hash === "#defi";
             get("main").classList.toggle("challenge-view", solo);
@@ -462,4 +499,19 @@
     reset();
     get("app").hidden = false;
     challenge();
+
+    function openScenario(fresh) {
+        if (location.hash !== "#scenario") return;
+        // A direct link starts a fictional exercise. In-page navigation
+        // must never replace a typed price or any purchase settings.
+        if (fresh) move = -20;
+        const panel = get("scenario");
+        panel.open = true;
+        explore();
+        requestAnimationFrame(() => {
+            if (location.hash === "#scenario") (panel.hidden ? get("answer") : panel).scrollIntoView({block: "start"});
+        });
+    }
+    openScenario(true);
+    window.addEventListener("hashchange", () => openScenario(false));
 })();

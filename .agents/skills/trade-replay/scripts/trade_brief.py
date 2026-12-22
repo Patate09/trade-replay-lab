@@ -7,7 +7,7 @@ import sys
 from dataclasses import replace
 from decimal import Decimal, ROUND_FLOOR
 
-from before_buy import TICK, SingleValue, calculate, commission, quote_outcome, threshold
+from before_buy import TICK, SingleValue, calculate, commission, first_covered, quote_outcome, threshold
 from common import RELEASE, Problem
 from fee_question import Purchase, QuestionError, checked_day, number, resolve
 from passive_days import compare as compare_days
@@ -23,8 +23,9 @@ EXERCISES = {
     "risk": {**DEMO, "target": "51", "stop": "49", "gap": "47", "budget": "501", "loss_limit": "20"},
     "compare": {**DEMO, "compare_tariff": "BOLERO-BRU", "parts": 10, "move_pct": "1"},
     "step": {**DEMO, "quantity": 1, "unit_price": "990", "tariff": "BOLERO-DE", "exit": "1000.01"},
+    "rebound": {**DEMO, "move_pct": "-20"},
 }
-ALIASES = {"defi": "challenge", "risque": "risk", "comparer": "compare", "palier": "step"}
+ALIASES = {"defi": "challenge", "risque": "risk", "comparer": "compare", "palier": "step", "rebond": "rebound"}
 LIMIT = Decimal("1000000000")
 MAX_BYTES = 8192
 
@@ -37,6 +38,7 @@ def register(sub):
         mode = p.add_mutually_exclusive_group(required=True)
         mode.add_argument("--demo", action=SingleValue, choices=(*EXERCISES, *ALIASES), help="Exercice fictif / Fictional case")
         mode.add_argument("--stdin", action="store_true", help="Un objet JSON anonyme / One anonymous JSON object")
+        mode.add_argument("--question", action=SingleValue, help="Achat et variation fictifs / Paper purchase and move")
         p.add_argument("--json", action="store_true", help="Réponse JSON / JSON response")
 
 
@@ -172,7 +174,34 @@ def limits(data, debit, exits):
     return result
 
 
-def _summarize(entry, data, prices, *, parts=1):
+def _rebound(entry, costs, buy, price, net):
+    """Reprice one alternative resale of the original position, starting at an explicit exit."""
+    result = dict(state="zero" if not price else "unavailable", from_price=float(price),
+                  to_price=None, rise_eur=None, rise_pct=None, at_price=None, prior_net=None)
+    if not price:
+        return result
+    if net >= 0:
+        return dict(result, state="covered", to_price=float(price), rise_eur=0, rise_pct=0, at_price=net)
+
+    quantity = entry.quantity or 1
+    step = quantity * TICK
+    last = int(LIMIT // step)
+    ends = [min(last, int(decimal(upper) // step)) for upper, _, _ in costs.brackets] or [last]
+    # The first threshold from entry may be below today's losing price after a fee jump.
+    tick, covered, prior = first_covered(
+        int(price // TICK) + 1, ends, step, entry.amount + buy,
+        lambda p: commission(costs, quantity * p, quantity, False),
+        lambda p: quote_outcome(entry, costs, buy, p),
+    )
+    if covered is None:
+        return result
+    level = tick * TICK
+    rise = quantity * (level - price)
+    return dict(result, state="below", to_price=float(level), rise_eur=float(rise),
+                rise_pct=float(rise * 100 / (quantity * price)), at_price=covered["net"], prior_net=prior["net"])
+
+
+def _summarize(entry, data, prices, *, parts=1, with_rebound=False):
     """Same quantity and entry price, one resale. Separate cash envelopes for alternatives."""
     try:
         costs, source = resolve(entry)
@@ -213,14 +242,18 @@ def _summarize(entry, data, prices, *, parts=1):
             passive["provenance"] = "user_declared_not_live_verified"
             interest = decimal(passive["savings"]["net"])
             passive["exit_minus_savings"] = {key: float(decimal(x["net"]) - interest) for key, x in exits.items()}
-    return base, dict(exits=exits, two_outcomes=two_outcomes(exits), limits=limits(data, debit, exits),
-                      passive=passive)
+    facts = dict(exits=exits, two_outcomes=two_outcomes(exits), limits=limits(data, debit, exits), passive=passive)
+    # A quoted exit takes precedence over a distinct percentage exercise. Keep both exits intact.
+    key = "exit" if "exit" in prices else "move"
+    if with_rebound and key in prices:
+        facts["rebound"] = _rebound(entry, costs, buy, prices[key], exits[key]["net"])
+    return base, facts
 
 
 def calculate_brief(data):
     entry = parse_purchase(data)
     prices, assumptions = scenario_prices(data, entry)
-    base, facts = _summarize(entry, data, prices)
+    base, facts = _summarize(entry, data, prices, with_rebound=True)
     result = dict(state="ESTIMATE", version=RELEASE, paper_only=True, synthetic=False,
                   scope="online_equity_brokerage_only", currency="EUR", base=base, assumptions=assumptions, **facts)
     if "parts" in data:
@@ -248,10 +281,17 @@ def command(args):
     try:
         if demo:
             data = EXERCISES[ALIASES.get(demo, demo)]
+        elif getattr(args, "question", None) is not None:
+            from fee_question import read_move_question
+
+            data = read_move_question(args.question)
         else:
             data = read_input(sys.stdin)
         return {**calculate_brief(data), "synthetic": bool(demo)}
     except QuestionError as exc:
+        if exc.missing:
+            return dict(state="INCOMPLETE", paper_only=True, version=RELEASE, synthetic=bool(demo),
+                        reason=exc.reason, missing=list(exc.missing), message=exc.message(args.language))
         reason = exc.reason
     except Problem:
         reason = "range"

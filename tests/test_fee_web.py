@@ -10,19 +10,19 @@ from base import ROOT, SKILL
 from before_buy import calculate, commission, quote_outcome
 from fee_question import Purchase, resolve
 from test_fee_question import BRUSSELS
-from test_fee_threshold import sample_entries, schedule
+from test_fee_threshold import CENT, fee_at, first_recovery, sample_entries, schedule
 from trade_brief import calculate_brief
 
 
 # All prices, quantities and public catalogue rows travel over stdin as data, never as code.
 BATCH = """
-const {checkFees} = require('./web/fees.js');
+const {checkFees, checkRebound} = require('./web/fees.js');
 let raw = '';
 process.stdin.setEncoding('utf8');
 process.stdin.on('data', chunk => raw += chunk);
 process.stdin.on('end', () => {
     const results = JSON.parse(raw).map(args => {
-        try { return checkFees(...args); }
+        try { return args[0] === 'rebound' ? checkRebound(...args.slice(1)) : checkFees(...args); }
         catch (error) { return {error: error.message}; }
     });
     process.stdout.write(JSON.stringify(results));
@@ -95,7 +95,7 @@ class WebFeeParity(unittest.TestCase):
             for bands in ([[1009.99, 15, 0]], [[1010, 15, 0]],
                           [[1002, 15, 0], [1006, 16, 0], [1015, 20, 0], [1020, 30, 0]])]
         inputs.extend(cls.bounds)
-        cls.moves = [(*entry, {"move_pct": pct}) for entry in cls.grid for pct in (-5, 0, 1, 5)]
+        cls.moves = [(*entry, {"move_pct": pct}) for entry in cls.grid for pct in (-20, -5, 0, 1, 5)]
         cls.custom = [
             (cls.rows[BRUSSELS], "2", "50", {"exit": "50,50"}),
             (cls.rows[BRUSSELS], "2", "50", {"exit": "0,00"}),
@@ -107,6 +107,33 @@ class WebFeeParity(unittest.TestCase):
             (cls.rows["BOLERO-DE"], "1", "990", {"exit": "1000,01"}),
             (cls.rows["BOLERO-BRU"], None, "249360", {"exit": "250000"}),
         ]
+        cls.rebounds = cls.moves + cls.custom + [
+            (cls.rows[BRUSSELS], "10", "50", {"move_pct": -20}),
+            (cls.rows[BRUSSELS], "10", "50", {"exit": "40,00"}),
+            (cls.rows[BRUSSELS], "10", "50", {"exit": "51"}),
+            (cls.rows[BRUSSELS], "1", "49.99", {"move_pct": -20}),
+            (cls.rows[BRUSSELS], "1", "998401278.97", {"exit": "999999999.99"}),
+            (cls.rows[BRUSSELS], "1", "998401278.98", {"exit": "999999999.99"}),
+            (cls.rows[BRUSSELS], "2", "500000000", {"move_pct": -20}),
+            (cls.rows[BRUSSELS], None, "1000000000", {"move_pct": 0}),
+            (de, "3", "329.99", {"exit": "333.34"}),
+            (de, None, "990", {"exit": "1 000,01"}),
+        ]
+        cls.rebound_invalid = [(args, reason) for args, reason in cls.invalid if len(args) == 4]
+        # No initial break-even in this tariff. Even a resale right at the
+        # cap cannot turn an invalid entry into a complete brief.
+        for qty in (None, "1"):
+            for sale in ("0", "250000"):
+                cls.rebound_invalid.append(((cls.rows["BOLERO-BRU"], qty, "249360.01", {"exit": sale}), "range"))
+        cls.rebound_invalid.extend([((de, "1", "990"), "exit"),
+                                    ((de, "1", "990", {"move_pct": -21}), "exit"),
+                                    ((de, "0", "990", {"exit": "991"}), "quantity"),
+                                    ((None, "1", "990", {"exit": "991"}), "tariff")])
+        cls.rebound_start = len(inputs)
+        inputs.extend(("rebound", *args) for args in cls.rebounds)
+        inputs.extend(("rebound", *args) for args, _ in cls.rebound_invalid)
+        inputs.extend(("rebound", *args, {"exit": "1000.01"}) for args in cls.bounds)
+        inputs.append(("rebound", *cls.bounds[-1], {"exit": "1015.01"}))
         inputs.extend(cls.moves + cls.custom)
         env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "NODE_PATH")}
         batch = subprocess.run(["node", "--input-type=commonjs", "-e", BATCH], cwd=ROOT, env=env,
@@ -181,6 +208,57 @@ class WebFeeParity(unittest.TestCase):
         for index, ((_, quantity, price, *scenario), reason) in enumerate(self.invalid, offset):
             with self.subTest(case=index, quantity=quantity, price=price, scenario=scenario, reason=reason):
                 self.assertEqual(self.results[index], {"error": reason})
+
+    def test_rebound_from_executed_price_against_exact_decimal_fee_bands(self):
+        limit = Decimal("1000000000")
+        for i, (row, qty, price, scenario) in enumerate(self.rebounds, self.rebound_start):
+            with self.subTest(tariff=row["id"], quantity=qty, price=price, scenario=scenario):
+                bands, count = schedule(row["fee"]), int(qty or 1)
+                start = Decimal(price)
+                if "exit" in scenario:
+                    executed = Decimal("".join(scenario["exit"].split()).replace(",", "."))
+                else:
+                    raw = start * (100 + scenario["move_pct"]) / 100
+                    executed = raw // CENT * CENT
+                current = count * executed
+                result = self.results[i]
+                if current > min(bands[-1][0], limit):
+                    self.assertEqual(result, {"error": "range"})
+                    continue
+                empty = dict(from_price=float(executed), to_price=None, at_price=None, prior_net=None,
+                             rise_eur=None, rise_pct=None)
+                if current == 0:
+                    self.assertEqual(result, dict(empty, state="zero"))
+                    continue
+                debit = count * start + fee_at(bands, count * start)
+                net = current - fee_at(bands, current) - debit
+                if net >= 0:
+                    self.assertEqual(result, dict(empty, state="covered", to_price=float(executed),
+                                                  rise_eur=0, rise_pct=0, at_price=float(net)))
+                    continue
+                step = count * CENT
+                target = first_recovery(bands, step, debit, after=current)
+                if target is None or target > limit:
+                    self.assertEqual(result, dict(empty, state="unavailable"))
+                    continue
+                self.assertEqual(result, dict(state="below", from_price=float(executed), to_price=float(target / count),
+                    rise_eur=float(target - current), rise_pct=float((target - current) * 100 / current),
+                    at_price=float(target - fee_at(bands, target) - debit),
+                    prior_net=float(target - step - fee_at(bands, target - step) - debit)))
+                self.assertLess(result["prior_net"], 0)
+                self.assertGreaterEqual(result["at_price"], 0)
+
+    def test_rebound_rejects_bad_input_and_handles_a_second_fee_jump(self):
+        offset = self.rebound_start + len(self.rebounds)
+        for i, (_, reason) in enumerate(self.rebound_invalid, offset):
+            self.assertEqual(self.results[i], {"error": reason})
+        start = offset + len(self.rebound_invalid)
+        short, exact, crossed, last = self.results[start:start + 4]
+        for result, price in ((short, 1000.01), (last, 1015.01)):
+            self.assertEqual(result, dict(state="unavailable", from_price=price, to_price=None,
+                                          rise_eur=None, rise_pct=None, at_price=None, prior_net=None))
+        self.assertEqual((exact["to_price"], exact["prior_net"], exact["at_price"]), (1010, -.01, 0))
+        self.assertEqual((crossed["to_price"], crossed["prior_net"], crossed["at_price"]), (1015, -.01, 0))
 
     def test_move_buttons_match_the_brief_at_every_sampled_fee_edge(self):
         offset = len(self.results) - len(self.custom) - len(self.moves)

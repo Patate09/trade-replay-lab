@@ -28,6 +28,33 @@ def examples(bands):
 
 
 class BriefOracle(unittest.TestCase):
+    def test_explicit_rebound_matches_independent_band_inequalities_for_each_dated_eur_tariff(self):
+        book = json.loads((SKILL / "assets/fee-book.json").read_text(encoding="utf-8"),
+                          parse_float=Decimal, parse_int=Decimal)
+        rows = [r for r in book["equity"] if r["quote"] == "EUR" and r["source"] in ("SAXO-BE", "BOLERO")]
+        self.assertEqual(len(rows), 49)
+        for row in rows:
+            bands = schedule(row["fee"])
+            for q, price, mark, *_ in examples(bands):
+                with self.subTest(tariff=row["id"], shares=q, entry=price, mark=mark):
+                    request = dict(quantity=q, unit_price=str(price), tariff=row["id"], account="EUR",
+                                   quote="EUR", exit=str(mark))
+                    rebound = calculate_brief(request)["rebound"]
+                    value, step = q * mark, q * CENT
+                    paid = q * price + fee_at(bands, q * price)
+                    net = value - fee_at(bands, value) - paid
+                    if net >= 0:
+                        self.assertEqual(rebound, dict(state="covered", from_price=float(mark), to_price=float(mark),
+                                                       rise_eur=0, rise_pct=0, at_price=float(net), prior_net=None))
+                        continue
+                    level = first_recovery(bands, step, paid, after=value)
+                    self.assertIsNotNone(level)
+                    prior = level - step
+                    self.assertEqual(rebound, dict(state="below", from_price=float(mark), to_price=float(level / q),
+                                                   rise_eur=float(level - value), rise_pct=float((level - value) * 100 / value),
+                                                   at_price=float(level - paid - fee_at(bands, level)),
+                                                   prior_net=float(prior - paid - fee_at(bands, prior))))
+
     def test_dated_eur_exits_and_split_purchases(self):
         book = json.loads((SKILL / "assets/fee-book.json").read_text(encoding="utf-8"),
                           parse_float=Decimal, parse_int=Decimal)

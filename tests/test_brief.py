@@ -33,7 +33,8 @@ class PaperBrief(Local):
             self.assertFalse(list(self.d.iterdir()))
 
     def test_exercises_and_numbers_survive_both_languages_without_writing(self):
-        for fr, en in (("defi", "challenge"), ("risque", "risk"), ("comparer", "compare"), ("palier", "step")):
+        for fr, en in (("defi", "challenge"), ("risque", "risk"), ("comparer", "compare"),
+                       ("palier", "step"), ("rebond", "rebound")):
             copies = []
             for name, lang, demo in (("bilan", "fr", fr), ("brief", "en", en)):
                 data = execute(parser().parse_args([name, "--demo", demo]))
@@ -49,6 +50,94 @@ class PaperBrief(Local):
                 copies.append(data)
             self.assertEqual(*copies)
         self.assertFalse(list(self.d.iterdir()))
+
+    def test_rebound_is_one_alternative_sale_from_the_mark_not_a_second_round_trip(self):
+        data = execute(parser().parse_args(["bilan", "--demo", "rebond"]))
+        self.assertEqual(data["rebound"], dict(state="below", from_price=40, to_price=50.40, rise_eur=104,
+                                               rise_pct=26, at_price=0, prior_net=-.10))
+        self.assertEqual((data["base"]["debit"], data["base"]["rise_pct"]), (502, .8))
+        self.assertEqual((data["exits"]["move"]["value"], data["exits"]["move"]["net"]), (400, -104))
+        self.assertEqual(set(data["exits"]), {"flat", "move"})
+        self.assertIsNone(data["two_outcomes"])
+        fr, en = answer(data, "fr"), answer(data, "en")
+        self.assertIn("−104,00 € net · Après variation, équilibre à +26 % (+104,00 € brut)", fr.splitlines()[0])
+        self.assertIn("−€104.00 net · After the move, break-even at +26% (+€104.00 gross)", en.splitlines()[0])
+        self.assertIn("10 × (50,40 € − 40,00 €) = 104,00 €", fr)
+        self.assertIn("104,00 € ÷ 400,00 € × 100 = +26 %", fr)
+        self.assertIn("+25 % ramène à la valeur d’achat. Il reste −4,00 € net", fr)
+        self.assertIn("+25% only restores the entry value. That leaves −€4.00 net", en)
+        self.assertIn("sans rachat", fr)
+        self.assertIn("€104.00 ÷ €400.00 × 100 = +26%", en)
+        self.assertIn("no repurchase", en)
+
+    def test_rebound_uses_the_tradable_tick_and_notional_only_remains_a_total(self):
+        d = request(dict(DEMO, unit_price="50,45", move_pct="-20,1"))
+        self.assertTrue(d["assumptions"]["move"]["rounded_down"])
+        r = d["rebound"]
+        self.assertEqual((r["from_price"], r["to_price"], r["rise_eur"]), (40.30, 50.85, 105.50))
+        self.assertAlmostEqual(r["rise_pct"], 105.5 / 403 * 100)
+        total = request(dict(gross_entry=500, tariff=DEMO["tariff"], quote="EUR", account="EUR", move_pct=-20))
+        self.assertEqual(total["rebound"], dict(state="below", from_price=400, to_price=504, rise_eur=104,
+                                                rise_pct=26, at_price=0, prior_net=-.01))
+        self.assertIn("400,00 € → 504,00 € pour la ligne", answer(total, "fr"))
+        self.assertNotIn("per share", answer(total, "en"))
+
+    def test_cent_rounding_shows_the_actual_move_in_the_verdict(self):
+        tiny = calculate_brief(dict(DEMO, quantity=10000, unit_price="0.02", move_pct=-20))
+        self.assertIn("-20 % demandée, -50 % après arrondi", answer(tiny, "fr").splitlines()[0])
+        self.assertIn("+200 % (+200,00 € brut)", answer(tiny, "fr").splitlines()[0])
+        flat = calculate_brief(dict(DEMO, quantity=1000, unit_price=1, move_pct=0.99))
+        self.assertIn("0.99% requested, 0% after rounding", answer(flat, "en").splitlines()[0])
+
+    def test_rebound_has_no_inferred_mark_or_second_case_and_preserves_a_covered_price(self):
+        for data in (DEMO, EXERCISES["risk"], dict(DEMO, target=55), dict(DEMO, stop=49)):
+            self.assertNotIn("rebound", calculate_brief(data))
+        data = calculate_brief(dict(EXERCISES["compare"], exit="51", move_pct=-20, loss_limit=5))
+        self.assertEqual(data["exits"]["move"]["net"], -104)
+        self.assertEqual(data["limits"]["loss"]["exceeded_by"], {"move": 99})
+        self.assertEqual(data["rebound"], dict(state="covered", from_price=51, to_price=51,
+                                               rise_eur=0, rise_pct=0, at_price=6, prior_net=None))
+        self.assertIn("Sortie saisie · 51,00 €", answer(data, "fr"))
+        for obj in (data["base"], data["split"], data["alternative"], *data["exits"].values()):
+            self.assertNotIn("rebound", obj)
+        exact = calculate_brief(dict(DEMO, exit="50.40"))["rebound"]
+        self.assertEqual((exact["state"], exact["at_price"], exact["prior_net"]), ("covered", 0, None))
+
+    def test_zero_and_unconfirmed_inputs_never_yield_a_percentage(self):
+        for case in (dict(exit=0), dict(move_pct=-100), dict(exit=0, move_pct=5)):
+            data = request(dict(DEMO, **case))
+            self.assertEqual(data["rebound"], dict(state="zero", from_price=0, to_price=None, rise_eur=None,
+                                                    rise_pct=None, at_price=None, prior_net=None))
+            self.assertIn("depuis zéro est indéfini", answer(data, "fr"))
+            self.assertIn("from zero is undefined", answer(data, "en"))
+        for change in (dict(quantity=None), dict(account="USD"), dict(tariff="FAKE-PRIVATE"),
+                       dict(tariff="BOLERO-BRU", quantity=1, unit_price=249361), dict(exit="1.001")):
+            data = request({**DEMO, "exit": 40, **change})
+            self.assertEqual(data["state"], "INCOMPLETE")
+            self.assertNotIn("rebound", data)
+            self.assertNotIn("FAKE-PRIVATE", json.dumps(data))
+
+    def test_rebound_after_a_losing_fee_jump_and_at_micro_euro_precision(self):
+        step = calculate_brief(EXERCISES["step"])
+        self.assertEqual(step["base"]["break_even_price"], 1000)
+        self.assertEqual(step["rebound"], dict(state="below", from_price=1000.01, to_price=1010,
+                                               rise_eur=9.99, rise_pct=999 / 1000.01, at_price=0, prior_net=-.01))
+        small = calculate_brief(dict(DEMO, quantity=1, unit_price="2496.01", exit="2500.01"))["rebound"]
+        self.assertEqual((small["prior_net"], small["at_price"], small["rise_eur"]), (-.000008, .009984, .01))
+        large = calculate_brief(dict(DEMO, tariff="SAXO-BE-VIE-SILVER", quantity=1,
+                                     unit_price="611479087.57", exit="612458237.42"))
+        self.assertEqual(large["rebound"]["rise_eur"], .01)
+        self.assertIn("+0.000000001633%", answer(large, "en"))
+
+    def test_explicit_resales_have_a_position_cap_even_when_theoretical_threshold_is_higher(self):
+        data = calculate_brief(dict(DEMO, quantity=10, unit_price=100000000, exit=100000000))
+        self.assertGreater(data["base"]["break_even_value"], 1000000000)
+        self.assertEqual(data["rebound"], dict(state="unavailable", from_price=100000000, to_price=None,
+                                               rise_eur=None, rise_pct=None, at_price=None, prior_net=None))
+        self.assertIn("1 milliard", answer(data, "fr"))
+        self.assertIn("€1 billion", answer(data, "en"))
+        edge = calculate_brief(dict(DEMO, quantity=1, unit_price=249360, tariff="BOLERO-BRU", exit="249999.99"))
+        self.assertEqual((edge["rebound"]["to_price"], edge["rebound"]["prior_net"]), (250000, -.01))
 
     def test_percentage_does_not_imply_a_profit_and_price_is_on_the_grid(self):
         d = calculate_brief(EXERCISES["challenge"])

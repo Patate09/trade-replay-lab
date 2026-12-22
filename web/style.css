@@ -70,7 +70,7 @@ summary::after { content: "+"; color: var(--green); font-size: 1.5rem; font-weig
 details[open] summary::after { content: "−" }
 .scenario-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem; padding-bottom: 1.35rem; overflow-wrap: anywhere }
 #scenario-base { font-size: .94rem; font-weight: 580 }
-.scenario-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin: .85rem 0 1rem }
+.scenario-moves { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .35rem; margin: .85rem 0 1rem }
 .scenario-moves button { min-height: 2.8rem; padding: .35rem .1rem; color: var(--deep); border-color: #9ab9a8 }
 .scenario-moves button[aria-pressed=true] { color: white; background: var(--deep); border-color: var(--deep) }
 #scenario-result { background: var(--paper); border: 1px solid var(--line); padding: 1.15rem; border-radius: 1rem }
@@ -83,6 +83,9 @@ details[open] summary::after { content: "−" }
 .scenario-context .note + .note { margin-top: .3rem }
 #scenario dl div:first-child { padding-bottom: .65rem; margin-bottom: .55rem; border-bottom: 1px solid var(--line); font-weight: 650; font-size: 1.15rem }
 #scenario-net[data-loss=true] { color: var(--rust) }
+.rebound { margin-top: .85rem; padding-top: .85rem; border-top: 1px solid var(--line); text-wrap: pretty }
+.rebound strong { line-height: 1.35; font-size: 1.06rem }
+.rebound p { margin-top: .38rem }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: var(--radius); background: var(--paper); margin-top: 1rem }
@@ -149,6 +152,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .defi-price { margin: .85rem 0; padding: .8rem; gap: .25rem }
 }
 @media (max-width: 385px) {
+    .scenario-moves button { font-size: .88rem }
     .wrap { width: 93% }
     .inputs, .detail, .result-head { padding: 1rem }
     .heading h2 { font-size: 1.13rem }

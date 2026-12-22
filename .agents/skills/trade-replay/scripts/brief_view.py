@@ -1,4 +1,6 @@
 """Bilingual terminal receipts. Agent integrations consume the same figures as JSON."""
+from decimal import Decimal
+
 from fee_question import MESSAGES
 from fee_receipt import money, percent, rule, step_notice, working
 
@@ -39,6 +41,65 @@ def _interest(value, fr):
     return money(value, fr)
 
 
+def _rebound_percent(data, fr, *, to_entry=False):
+    mark = "exit" if "exit" in data["exits"] else "move"
+    sale = data["exits"][mark]
+    rise = -sale["gross"] if to_entry else data["rebound"]["rise_eur"]
+    # A cent on a large position must not display as a zero percent rise.
+    exact = Decimal(str(rise)) * 100 / Decimal(str(sale["value"]))
+    raw = f"{exact:.{max(4, 3 - exact.adjusted())}f}".rstrip("0").rstrip(".")
+    return ("≈ " if Decimal(raw) != exact else "") + "+" + (raw.replace(".", ",") + " %" if fr else raw + "%")
+
+
+def _rebound_lines(data, fr):
+    def tr(french, english):
+        return french if fr else english
+
+    def eur(value):
+        return money(value, fr)
+
+    r = data["rebound"]
+    mark = "exit" if "exit" in data["exits"] else "move"
+    label = tr("Sortie saisie", "Entered exit") if mark == "exit" else tr("Après variation", "After the move")
+    quantity = data["base"]["quantity"]
+    unit = tr("par action", "per share") if quantity else tr("pour la ligne", "for the position")
+    start = eur(r["from_price"])
+    context = f"{label} · {start} {unit}"
+    if r["state"] == "zero":
+        yield context + tr(" · sans revente. Le pourcentage de hausse depuis zéro est indéfini.",
+                           " · no resale. A percentage rise from zero is undefined.")
+    elif r["state"] == "unavailable":
+        yield context + tr(" · aucun rattrapage dans les sorties chiffrables à partir de ce prix. "
+                           "Limites du barème et plafond de 1 milliard d’euros pour la ligne.",
+                           " · no recovery within the supported exits at or above this price. "
+                           "The tariff limits and a €1 billion position cap apply.")
+    elif r["state"] == "covered":
+        yield context + f" · {eur(r['at_price'])} net. " + tr(
+            "Courtage déjà couvert à ce prix. Hausse supplémentaire nulle.",
+            "Brokerage already covered at this price. No additional rise needed.")
+    else:
+        end, rise = eur(r["to_price"]), eur(r["rise_eur"])
+        current = data["exits"][mark]["value"]
+        pct = _rebound_percent(data, fr)
+        yield f"{label} · {start} → {end} {unit} " + tr(
+            "pour retrouver la mise après courtage.", "to recover the original outlay after brokerage.")
+        difference = f"{end} − {start}"
+        if quantity:
+            difference = f"{quantity} × ({difference})"
+        yield f"{difference} = {rise} · {rise} ÷ {eur(current)} × 100 " + ("" if pct.startswith("≈") else "= ") + pct
+        if data["exits"][mark]["gross"] < 0:
+            flat = eur(data["base"]["unchanged_net"])
+            back = _rebound_percent(data, fr, to_entry=True)
+            yield (back + tr(" ramène à la valeur d’achat. Il reste ", " only restores the entry value. That leaves ")
+                   + flat + tr(" net après courtage.", " net after brokerage."))
+        yield (tr("Net au centime précédent ", "Net one cent lower ") + eur(r["prior_net"])
+               + tr(" · net au seuil ", " · net at threshold ") + eur(r["at_price"]) + ".")
+        yield tr("Deux sorties alternatives pour le même achat. Un seul courtage de vente recalculé par scénario, "
+                 "sans rachat. Aucune prévision.",
+                 "Two alternative exits for the same purchase. One recalculated resale fee per scenario, "
+                 "with no repurchase. No forecast.")
+
+
 def lines(data, fr):
     def tr(french, english):
         return french if fr else english
@@ -64,15 +125,28 @@ def lines(data, fr):
         label = labels[name]
         if name == "move":
             label += " " + _pct(model["move"]["requested_pct"], fr)
+            if model["move"]["rounded_down"]:
+                label += tr(" demandée, ", " requested, ") + _pct(model["move"]["effective_pct"], fr)
+                label += tr(" après arrondi", " after rounding")
         if name == "gap" and model["gap"]["assumed"]:
             label += tr(" supposé", " assumed")
         focus.append(f"{label} {eur(marks[name]['net'])} net")
     if len(marks) == 1:
         focus.append(tr("Inchangé ", "Flat ") + eur(base["unchanged_net"]))
-    focus.append(tr("Seuil ", "Threshold ") + percent(base, fr) + " (+" + eur(base["rise_eur"])
-                 + tr(" au total)", " total)"))
+    if data.get("rebound", {}).get("state") == "below":
+        origin = tr("Depuis le prix saisi", "From the entered price") if "exit" in marks else tr(
+            "Après variation", "After the move")
+        focus.append(origin + tr(", équilibre à ", ", break-even at ") + _rebound_percent(data, fr)
+                     + " (+" + eur(data["rebound"]["rise_eur"]) + tr(" brut)", " gross)"))
+    elif "rebound" not in data:
+        focus.append(tr("Seuil ", "Threshold ") + percent(base, fr) + " (+" + eur(base["rise_eur"])
+                     + tr(" au total)", " total)"))
     focus.append(tr("À zéro sans revente ", "Zero, no resale ") + eur(base["zero_value_net"]))
     yield " · ".join([heading, *focus])
+    if "rebound" in data:
+        yield from _rebound_lines(data, fr)
+        yield (tr("Premier seuil théorique depuis l’achat ", "First theoretical threshold from purchase ") + percent(base, fr)
+               + " (+" + eur(base["rise_eur"]) + tr(" au total)", " total)"))
     if model.get("gap", {}).get("unavailable"):
         yield tr("Gap non chiffrable. Aucun cours positif inférieur au stop au pas de 0,01 €.",
                  "Gap unavailable. No positive price below the stop on the €0.01 grid.")

@@ -123,6 +123,7 @@
           <div>
             <p id="scenario-base"></p>
             <div class="scenario-moves" role="group" aria-label="Variation fictive par rapport à l’achat">
+              <button type="button" data-move="-20">−20 %</button>
               <button type="button" data-move="-5">−5 %</button>
               <button type="button" data-move="0">0 %</button>
               <button type="button" data-move="1">+1 %</button>
@@ -144,11 +145,16 @@
               </dl>
               <p id="scenario-rounding" class="note" hidden></p>
               <p id="scenario-debit" class="warning" hidden>Le courtage de sortie dépasse le prix de revente total. La vente entraînerait un débit supplémentaire selon ce barème.</p>
+              <div class="rebound">
+                <strong id="scenario-rebound"></strong>
+                <p id="scenario-rise" hidden></p>
+                <p id="scenario-check" class="note" hidden></p>
+              </div>
             </div>
           </div>
           <div class="scenario-context">
             <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
-            <p class="note">Même tarif en ligne, courtage seul. Taxes et autres frais exclus. Aucune prévision.</p>
+            <p class="note">Exemple expérimental en euros, courtage seul. Taxes et autres frais exclus. Aucune prévision ni conseil financier.</p>
           </div>
         </div>
       </details>

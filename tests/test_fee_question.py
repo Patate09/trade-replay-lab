@@ -26,6 +26,93 @@ def call(folder, *args, skill=False, env=None):
                           input=b"", capture_output=True, timeout=30)
 
 
+class ReboundQuestions(Local):
+    purchase = "10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles"
+
+    def test_move_or_explicit_price_does_not_change_fees_or_exit(self):
+        for command, text in (
+            ("bilan", self.purchase + ", si le cours baisse de 20 %, combien faut-il regagner pour retrouver ma mise après frais ?"),
+            ("bilan", self.purchase + ", le prix passe à 40 €"),
+            ("bilan", "$trade-replay Si j’achète " + self.purchase + ", si le cours baisse de 20 % ?"),
+            ("brief", "Using $trade-replay, if I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%?"),
+            ("brief", "10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%, how much to break even after fees?"),
+            ("brief", "10 shares at €50 with Saxo Belgium Bronze in Brussels, if it falls to €40, how much to break even?"),
+        ):
+            with self.subTest(text=text):
+                actual = execute(parser().parse_args([command, "--question", text]))
+                self.assertEqual(actual["state"], "ESTIMATE")
+                self.assertTrue(actual["paper_only"])
+                self.assertFalse(actual["synthetic"])
+                self.assertEqual(actual["base"]["debit"], 502)
+                self.assertEqual(actual["rebound"]["from_price"], 40)
+                self.assertEqual(actual["rebound"]["to_price"], 50.4)
+                self.assertEqual(actual["rebound"]["rise_eur"], 104)
+                self.assertEqual(actual["rebound"]["rise_pct"], 26)
+                self.assertNotIn(text, json.dumps(actual, ensure_ascii=False))
+        self.assertFalse(list(self.d.iterdir()))
+
+    def test_from_an_amount_at_a_fee_step_and_at_zero(self):
+        for text, basis, threshold in (
+            ("pour 500 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %", 400, 504),
+            ("une action à 990 € chez Bolero en Allemagne, le cours monte à 1000,01 €", 1000.01, 1010),
+            ("une action à 990 € chez Bolero en Allemagne, cours actuel 1 000,01 €", 1000.01, 1010),
+            ("one share at €990 with Bolero in Germany, current price €1 000.01", 1000.01, 1010),
+            (self.purchase + ", après une chute de 100 %", 0, None),
+            (self.purchase + ", hausse de 5 %, quel est le net après frais ?", 52.5, 52.5),
+        ):
+            with self.subTest(text=text):
+                proc = call(self.d, "bilan", "--question", text, "--json", skill=True)
+                self.assertEqual(proc.returncode, 0, proc.stdout)
+                rebound = json.loads(proc.stdout)["rebound"]
+                self.assertEqual((rebound["from_price"], rebound["to_price"]), (basis, threshold))
+        self.assertFalse(list(self.d.iterdir()))
+
+    def test_ambiguous_moves_and_changing_scope_cannot_be_ignored(self):
+        invalid = (
+            self.purchase + ", baisse de -20 %", self.purchase + ", hausse de 1 % et baisse de 3 %",
+            self.purchase + ", le cours descend à 60 €", self.purchase + ", le cours monte à 40 €",
+            self.purchase + ", la commission baisse de 20 %", self.purchase + ", le courtage baisse de 20 %",
+            self.purchase + ", le tarif du courtier baisse de 20 %", self.purchase + ", le tarif baisse de 20 %",
+            self.purchase + ", la formule baisse de 20 %", self.purchase + ", le marché baisse de 20 %",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, the broker drops by 20%",
+            self.purchase + " avec une retenue fiscale, baisse de 20 %", self.purchase + ", les frais chutent de 5 %",
+            self.purchase + " et droits de timbre, baisse de 20 %", self.purchase + ", frais de change, baisse de 20 %",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, commission drops by 20%",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, the dividend falls by 20%",
+            self.purchase + " avec TVA, baisse de 20 %", self.purchase + " avec change, baisse de 20 %",
+            "$trade-replay " + self.purchase + ", prix actuel 40 $",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, if it falls to €60",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, if it rises to €50",
+            self.purchase + ", baisse de 20 %, sauf erreur", self.purchase + ", baisse de 20 % avec TOB",
+            self.purchase + ", cours actuel 40", self.purchase + ", prix actuel 40 $",
+            self.purchase + ", si le cours baisse de 20 % et que je revends deux fois",
+            self.purchase + ", si le cours ne baisse pas de 20 %", self.purchase + ", baisse de 100,01 %",
+            self.purchase + ", baisse de 20 % avec marge", self.purchase + ", baisse de 20 % puis passe un ordre",
+            self.purchase + " et un stop à 45 €, baisse de 20 %", self.purchase + ", baisse de 20 %, code TEST-PRIVE",
+            "pour 500 € chez Saxo Belgique Bronze à Bruxelles, cours actuel 40 €",
+            "budget de 500 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %",
+            "pour 500 € frais inclus chez Saxo Belgique Bronze à Bruxelles, baisse de 20 %",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, tax, down 10%",
+            "10 shares at €50 with Saxo Belgium Bronze in Brussels, not down 10%",
+            self.purchase + "\n, baisse de 20 %", self.purchase + " " * 480 + ", baisse de 20 %",
+        )
+        for text in invalid:
+            with self.subTest(text=text):
+                refusal = execute(parser().parse_args(["bilan", "--question", text]))
+                self.assertEqual(refusal["state"], "INCOMPLETE")
+                self.assertNotIn("rebound", refusal)
+                self.assertNotIn("TEST-PRIVE", json.dumps(refusal))
+        missing = execute(parser().parse_args(["brief", "--question", "10 shares at €50 with Saxo in Brussels, down 20%"]))
+        self.assertEqual(missing["missing"], ["entity", "tier"])
+        self.assertNotIn("base", missing)
+
+    def test_ambiguous_cli_arguments_do_not_echo_the_question(self):
+        for flags in (("--demo", "rebond"), ("--stdin",), ("--question", "autre")):
+            proc = call(self.d, "bilan", "--question", "ESSAI-ANONYME", *flags)
+            self.assertEqual(proc.returncode, 2)
+            self.assertNotIn(b"ESSAI-ANONYME", proc.stdout + proc.stderr)
+
+
 class FeeQuestions(Local):
     def test_real_skill_prompt_and_only_the_explicit_invocation_are_safe_to_strip(self):
         ui = (SKILL/"agents/openai.yaml").read_text(encoding="utf-8").splitlines()

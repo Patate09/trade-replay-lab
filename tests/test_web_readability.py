@@ -27,6 +27,113 @@ def node(source):
 
 
 class ReadingOrder(unittest.TestCase):
+    def test_rebound_changes_with_the_selected_exit_and_clears_stale_results(self):
+        html = build_demo.render()
+        js, = re.findall(r"<script>(.*?)</script>", html, re.S)
+        book = re.search(r"const book = (\{[^\n]+\});", js)[1]
+        moves = re.findall(r'data-move="(-?\d+)"', html)
+        node(build_demo.load("fees.js") + "\nconst book = " + book + ";\n" +
+             "const presets = " + json.dumps(moves) + ";\n" + r"""
+const assert = require("node:assert/strict");
+const el = () => ({
+    events: {}, dataset: {}, attrs: {}, hidden: false, value: "",
+    setAttribute(k,v) {this.attrs[k] = v;}, removeAttribute(k) {delete this.attrs[k];},
+    addEventListener(name, fn) {this.events[name] = fn;}
+});
+const nodes = new Map(), get = id => {
+    if (!nodes.has(id)) nodes.set(id, el());
+    return nodes.get(id);
+};
+const put = (id, value) => get(id).textContent = value;
+const text = name => get("scenario-" + name).textContent.replace(/\s+/g, " ");
+const moves = presets.map(move => Object.assign(el(), {dataset: {move}}));
+const exitField = get("scenario-price"), recovery = {discard() {}};
+const here = {}, plans = {"SAXO-BE": "Saxo", BOLERO: "Bolero"};
+let move = -5, purchase;
+function buy(id, quantity, value) {
+    const row = book.rows.find(r => r.id === id);
+    purchase = {row, entry: checkFees(row, quantity, value)};
+}
+function enter(value) {exitField.value = value; exitField.events.input();}
+""" + js[js.index("    const number = new Intl.NumberFormat"):js.index("    const here =")] +
+             js[js.index("    function showRebound("):js.index("    function challenge()")] +
+             js[js.index('    get("scenario").addEventListener("toggle"'):js.index('    get("reset").addEventListener("click"')] + r"""
+buy(book.example, "10", "50");
+get("scenario").open = true;
+moves.find(b => b.dataset.move === "-20").events.click();
+assert.equal(text("net"), "−104,00 €");
+assert.equal(exitField.value, "40,00");
+assert.match(text("rebound"), /\+26,00 %/);
+assert.match(text("rise"), /40,00 € à 50,40 € par action.*\+104,00 € pour 10 actions/);
+assert.match(text("check"), /\+25,00 % ramène à la valeur d’achat, soit −4,00 € net/);
+assert.match(text("check"), /50,39 €.*−0,10 €.*0,00 €.*sans rachat/);
+const expected = text("rise");
+enter("40,00"); assert.equal(text("rise"), expected);
+enter("51");
+assert.equal(text("net"), "+6,00 €");
+assert.match(text("rebound"), /déjà couverte/);
+assert.ok(get("scenario-rise").hidden && get("scenario-check").hidden);
+enter("0");
+assert.match(text("rebound"), /zéro/);
+assert.equal(text("sell"), "Aucune revente");
+enter("0.001");
+assert.ok(get("scenario-result").hidden && !get("scenario-error").hidden);
+for (const key of ["rebound", "rise", "check", "net"]) assert.equal(text(key), "");
+buy("BOLERO-DE", null, "990");
+enter("1000,01");
+assert.match(text("rise"), /1 010,00 € au total.*\+9,99 €/);
+assert.doesNotMatch(text("check"), /ramène/);
+assert.match(text("check"), /1 009,99 €.*−0,01 €/);
+buy(book.example, "1", "49.99");
+moves.find(b => b.dataset.move === "-20").events.click();
+assert.match(text("rounding"), /39,992 €.*39,99 €/);
+assert.match(text("rise"), /39,99 € à 53,99 €/);
+buy(book.example, "10000", "0.02");
+moves.find(b => b.dataset.move === "-20").events.click();
+assert.match(text("rounding"), /Variation effective −50,00 %/);
+assert.match(text("rebound"), /\+200,00 %/);
+buy(book.example, "1", "998401278.97");
+enter("999999999.99");
+assert.match(text("rebound"), /Moins de 0,0001 %/);
+assert.match(text("rise"), /1 000 000 000,00 € par action.*\+0,01 €/);
+buy(book.example, "2", "500000000");
+enter("400000000");
+assert.match(text("rebound"), /limites du barème et du calcul/);
+assert.ok(get("scenario-rise").hidden && get("scenario-check").hidden);
+purchase = null; explore();
+assert.ok(get("scenario").hidden && get("scenario-result").hidden);
+assert.equal(text("rebound"), "");
+""")
+
+    def test_direct_scenario_link_uses_no_url_data_and_preserves_a_typed_price_on_return(self):
+        js = build_demo.load("page.js")
+        fragment = js[js.index("    function openScenario(fresh)"):js.index("    openScenario(true);")]
+        node(r"""
+const assert = require("node:assert/strict");
+const location = {hash:"#scenario?price=9"};
+let move = -5, runs = 0, target;
+const panel = {open:false, hidden:false, scrollIntoView() {target="panel";}};
+const answer = {scrollIntoView() {target="answer";}};
+const get = id => id === "scenario" ? panel : answer;
+const requestAnimationFrame = fn => fn();
+function explore() {runs++;}
+""" + fragment + r"""
+openScenario(true);
+assert.equal(runs, 0);
+assert.equal(move, -5);
+location.hash = "#scenario";
+openScenario(true);
+assert.ok(panel.open);
+assert.equal(target, "panel");
+assert.equal(move, -20);
+move = null;
+openScenario(false);
+assert.equal(move, null);
+panel.hidden = true;
+openScenario(false);
+assert.equal(target, "answer");
+""")
+
     def test_mobile_and_keyboard_order_delivers_the_warning_with_the_result(self):
         for html, warning, control in pages():
             start = html.index('id="answer"')

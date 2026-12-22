@@ -19,6 +19,10 @@ EXAMPLE = {
 
 # Do not display a suggested broker or silently choose the cheapest row.
 MESSAGES = {
+    "brief_question": ("Décris un achat en euros avec son tarif, puis une seule variation ou un prix de revente. "
+                       "Par exemple « 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, baisse de 20 % ».",
+                       "Give one EUR purchase with its schedule, then one change or sale price. "
+                       "For example “10 shares at €50 with Saxo Belgium Bronze in Brussels, down 20%”."),
     "question": ("Quel montant hors frais, ou combien d’actions à quel prix en euros ? "
                  "Précise le courtier, la formule et la place.",
                  "What amount before fees, or how many shares at what EUR price? Include broker, plan and venue."),
@@ -279,12 +283,17 @@ def explicit_gross_total(text, count, money):
     return True
 
 
-def read_question(raw, tariff=None, day=None):
+def _question_text(raw):
     text = normalize(raw)
     # Strip only a real leading skill invocation. A dollar elsewhere is still a currency signal.
     text = re.sub(r"^(?:(?:avec|use|using) )?\$trade-replay(?=$|[\s,:])[,:\s]*", "", text)
     if not text:
         raise QuestionError("question")
+    return text
+
+
+def read_question(raw, tariff=None, day=None, *, move_entry=False):
+    text = _question_text(raw)
     if REFUSAL.search(text):
         raise QuestionError("scope")
     if FOREIGN.search(text):
@@ -355,7 +364,106 @@ def read_question(raw, tariff=None, day=None):
     name, rest = choose_schedule(text, tariff)
     if re.search(r"[0-9]", rest):
         raise QuestionError("input")
+    if move_entry:
+        _check_move_entry(rest, name)
     return Purchase(quantity, price, name, day)
+
+
+# Once the numbers and the schedule are accounted for, only purchase
+# wording can remain. A fee, dividend or another subject can fall too.
+_MOVE_WORDS = frozenset("""
+    j je ai achete acheter achat fictif fictive exemple en papier simulation au comptant
+    une un a la le les l de d des pour sur par action actions titres chaque piece unite
+    prix unitaire hors frais avant montant brut total du investis investir mets mettre
+    chez aupres avec saxo bank be belgique belge bolero place
+    bourse marche euronext ligne
+    i buy buying bought purchased purchase have if paper fictional example cash stock stocks
+    share shares amount gross for at each per worth of with in on before fees across the
+    belgium exchange online investing invest
+""".split())
+
+
+def _check_move_entry(rest, name):
+    row, _ = find("equity", name)
+    venue = row["market"]
+    allowed = _MOVE_WORDS.union(venue.lower().split(), MARKETS.get(venue, ()), [row["tier"].lower()])
+    words = re.sub(r"[.,:()']", " ", rest).split()
+    if any(word not in allowed for word in words) or re.search(r"\b(?:frais|fees)\b", re.sub(
+            r"\b(?:hors frais|avant frais|before fees)\b", "", rest)):
+        raise QuestionError("brief_question")
+
+
+# Accept one stated price change after a purchase. Never send the whole
+# sentence to the purchase parser and silently ignore an unknown condition.
+MOVE_CLAUSE = re.compile(
+    r"(?P<entry>.+?) +(?:"
+    r"(?P<down>(?:si )?(?:le (?:cours|prix) )?(?:baisse|chute|perd)(?: de)?|apres une (?:baisse|chute) de|"
+    r"(?:if )?(?:the price |it )?(?:drops?|falls?|down)(?: by)?|after a drop of)"
+    r"|(?P<up>(?:si )?(?:le (?:cours|prix) )?(?:monte|augmente|hausse)(?: de)?|apres une hausse de|"
+    r"(?:if )?(?:the price |it )?(?:rises?|up)(?: by)?)"
+    r") (?P<pct>[0-9]{1,6}(?:[.,][0-9]{1,4})?) *%(?P<tail>.*)"
+)
+PRICE_CLAUSE = re.compile(
+    r"(?P<entry>.+?) +(?P<direction>(?:si )?le (?:cours|prix) (?:passe|tombe|monte|descend) a|"
+    r"(?:cours|prix) (?:actuel|de revente) *:?|(?:if )?(?:the price |it )(?:is|falls to|rises to)|"
+    r"(?:current|sale) price *:?) +(?P<price>(?:eur |euros? )?[0-9]{1,10}(?:[.,][0-9]{1,2})?(?: (?:eur|euros?))?)"
+    r"(?P<tail>.*)"
+)
+MOVE_QUESTION = re.compile(
+    r"(?:(?:combien (?:faut[- ]il |dois[- ]je )?(?:regagner |remonter |recuperer )?|"
+    r"quelle hausse (?:faut[- ]il |est necessaire )?)(?:pour )?"
+    r"(?:retrouver (?:ma mise|mon capital)|recuperer ma mise|revenir a (?:zero|l'equilibre)|couvrir les frais)"
+    r"(?: apres (?:les )?frais)?|"
+    r"(?:how much (?:does it need to rise |must it rise |do i need |must i recover )?|what rise (?:is needed )?)"
+    r"(?:to )?(?:break even|recover my (?:initial )?(?:cash|money)|get back to even)(?: after fees)?|"
+    r"(?:quel (?:est le )?net|combien (?:me )?reste[- ]t[- ]il)(?: apres (?:les )?frais)?|"
+    r"what(?:'s| is) (?:the |my )?net(?: result)?(?: after fees)?)"
+)
+
+
+def read_move_question(raw):
+    """Plain language for a single paper scenario, in addition to the structured brief."""
+    text = _question_text(raw)
+    if REFUSAL.search(text):
+        raise QuestionError("scope")
+    if FOREIGN.search(text):
+        raise QuestionError("currency")
+    # Accept French grouped prices such as 1 000,01 € on either side.
+    text = re.sub(r"(?<=[0-9]) (?=[0-9]{3}(?:\D|$))", "", text)
+    move = MOVE_CLAUSE.fullmatch(text)
+    clause = move or PRICE_CLAUSE.fullmatch(text)
+    if not clause:
+        raise QuestionError("brief_question")
+    entry = clause["entry"].rstrip(" ,.:")
+    entry = re.sub(r"^(?:si (?=j'achete )|if (?=i buy ))", "", entry)
+    tail = clause["tail"].strip(" ,.:?!")
+    if tail and not MOVE_QUESTION.fullmatch(tail):
+        raise QuestionError("brief_question")
+    if re.search(r"\b(?:pas|non|not|never|instead|sauf|ni|mais|but|si|if|baisse|hausse|descend|"
+                 r"revends?|sell|down|drop|gain|loss|prix actuel|cours actuel|revente)\b|%", entry):
+        raise QuestionError("brief_question")
+    if re.search(r"\b(?:la|le|du|un|une|les|the|my) (?:marche|bourse|prix|place|montant|action|"
+                 r"gross|price|amount|stock|exchange|market)\b[ ,.:]*$", entry):
+        raise QuestionError("brief_question")
+    purchase = read_question(entry, move_entry=True)
+    data = {"account": "EUR", "quote": "EUR", "tariff": purchase.tariff}
+    if purchase.quantity:
+        data.update(quantity=purchase.quantity, unit_price=str(purchase.price))
+    else:
+        data["gross_entry"] = str(purchase.amount)
+    if move:
+        data["move_pct"] = ("-" if move["down"] else "") + move["pct"].replace(",", ".")
+    else:
+        token = clause["price"]
+        money = MONEY.fullmatch(token)
+        if not money:
+            raise QuestionError("currency")
+        data["exit"] = money[1] or money[2]
+        price = Decimal(data["exit"].replace(",", "."))
+        if ((re.search(r"\b(?:falls|tombe|descend)\b", clause["direction"]) and price >= purchase.price)
+                or (re.search(r"\b(?:rises|monte)\b", clause["direction"]) and price <= purchase.price)):
+            raise QuestionError("conflict")
+    return data
 
 
 def checked_day(value):
