@@ -2,6 +2,17 @@
 
 Use the working directory in the command examples as a placeholder. Write results to a new **private** directory outside the skill. Python 3.10+ suffices for CSV and the offline example. For Yahoo timestamps and RSS, Python must be able to read the IANA time zone database. On Windows, `py -3 -m pip install tzdata` is one option if the zone database is missing. Do not install dependencies without the operator's consent.
 
+## Optional anonymous purchase CSV
+
+To run the example without reading a file, use `python -B scripts/run.py frais --demo-releve --details` from the extracted skill. The fictional CSV is:
+
+```csv
+date;sens;quantite;prix_unitaire;devise;courtage;taxes;autres_frais;tarif
+2026-12-21;ACHAT;10;50,00;EUR;2,00;0,00;1,00;SAXO-BE-BRU-BRONZE
+```
+
+For a local anonymous extract, `python -B scripts/run.py frais --releve "path/sample.csv" --ligne 2 --details`. English `fee-check --statement "path/sample.csv" --row 2 --details` also accepts `date,side,quantity,unit_price,currency,commission,taxes,other_fees,tariff`. Never transmit a statement or use an account identifier. Local UTF-8 CSV only, optional BOM, semicolon or comma delimiter. Header row 1. Explicit row for multiple purchases. At most 200 purchases and 128 KiB. Keep the nine columns in order. Non-future ISO date, ACHAT or BUY, positive whole shares, EUR price and account. Record all three purchase charges separately in EUR, to cents, no percentages, no blanks. If a cost is unknown, stop. Enter the matching [dated fee ID](FEES.md) only for the hypothetical online resale. The fictional extra €1 above is an expense on the receipt, never a provider tariff. No implicit sale taxes. No portfolio tracking or sale matching.
+
 ## Decision card and paper journal
 
 For the built-in FICT exercise run `python -B scripts/run.py example` or `python -B scripts/run.py example --lang fr`. Use `python -B scripts/run.py example --json` for exactly the same `trade-card/1` data as the explicit FICT card below. The exercise accepts no file arguments and makes no reservation. A successful command can return a BLOCK verdict. Read [the first steps](../SKILL.md#start-with-one-question) before supplying an anonymous paper case.

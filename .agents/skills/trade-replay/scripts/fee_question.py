@@ -44,6 +44,20 @@ MESSAGES = {
     "scope": ("Calcul sur papier uniquement. Je peux vérifier les frais d’actions au comptant en euros "
               "ou montrer un exemple fictif avec --demo. Aucun ordre ni conseil.",
               "Paper only. I can check cash-equity fees in EUR or show a fictional --demo. No orders or advice."),
+    "statement_args": ("Mets le chemin du CSV entre guillemets et ne joins pas de question.",
+                       "Quote the local CSV path and omit the question."),
+    "local": ("Lecture refusée. Utilise un CSV anonyme local, hors dossier synchronisé, sans lien, "
+              "de 128 Kio maximum, ou essaie --demo-releve.",
+              "Cannot read this location. Use a local anonymous unlinked CSV outside synced folders "
+              "(maximum 128 KiB), or try --statement-demo."),
+    "csv": ("Format de relevé invalide. Vérifie le modèle CSV UTF-8 et les 9 colonnes obligatoires. "
+            "N’envoie aucun relevé. Exemple fictif avec --demo-releve.",
+            "Invalid statement. Check the UTF-8 template and all 9 required fields. "
+            "Do not send statements. Try --statement-demo."),
+    "line": ("Choisis un seul achat avec --releve et --ligne N. L’en-tête est la ligne 1.",
+             "Select one purchase using --statement and --row N. The header is row 1."),
+    "buy": ("Le modèle accepte uniquement des achats au comptant indépendants, une ligne par achat.",
+            "Only independent cash purchases are supported, one per row."),
     "service": ("Ce calcul couvre un achat puis une revente en ligne au tarif ordinaire. "
                 "La place spéciale, le canal ou le type d’ordre indiqué exige un autre barème.",
                 "This check covers one online purchase and one online resale at the ordinary rate. "

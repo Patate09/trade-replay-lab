@@ -1,12 +1,22 @@
 """Offline, commission-only entry point for first-time users."""
 from __future__ import annotations
 
+import argparse
 import re
 import sys
 from decimal import Decimal
 
 from common import RELEASE, Problem
 from fee_question import EXAMPLE, MESSAGES, QuestionError, read_question, resolve
+
+
+class SingleValue(argparse.Action):
+    """Do not silently replace a path, line number, tariff or valuation date."""
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        if getattr(namespace, self.dest, None) is not None:
+            parser.error("Option répétée / Duplicate option")
+        setattr(namespace, self.dest, values)
 
 
 def register(sub):
@@ -16,9 +26,15 @@ def register(sub):
                            epilog=f'{name} "{EXAMPLE[lang]}"')
         p.set_defaults(language=lang)
         p.add_argument("question", nargs="?", help="Une question entre guillemets / Quoted question")
-        p.add_argument("--tarif", "--tariff", dest="tariff", help="Code du barème / Schedule ID")
-        p.add_argument("--date", help="Date de calcul AAAA-MM-JJ / As of YYYY-MM-DD")
+        p.add_argument("--tarif", "--tariff", dest="tariff", action=SingleValue, help="Code du barème / Schedule ID")
+        p.add_argument("--date", action=SingleValue, help="Date de calcul AAAA-MM-JJ / As of YYYY-MM-DD")
         p.add_argument("--demo", action="store_true", help="Exemple hors ligne / Offline example")
+        p.add_argument("--releve", "--statement", dest="statement", action=SingleValue, metavar="CSV",
+                       help="Achats anonymisés, CSV local uniquement / Local anonymous purchases CSV only")
+        p.add_argument("--ligne", "--row", dest="line", action=SingleValue, metavar="N",
+                       help="Ligne du fichier, 2 pour le premier achat / CSV row, 2 for the first purchase")
+        p.add_argument("--demo-releve", "--statement-demo", dest="demo_statement", action="store_true",
+                       help="Lire un relevé fictif intégré / Parse a built-in mock statement")
         output = p.add_mutually_exclusive_group()
         output.add_argument("--details", action="store_true", help="Calcul et source / Show working and source")
         output.add_argument("--json", action="store_true", help="Résultat structuré / Machine-readable result")
@@ -88,7 +104,7 @@ def threshold(purchase, costs, entry_charges):
 
     # The common engine searches each band separately. Check its proposed crossing
     # in decimal money as an extra guard against rounding at an exact grid point.
-    first = costs.break_even(float(purchase.price), q, float(TICK))
+    first = costs.break_even(float(purchase.price), q, float(TICK), entry_debit=float(entry + entry_charges))
     price = Decimal(str(first)).quantize(TICK)
     if outcome(price)["net"] < 0:
         price += TICK
@@ -118,22 +134,38 @@ def threshold(purchase, costs, entry_charges):
                 at_break_even=at, previous_tick=previous, later_loss=later_loss)
 
 
-def calculate(purchase):
+def calculate(purchase, recorded=None):
     costs, source = resolve(purchase)
     q = purchase.quantity or 1
-    buy = commission(costs, purchase.amount, q, True)
     sell = commission(costs, purchase.amount, q, False)
-    return dict(state="ESTIMATE", tariff=source, scope="brokerage_only", currency="EUR",
+    extra = {}
+    if recorded is None:
+        buy = charges = commission(costs, purchase.amount, q, True)
+        scope = "brokerage_only"
+    else:
+        if purchase.quantity is None or recorded.day > source["as_of"]:
+            raise QuestionError("when")
+        buy, charges = recorded.brokerage, recorded.total
+        scope = "recorded_entry_and_exit_brokerage"
+        extra["statement"] = dict(date=recorded.day, line=recorded.line, source="local_csv",
+                                  taxes=float(recorded.taxes), other_fees=float(recorded.other),
+                                  total_charges=float(charges), exit_taxes_included=False)
+    return dict(state="ESTIMATE", tariff=source, scope=scope, currency="EUR",
                 quantity=purchase.quantity, unit_price=float(purchase.price) if purchase.quantity else None,
                 gross_entry=float(purchase.amount), entry_commission=float(buy),
-                exit_commission_unchanged=float(sell), debit=float(purchase.amount + buy),
+                exit_commission_unchanged=float(sell), debit=float(purchase.amount + charges),
                 unchanged_credit=float(purchase.amount - sell),
-                unchanged_net=float(-buy - sell), zero_value_net=float(-purchase.amount - buy), **threshold(purchase, costs, buy))
+                unchanged_net=float(-charges - sell), zero_value_net=float(-purchase.amount - charges),
+                **extra, **threshold(purchase, costs, charges))
 
 
 def check(args):
-    envelope = dict(version=RELEASE, paper_only=True, synthetic=args.demo)
+    envelope = dict(version=RELEASE, paper_only=True, synthetic=args.demo or args.demo_statement)
     try:
+        if args.statement is not None or args.demo_statement or args.line is not None:
+            from fee_statement import request_statement
+            purchase, observed = request_statement(args)
+            return {**envelope, **calculate(purchase, recorded=observed)}
         return {**envelope, **calculate(request(args))}
     except QuestionError as error:
         return {**envelope, "state": "INCOMPLETE", "reason": error.reason,

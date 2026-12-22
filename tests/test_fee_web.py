@@ -67,6 +67,7 @@ class WebFeeParity(unittest.TestCase):
             (cls.rows[BRUSSELS], "1 000", "0,50"),
             (cls.rows[BRUSSELS], None, "1\u00a0000,50"),
             (cls.rows[BRUSSELS], "2", "500 000 000,00"),
+            (cls.rows[BRUSSELS], None, "1 000 000 000,00"),
             (cls.rows["SAXO-BE-VIE-SILVER"], "1", "611 479 087,57"),
             (cls.rows["BOLERO-DE"], "1", "990,00"),
             (cls.rows["BOLERO-DE"], "1", "990,01"),

@@ -23,9 +23,9 @@ On Windows use the path to your existing Python interpreter instead of `python3`
 
 | Périmètre 0.8.0 | Fichiers | Composition |
 | --- | ---: | --- |
-| Skill | 76 | `FILES` dans le dossier du skill |
-| Laboratoire | 142 | Skill et `TOP` avec documentation, outils et tests |
-| Révision Git | 147 | Laboratoire et `REPOSITORY_ONLY` avec trois modèles de signalement, un modèle de revue et le workflow |
+| Skill | 77 | `FILES` dans le dossier du skill |
+| Laboratoire | 146 | Skill et `TOP` avec documentation, outils et tests |
+| Révision Git | 151 | Laboratoire et `REPOSITORY_ONLY` avec trois modèles de signalement, un modèle de revue et le workflow |
 
 Les sorties, bases SQLite et fichiers associés, registres, historiques, identifiants et archives locales ne font partie d’aucune liste. Le contrôle teste 50 chemins privés contre les exclusions du dépôt. Inspecter aussi les ajouts et l’historique avant tout partage. Un contrôle de chemins et de motifs ne suffit pas à exclure tout contenu confidentiel.
 

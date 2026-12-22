@@ -31,6 +31,19 @@ Brokerage only · minimum rise +0.80% (+€4.00 total) · threshold €50.40 per
 
 Use `python -B replay.py fee-check --demo --details` for the working and source. If you only know the amount before fees, try “€500 worth with Saxo Belgium Bronze in Brussels”. The result is a theoretical **€504 resale value for the whole position**, without inventing a quantity or a unit price. The check stops when the plan, venue or dated terms are missing. [Schedules and limitations](.agents/skills/trade-replay/references/FEES.md) · [Example test](tests/test_fee_receipt.py).
 
+## Read a fictional purchase locally
+
+Try `python -B replay.py fee-check --statement-demo --details`. The built-in fixture is exactly this CSV.
+
+```csv
+date;sens;quantite;prix_unitaire;devise;courtage;taxes;autres_frais;tarif
+2026-12-21;ACHAT;10;50,00;EUR;2,00;0,00;1,00;SAXO-BE-BRU-BRONZE
+```
+
+The example records a €2 purchase commission, €0 tax and €1 of other fictional costs. The last amount is a test input with no associated rate. The debit is `500 + 2 + 0 + 1 = €503`. At an unchanged price the resale returns `500 − 2 = €498`, a **€5 loss**. Only the hypothetical exit uses the [dated Brussels schedule](.agents/skills/trade-replay/references/FEES.md). The first price covering these costs is **€50.50 per share, up €5 total or 1%**. Zero recovery without a resale would lose €503. Exit tax and personal taxation are excluded.
+
+For a matching local file use `python -B replay.py fee-check --statement "path/sample.csv" --row 2 --details`. Only use an anonymous extract in the [local format](docs/releve.md) outside the checkout and synced folders. Never send a statement to the website, an assistant or an issue. Raw bank statements and PDFs are unsupported.
+
 ## Check the risk of loss too
 
 **BLOCK · The target covers costs, but the risk exceeds the budget by €1.13.**

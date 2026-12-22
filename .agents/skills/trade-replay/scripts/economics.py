@@ -190,8 +190,14 @@ class Costs:
     def profit(self, entry, exit_, qty, outcome):
         return self.amount(exit_, qty, False, outcome == "target") - self.amount(entry, qty, True)
 
-    def break_even(self, entry, qty, tick, limit=True, *, after=None, before=None):
-        cost = self.amount(entry, qty, True)
+    def break_even(self, entry, qty, tick, limit=True, *, after=None, before=None, entry_debit=None):
+        """Use a recorded all-in debit only when supplied. Never add a modelled buy fee to it."""
+        if entry_debit is None:
+            cost = self.amount(entry, qty, True)
+        elif type(entry_debit) in (float, int) and math.isfinite(entry_debit) and entry_debit > 0:
+            cost = entry_debit
+        else:
+            raise Problem("Débit d’entrée invalide")
         if self.brackets:
             # At a commission jump a profitable tick can be followed by a loss. Search each
             # monotone interval in order. Never bisect across a change of tariff band.

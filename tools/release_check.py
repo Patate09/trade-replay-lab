@@ -574,11 +574,32 @@ def check_fee_install(launchers, version):
         require(all(len(s.splitlines()) == 1 for s in lines) and "+0,80 %" in lines[0]
                 and "−4,00 €" in lines[0] and "+0.80%" in lines[1] and "−€4.00" in lines[1],
                 "Verdict court absent ou incomplet")
+        statement = json.loads(offline_entry(root, launcher, "frais", "--demo-releve", "--json"))
+        require(statement.get("synthetic") is True and statement.get("paper_only") is True
+                and statement.get("scope") == "recorded_entry_and_exit_brokerage"
+                and statement["statement"]["date"] == "2026-12-21" and statement["statement"]["other_fees"] == 1
+                and statement["statement"]["total_charges"] == 3 and statement["tariff"] == data["tariff"]
+                and statement["debit"] == 503 and statement["unchanged_credit"] == 498
+                and statement["unchanged_net"] == -5 and statement["break_even_price"] == 50.5
+                and statement["previous_tick"]["net"] == -.1 and statement["at_break_even"]["net"] == 0,
+                "Frais déjà comptabilisés deux fois ou source de sortie non vérifiée")
+        # A local, deliberately fictional row in a disposable non-synced directory.
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp).resolve()/"fixture 01.csv"
+            content = ("date;side;quantity;unit_price;currency;commission;taxes;other_fees;tariff\n"
+                       "2025-01-21;BUY;10;50.00;EUR;2.00;0.00;1.00;SAXO-BE-BRU-BRONZE\n").encode()
+            path.write_bytes(content)
+            local = json.loads(offline_entry(root, launcher, "fee-check", "--statement", path, "--row", "2", "--json"))
+            require(path.read_bytes() == content and list(path.parent.iterdir()) == [path]
+                    and local["synthetic"] is False and local["statement"]["date"] == "2025-01-21"
+                    and local["at_break_even"] == statement["at_break_even"] and local["debit"] == statement["debit"]
+                    and str(path.name) not in json.dumps(local), "Lecture privée du CSV incorrecte")
         if first is None:
-            first = (data, lines)
-        require(first == (data, lines) and before == installation_tree(root), "Installations ou contenus différents")
+            first = (data, lines, statement, local)
+        require(first == (data, lines, statement, local) and before == installation_tree(root),
+                "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
-                break_even_eur=50.4, unchanged_net_eur=-4)
+                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True)
 
 
 def check_examples(launchers, card):

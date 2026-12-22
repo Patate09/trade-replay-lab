@@ -31,6 +31,19 @@ Courtage seul · hausse minimale +0,80 % (+4,00 € au total) · seuil 50,40 €
 
 Avec `python -B replay.py frais --demo --details`, retrouve les formules et la source. Pour un montant hors frais seul, écris « pour 500 € chez Saxo Belgique Bronze à Bruxelles ». Le seuil est alors une valeur de revente théorique de **504 € pour l’ensemble**, sans prix unitaire inventé. Si la formule du compte, la place ou la date du tarif manquent, le calcul s’arrête. [Barèmes et limites](.agents/skills/trade-replay/references/FEES.md) · [Test de l’exemple](tests/test_fee_receipt.py).
 
+## Lire un achat fictif sur cet ordinateur
+
+Essaie `python -B replay.py frais --demo-releve --details`. L’exemple intégré contient les deux lignes suivantes.
+
+```csv
+date;sens;quantite;prix_unitaire;devise;courtage;taxes;autres_frais;tarif
+2026-12-21;ACHAT;10;50,00;EUR;2,00;0,00;1,00;SAXO-BE-BRU-BRONZE
+```
+
+Le relevé fictif indique 2 € de courtage à l’achat, 0 € de taxes saisies et 1 € d’autres frais fictifs. Ce dernier montant sert à tester le calcul. Il ne représente aucun tarif. L’achat débite `500 + 2 + 0 + 1 = 503 €`. À prix inchangé, la revente rend `500 − 2 = 498 €`, soit **−5 €**. Le [barème daté de Bruxelles](.agents/skills/trade-replay/references/FEES.md) ne sert qu’à la revente. Le premier prix qui couvre ces coûts est **50,50 € par action, soit +5 € au total ou +1 %**. À zéro sans revente, la perte serait de 503 €. Aucune taxe de sortie ni fiscalité personnelle n’est calculée.
+
+Pour lire la même structure depuis un fichier local, utilise `python -B replay.py frais --releve "chemin/essai.csv" --ligne 2 --details`. Utilise seulement un **extrait anonyme** conforme au [modèle local](docs/releve.md), hors du dépôt et des dossiers synchronisés. Aucun envoi de fichier sur le site, à un assistant ou dans un ticket. L’import ne prend pas de PDF ni de relevé bancaire brut.
+
 ## Vérifier aussi le risque de perte
 
 **BLOCK · La cible couvre les frais, mais le risque dépasse le budget de 1,13 €.**

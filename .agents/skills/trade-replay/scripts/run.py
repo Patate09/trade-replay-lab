@@ -39,8 +39,28 @@ def inputs(p):
     source.add_argument("--chart", type=Path, help="Saved Yahoo 5m chart JSON[.gz]")
 
 
+class ReplayParser(argparse.ArgumentParser):
+    def parse_args(self, args=None, namespace=None):
+        # A misspelled flag or unquoted path can otherwise echo private text on stderr.
+        args = sys.argv[1:] if args is None else args
+        if not args or args[0] not in ("frais", "fee-check"):
+            return super().parse_args(args, namespace)
+        from contextlib import redirect_stderr
+        from io import StringIO
+        try:
+            with redirect_stderr(StringIO()):
+                return super().parse_args(args, namespace)
+        except SystemExit as exc:
+            if exc.code:
+                message = ("Arguments invalides ou répétés. Mets le chemin ou la question entre guillemets. "
+                           "Voir frais --help." if args[0] == "frais" else
+                           "Invalid or repeated arguments. Quote the path or question. See fee-check --help.")
+                print(message, file=sys.stderr)
+            raise
+
+
 def parser():
-    a = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    a = ReplayParser(description=__doc__, allow_abbrev=False)
     a.add_argument("--version", action="version", version=RELEASE)
     sub = a.add_subparsers(dest="cmd", required=True)
     import before_buy

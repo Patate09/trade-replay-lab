@@ -27,15 +27,24 @@ def verdict(result, fr):
     level = money(result["break_even_price"] if unit else result["break_even_value"], fr)
     up = money(result["rise_eur"], fr)
     flat, zero = money(result["unchanged_net"], fr), money(result["zero_value_net"], fr)
+    observation = result.get("statement")
+    scope = "Courtage seul" if fr else "Brokerage only"
+    if observation:
+        if result.get("synthetic"):
+            prefix = "Relevé fictif" if fr else "Mock statement"
+        else:
+            prefix = "Relevé local" if fr else "Local statement"
+        scope = prefix + " " + observation["date"] + (
+            " + courtage seul à la revente" if fr else " + resale brokerage only")
     if fr:
         basis = "par action" if unit else "pour la ligne (théorique)"
         date = "effet " if tariff["effective_from"] else "édition "
-        line = (f"Courtage seul · hausse minimale {percent(result, fr)} (+{up} au total) · seuil {level} {basis}"
+        line = (f"{scope} · hausse minimale {percent(result, fr)} (+{up} au total) · seuil {level} {basis}"
                 f" · à prix inchangé {flat} · à zéro sans revente {zero}")
     else:
         basis = "per share" if unit else "for the position (theoretical)"
         date = "effective " if tariff["effective_from"] else "edition "
-        line = (f"Brokerage only · minimum rise {percent(result, fr)} (+{up} total) · threshold {level} {basis}"
+        line = (f"{scope} · minimum rise {percent(result, fr)} (+{up} total) · threshold {level} {basis}"
                 f" · unchanged price {flat} · zero value without resale {zero}")
     line += f" · {tariff['id']}, {date}{tariff['dated']}"
     if not tariff["effective_from"]:
@@ -82,14 +91,27 @@ def working(r, fr):
     yield words("Hypothèse papier · un achat et une revente en ligne, compte et cours EUR, sans change.",
                 "Paper scenario · one online purchase and one online resale, account and price EUR, no FX.")
     yield words("Titres", "Shares") + " · " + entry
-    yield words("Débit", "Debit") + f" · {gross} + {buy} = {eur(r['debit'])}"
+    observation = r.get("statement")
+    if observation:
+        yield (words("Achat, ligne ", "Purchase, row ") + str(observation["line"]) + " · "
+               + words("courtage ", "brokerage ") + buy + words(" + taxes ", " + taxes ")
+               + eur(observation["taxes"]) + words(" + autres frais ", " + other fees ")
+               + eur(observation["other_fees"]) + " = " + eur(observation["total_charges"]))
+        yield words("Seuls les coûts d’achat saisis sont repris. Le tarif daté sert à la revente fictive.",
+                    "Only recorded purchase costs are used at entry. Dated terms price the hypothetical resale.")
+        if r.get("synthetic"):
+            yield words("Le coût supplémentaire de 1 € est fictif. Il ne décrit aucun tarif.",
+                        "The extra €1 is a fictional expense and does not describe any tariff.")
+    charges = eur(observation["total_charges"]) if observation else buy
+    yield words("Débit", "Debit") + f" · {gross} + {charges} = {eur(r['debit'])}"
     yield words("Prix inchangé", "Unchanged price") + (
         f" · {gross} − {eur(r['exit_commission_unchanged'])} = {eur(unchanged_credit)}"
         f" · {eur(unchanged_credit)} − {eur(r['debit'])} = {eur(r['unchanged_net'])} net")
     if r["quantity"]:
         yield words("Par action", "Per share") + (
             f" · {eur(r['unit_price'])} + {eur(r['rise_per_share'])} = {eur(r['break_even_price'])}")
-    yield words("Commission à l’achat", "Entry commission") + " · " + rule(tariff["fee"], r["gross_entry"], fr)
+    if not observation:
+        yield words("Commission à l’achat", "Entry commission") + " · " + rule(tariff["fee"], r["gross_entry"], fr)
     yield words("Commission au seuil", "Commission at threshold") + " · " + rule(tariff["fee"], at["value"], fr)
     yield words("Hausse brute", "Gross rise") + (
         f" · {value} − {gross} = {eur(r['rise_eur'])} · {eur(r['rise_eur'])} / {gross} × 100 → {percent(r, fr)}")
@@ -103,8 +125,12 @@ def working(r, fr):
             yield f"{title} · {eur(level)} → {eur(row['gross'])} − {eur(row['costs'])} = {eur(row['net'])}"
     yield words("À zéro, aucune récupération ni revente. Ces pertes ne sont pas un plafond.",
                 "At zero, no recovery or resale. These losses are not a cap.")
-    yield words("Hors taxes, fiscalité personnelle, écart de prix, glissement, arrondis du courtier et autres frais.",
-                "Excludes tax, personal taxation, spread, slippage, broker rounding and other charges.")
+    if observation:
+        yield words("Revente hors taxes et autres frais. Fiscalité personnelle inconnue. Aucun taux déduit de l’achat.",
+                    "Resale excludes taxes and other charges. Personal taxation unknown. No rates inferred.")
+    else:
+        yield words("Hors taxes, fiscalité personnelle, écart de prix, glissement, arrondis du courtier et autres frais.",
+                    "Excludes tax, personal taxation, spread, slippage, broker rounding and other charges.")
     yield f"{tariff['provider']} · {tariff['market']} · {tariff['tier']} · {tariff['edition']} · {tariff['url']}"
     yield (words("Consulté le ", "Consulted ") + tariff["consulted_on"]
            + words(" · calcul au ", " · calculation as of ") + tariff["as_of"]
