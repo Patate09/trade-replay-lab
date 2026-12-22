@@ -21,6 +21,9 @@
     const rate = get("plan"), venue = get("market");
     const example = book.rows.find(row => row.id === book.example);
     const samples = [...document.querySelectorAll("[data-count]")];
+    const moves = [...document.querySelectorAll("[data-move]")];
+    const exitField = get("scenario-price");
+    let purchase = null, move = -5;
     let byUnits = true;
 
     function markets(preferred) {
@@ -126,6 +129,65 @@
             return button;
         });
         get("choices").replaceChildren(...choices);
+    }
+
+    function explore() {
+        const panel = get("scenario");
+        panel.hidden = !purchase;
+        get("scenario-result").hidden = get("scenario-error").hidden = true;
+        for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error"]) {
+            put("scenario-" + id, "");
+        }
+        exitField.removeAttribute("aria-invalid");
+        exitField.setAttribute("aria-describedby", "scenario-help");
+        if (move !== null) exitField.value = "";
+        if (!purchase || !panel.open) return;
+
+        const {row, entry} = purchase;
+        const units = entry.quantity !== null;
+        const price = entry.unit_price ?? entry.gross_entry;
+        const basis = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(price)
+            : display(price) + " avant frais";
+        put("scenario-base", basis + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
+        put("scenario-label", units ? "Prix de revente fictif par action" : "Valeur totale de revente fictive");
+        for (const button of moves) button.setAttribute("aria-pressed", String(Number(button.dataset.move) === move));
+        const request = move === null ? {exit: exitField.value} : {move_pct: move};
+        let sale;
+        try {
+            sale = checkFees(row, units ? String(entry.quantity) : null, price.toFixed(2), request);
+        } catch (error) {
+            const messages = {
+                exit: "Saisissez un montant en euros, positif ou nul, avec deux décimales au maximum.",
+                below_tick: "Le prix obtenu est inférieur à 0,01 €. Aucun prix de revente possible à ce pas.",
+                range: "Cette revente dépasse les limites du calcul ou du barème. Essayez un autre montant."
+            };
+            if (move === null) {
+                exitField.setAttribute("aria-invalid", "true");
+                exitField.setAttribute("aria-describedby", "scenario-help scenario-error");
+            }
+            put("scenario-error", messages[error.message] || "Courtage de sortie indisponible pour ce scénario.");
+            get("scenario-error").hidden = false;
+            return;
+        }
+
+        const execution = sale.unit_price ?? sale.value;
+        if (move !== null) exitField.value = execution.toFixed(2).replace(".", ",");
+        const total = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(execution)
+            + " = " + display(sale.value) : display(sale.value) + " au total (théorique)";
+        put("scenario-execution", sale.value ? "Revente de " + total : "Valeur nulle, sans revente ni récupération.");
+        put("scenario-gross", change(sale.gross));
+        put("scenario-buy", display(-entry.entry_commission));
+        put("scenario-sell", sale.value ? display(-sale.exit_commission) : "Aucune revente");
+        put("scenario-net", change(sale.net));
+        get("scenario-net").dataset.loss = String(sale.net < 0);
+        get("scenario-debit").hidden = sale.exit_commission <= sale.value;
+        get("scenario-rounding").hidden = !sale.rounded_down;
+        if (sale.rounded_down) {
+            put("scenario-rounding", "La variation donne " + display(sale.before_tick)
+                + (units ? " par action" : " au total") + ". Montant ramené au centime inférieur, soit "
+                + display(execution) + ".");
+        }
+        get("scenario-result").hidden = false;
     }
 
     function challenge() {
@@ -236,6 +298,7 @@
     }
 
     function update() {
+        purchase = null;
         const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
         const input = byUnits ? "price" : "amount";
         for (const id of ["quantity", "price", "amount", "market"]) {
@@ -252,6 +315,7 @@
             get("error").hidden = true;
             get("breakdown").hidden = get("math").hidden = get("quiz").hidden = false;
             get("no-result").hidden = true;
+            purchase = {row, entry: result};
         } catch (error) {
             const messages = {
                 venue: "Choisissez une place compatible avec cette formule.",
@@ -275,9 +339,12 @@
             put("verdict", "Calcul suspendu");
             put("feedback", "");
         }
+        explore();
     }
 
     function mode(units) {
+        // A custom unit price must never become a total, or vice versa.
+        if (units !== byUnits && move === null) move = -5;
         byUnits = units;
         get("units").hidden = !units;
         get("amount-label").hidden = units;
@@ -296,7 +363,8 @@
     function reset() {
         rate.value = planCode(example);
         markets(example.market);
-        get("math").open = get("quiz").open = false;
+        move = -5;
+        get("scenario").open = get("math").open = get("quiz").open = false;
         preset(10);
         mode(true);
     }
@@ -312,6 +380,15 @@
     venue.addEventListener("change", update);
     for (const id of ["quantity", "price", "amount"]) get(id).addEventListener("input", update);
     for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
+    get("scenario").addEventListener("toggle", explore);
+    for (const button of moves) button.addEventListener("click", () => {
+        move = Number(button.dataset.move);
+        explore();
+    });
+    exitField.addEventListener("input", () => {
+        move = null;
+        explore();
+    });
     get("reset").addEventListener("click", reset);
     get("units-mode").addEventListener("click", () => {
         if (!byUnits) {

@@ -111,6 +111,20 @@ class FeePage(TestCase):
         for doc in ("README.fr.md", "README.md", "docs/install.md"):
             self.assertIn("https://patate09.github.io/trade-replay-lab/", (ROOT/doc).read_text(encoding="utf-8"))
 
+    def test_resale_controls_are_optional_local_and_separate_from_the_fixed_challenge(self):
+        body = self.html.split('<details id="scenario">', 1)[1].split("</details>", 1)[0]
+        self.assertIn("<summary>Et si le cours bouge ?</summary>", body)
+        self.assertEqual(re.findall(r'<button type="button" data-move="(-?\d+)"', body), ["-5", "0", "1", "5"])
+        self.assertNotRegex(body, r"href=|<form\b")
+        field, = [attrs for _, attrs in self.parser.inputs if attrs.get("id") == "scenario-price"]
+        self.assertEqual((field["inputmode"], field["aria-describedby"]), ("decimal", "scenario-help"))
+        for label in ("0 %", "0 €", "ni revente ni récupération", "Variation brute", "Courtage à l’achat",
+                      "Courtage à la revente", "Résultat net", 'role="status"', 'id="scenario-result" hidden'):
+            self.assertIn(label, body)
+        self.assertLess(body.index('id="scenario-net"'), body.index('id="scenario-gross"'))
+        self.assertLess(body.index('id="scenario-net"'), body.index('id="scenario-help"'))
+        self.assertLess(self.html.index('<details id="scenario">'), self.html.index('id="defi"'))
+
     def test_fixed_challenge_has_a_data_free_link_and_hides_the_solution(self):
         challenge = self.html.split('id="defi"', 1)[1].split("</section>", 1)[0]
         self.assertIn("Le cours monte de 1 %. Est-ce que je gagne ?", challenge)

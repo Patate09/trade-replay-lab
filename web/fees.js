@@ -1,7 +1,7 @@
 /* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
  * A cent times one basis point is exactly one micro-euro. All fee comparisons
  * use these integers. Only receipt values are converted to JSON numbers. */
-function checkFees(row, quantity, price) {
+function checkFees(row, quantity, price, scenario) {
     "use strict";
     const scale = 10000n; // micro-euros per cent
     const fail = code => { throw new Error(code); };
@@ -20,7 +20,7 @@ function checkFees(row, quantity, price) {
         if (!match || (kind === "quantity" && match[2])) fail(kind);
         const whole = BigInt(match[1].replace(/ /g, ""));
         const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
-        if ((!n && kind !== "tariff") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        if ((!n && kind !== "tariff" && kind !== "exit") || (kind === "quantity" && whole > 999999999n)) fail(kind);
         return n;
     }
 
@@ -108,6 +108,27 @@ function checkFees(row, quantity, price) {
             gross: euros((total - entry) * scale), exit_commission: euros(sale),
             costs: euros(buy + sale), net: euros(net(total))
         };
+    }
+
+    // Quote the requested exit on this purchase. Treating the exit as a new
+    // purchase would also require its own break-even to fit inside the fee book.
+    if (scenario !== undefined) {
+        if (!scenario || typeof scenario !== "object" || Object.keys(scenario).length !== 1) fail("exit");
+        let raw; // hundredths of one cent
+        if (Object.hasOwn(scenario, "move_pct") && [-5, 0, 1, 5].includes(scenario.move_pct)) {
+            raw = start * BigInt(100 + scenario.move_pct);
+        } else if (Object.hasOwn(scenario, "exit")) {
+            raw = parse(scenario.exit, "exit") * 100n;
+        } else fail("exit");
+        const tick = raw / 100n; // floor to the quoted cent, as in the Python brief
+        if (raw && !tick) fail("below_tick");
+        if (tick * units > 100000000000n) fail("range");
+        // A zero valuation means no sale and no recovery. Never charge a second order.
+        const exit = tick ? outcome(tick) : {
+            unit_price: unitPrice(0n), value: 0, gross: euros(-entry * scale),
+            exit_commission: 0, costs: euros(buy), net: euros(-debit)
+        };
+        return { ...exit, before_tick: euros(raw * 100n), rounded_down: raw % 100n !== 0n };
     }
 
     const rise = (first - start) * units;

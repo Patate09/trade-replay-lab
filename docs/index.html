@@ -3,7 +3,7 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Dvz5tMNBueTyJ8iqbRj+/ehtha92G5nUgzctNdFgdy0='; style-src 'sha256-eLqfiuNaDqzctn/TJiS2g4njhYDe4G037CH/Oa0f9aU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-8M/8YbCHfVke4+Zb5WUSIsTSAGphdgCrQqqv4ThrW1g='; style-src 'sha256-teY/YYA2contMPt3QY4a0VloIHxLxO3KVRcHKXvfC7I='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#113d34">
@@ -114,6 +114,21 @@ summary { display: flex; justify-content: space-between; align-items: center; ga
 summary::-webkit-details-marker { display: none }
 summary::after { content: "+"; color: var(--green); font-size: 1.5rem; font-weight: 400; line-height: 1 }
 details[open] summary::after { content: "−" }
+.scenario-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem; padding-bottom: 1.35rem; overflow-wrap: anywhere }
+#scenario-base { font-size: .94rem; font-weight: 580 }
+.scenario-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin: .85rem 0 1rem }
+.scenario-moves button { min-height: 2.8rem; padding: .35rem .1rem; color: var(--deep); border-color: #9ab9a8 }
+.scenario-moves button[aria-pressed=true] { color: white; background: var(--deep); border-color: var(--deep) }
+#scenario-result { background: var(--paper); border: 1px solid var(--line); padding: 1.15rem; border-radius: 1rem }
+#scenario-execution { color: var(--muted); font-size: .95rem }
+#scenario dl { margin: .7rem 0 0 }
+#scenario dl div { display: flex; justify-content: space-between; gap: .18rem 1rem; flex-wrap: wrap; padding: .21rem 0 }
+#scenario dd { margin: 0 0 0 auto; text-align: right; font-weight: 620 }
+.scenario-context { grid-column: 1 / -1 }
+.scenario-context .note { margin: 0 }
+.scenario-context .note + .note { margin-top: .3rem }
+#scenario dl div:first-child { padding-bottom: .65rem; margin-bottom: .55rem; border-bottom: 1px solid var(--line); font-weight: 650; font-size: 1.15rem }
+#scenario-net[data-loss=true] { color: var(--rust) }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); margin-top: 1rem }
@@ -183,7 +198,9 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .offline { padding: .58rem }
     th, td { font-size: .81rem; padding: .58rem .42rem }
     .table-wrap { margin-inline: -.15rem }
-    #defi { grid-template-columns: minmax(0, 1fr) }
+    #defi, .scenario-grid { grid-template-columns: minmax(0, 1fr) }
+    .scenario-grid { gap: .9rem }
+    #scenario-result { padding: .9rem }
     #defi-again { width: 100% }
     .challenge-view #defi { margin: 1.15rem 0 }
     .defi-price { margin: .85rem 0; padding: .8rem; gap: .25rem }
@@ -201,7 +218,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .offline, .reset, .presets, .rings, #quiz, #defi, .caption { display: none }
+    .offline, .reset, .presets, .rings, #quiz, #defi, #scenario, .caption { display: none }
     .result-head, .hero-number, .result-head .kicker, #verdict, #verdict strong { background: white; color: black }
     body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }
@@ -311,6 +328,41 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
         </section>
       </div>
       <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
+      <details id="scenario">
+        <summary>Et si le cours bouge ?</summary>
+        <div class="scenario-grid">
+          <div>
+            <p id="scenario-base"></p>
+            <div class="scenario-moves" role="group" aria-label="Variation fictive par rapport à l’achat">
+              <button type="button" data-move="-5">−5 %</button>
+              <button type="button" data-move="0">0 %</button>
+              <button type="button" data-move="1">+1 %</button>
+              <button type="button" data-move="5">+5 %</button>
+            </div>
+            <label><span id="scenario-label">Prix de revente fictif par action</span>
+              <span class="with-euro"><input id="scenario-price" type="text" inputmode="decimal" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="scenario-help"><span>€</span></span>
+            </label>
+          </div>
+          <div role="status" aria-atomic="true">
+            <p id="scenario-error" class="warning" hidden></p>
+            <div id="scenario-result" hidden>
+              <p id="scenario-execution"></p>
+              <dl>
+                <div><dt>Résultat net</dt><dd id="scenario-net"></dd></div>
+                <div><dt>Variation brute</dt><dd id="scenario-gross"></dd></div>
+                <div><dt>Courtage à l’achat</dt><dd id="scenario-buy"></dd></div>
+                <div><dt>Courtage à la revente</dt><dd id="scenario-sell"></dd></div>
+              </dl>
+              <p id="scenario-rounding" class="note" hidden></p>
+              <p id="scenario-debit" class="warning" hidden>Le courtage de sortie dépasse le prix de revente total. La vente entraînerait un débit supplémentaire selon ce barème.</p>
+            </div>
+          </div>
+          <div class="scenario-context">
+            <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
+            <p class="note">Même tarif en ligne, courtage seul. Taxes et autres frais exclus. Aucune prévision.</p>
+          </div>
+        </div>
+      </details>
       <details id="math">
         <summary>Comment le seuil est-il calculé ?</summary>
         <div class="explanation">
@@ -382,7 +434,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
 /* Dated EUR catalogue rows supplied by the caller. No I/O or defaults.
  * A cent times one basis point is exactly one micro-euro. All fee comparisons
  * use these integers. Only receipt values are converted to JSON numbers. */
-function checkFees(row, quantity, price) {
+function checkFees(row, quantity, price, scenario) {
     "use strict";
     const scale = 10000n; // micro-euros per cent
     const fail = code => { throw new Error(code); };
@@ -401,7 +453,7 @@ function checkFees(row, quantity, price) {
         if (!match || (kind === "quantity" && match[2])) fail(kind);
         const whole = BigInt(match[1].replace(/ /g, ""));
         const n = kind === "quantity" ? whole : whole * 100n + BigInt((match[2] || "").padEnd(2, "0"));
-        if ((!n && kind !== "tariff") || (kind === "quantity" && whole > 999999999n)) fail(kind);
+        if ((!n && kind !== "tariff" && kind !== "exit") || (kind === "quantity" && whole > 999999999n)) fail(kind);
         return n;
     }
 
@@ -491,6 +543,27 @@ function checkFees(row, quantity, price) {
         };
     }
 
+    // Quote the requested exit on this purchase. Treating the exit as a new
+    // purchase would also require its own break-even to fit inside the fee book.
+    if (scenario !== undefined) {
+        if (!scenario || typeof scenario !== "object" || Object.keys(scenario).length !== 1) fail("exit");
+        let raw; // hundredths of one cent
+        if (Object.hasOwn(scenario, "move_pct") && [-5, 0, 1, 5].includes(scenario.move_pct)) {
+            raw = start * BigInt(100 + scenario.move_pct);
+        } else if (Object.hasOwn(scenario, "exit")) {
+            raw = parse(scenario.exit, "exit") * 100n;
+        } else fail("exit");
+        const tick = raw / 100n; // floor to the quoted cent, as in the Python brief
+        if (raw && !tick) fail("below_tick");
+        if (tick * units > 100000000000n) fail("range");
+        // A zero valuation means no sale and no recovery. Never charge a second order.
+        const exit = tick ? outcome(tick) : {
+            unit_price: unitPrice(0n), value: 0, gross: euros(-entry * scale),
+            exit_commission: 0, costs: euros(buy), net: euros(-debit)
+        };
+        return { ...exit, before_tick: euros(raw * 100n), rounded_down: raw % 100n !== 0n };
+    }
+
     const rise = (first - start) * units;
     return {
         quantity: quantity === null ? null : Number(units), unit_price: unitPrice(start),
@@ -530,6 +603,9 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     const rate = get("plan"), venue = get("market");
     const example = book.rows.find(row => row.id === book.example);
     const samples = [...document.querySelectorAll("[data-count]")];
+    const moves = [...document.querySelectorAll("[data-move]")];
+    const exitField = get("scenario-price");
+    let purchase = null, move = -5;
     let byUnits = true;
 
     function markets(preferred) {
@@ -635,6 +711,65 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
             return button;
         });
         get("choices").replaceChildren(...choices);
+    }
+
+    function explore() {
+        const panel = get("scenario");
+        panel.hidden = !purchase;
+        get("scenario-result").hidden = get("scenario-error").hidden = true;
+        for (const id of ["base", "execution", "gross", "buy", "sell", "net", "rounding", "error"]) {
+            put("scenario-" + id, "");
+        }
+        exitField.removeAttribute("aria-invalid");
+        exitField.setAttribute("aria-describedby", "scenario-help");
+        if (move !== null) exitField.value = "";
+        if (!purchase || !panel.open) return;
+
+        const {row, entry} = purchase;
+        const units = entry.quantity !== null;
+        const price = entry.unit_price ?? entry.gross_entry;
+        const basis = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(price)
+            : display(price) + " avant frais";
+        put("scenario-base", basis + " · " + plans[row.source] + " " + row.tier + " · " + (here[row.market] || row.market));
+        put("scenario-label", units ? "Prix de revente fictif par action" : "Valeur totale de revente fictive");
+        for (const button of moves) button.setAttribute("aria-pressed", String(Number(button.dataset.move) === move));
+        const request = move === null ? {exit: exitField.value} : {move_pct: move};
+        let sale;
+        try {
+            sale = checkFees(row, units ? String(entry.quantity) : null, price.toFixed(2), request);
+        } catch (error) {
+            const messages = {
+                exit: "Saisissez un montant en euros, positif ou nul, avec deux décimales au maximum.",
+                below_tick: "Le prix obtenu est inférieur à 0,01 €. Aucun prix de revente possible à ce pas.",
+                range: "Cette revente dépasse les limites du calcul ou du barème. Essayez un autre montant."
+            };
+            if (move === null) {
+                exitField.setAttribute("aria-invalid", "true");
+                exitField.setAttribute("aria-describedby", "scenario-help scenario-error");
+            }
+            put("scenario-error", messages[error.message] || "Courtage de sortie indisponible pour ce scénario.");
+            get("scenario-error").hidden = false;
+            return;
+        }
+
+        const execution = sale.unit_price ?? sale.value;
+        if (move !== null) exitField.value = execution.toFixed(2).replace(".", ",");
+        const total = units ? entry.quantity.toLocaleString("fr-FR") + " × " + display(execution)
+            + " = " + display(sale.value) : display(sale.value) + " au total (théorique)";
+        put("scenario-execution", sale.value ? "Revente de " + total : "Valeur nulle, sans revente ni récupération.");
+        put("scenario-gross", change(sale.gross));
+        put("scenario-buy", display(-entry.entry_commission));
+        put("scenario-sell", sale.value ? display(-sale.exit_commission) : "Aucune revente");
+        put("scenario-net", change(sale.net));
+        get("scenario-net").dataset.loss = String(sale.net < 0);
+        get("scenario-debit").hidden = sale.exit_commission <= sale.value;
+        get("scenario-rounding").hidden = !sale.rounded_down;
+        if (sale.rounded_down) {
+            put("scenario-rounding", "La variation donne " + display(sale.before_tick)
+                + (units ? " par action" : " au total") + ". Montant ramené au centime inférieur, soit "
+                + display(execution) + ".");
+        }
+        get("scenario-result").hidden = false;
     }
 
     function challenge() {
@@ -745,6 +880,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     }
 
     function update() {
+        purchase = null;
         const row = book.rows.find(item => item.id === venue.value && planCode(item) === rate.value);
         const input = byUnits ? "price" : "amount";
         for (const id of ["quantity", "price", "amount", "market"]) {
@@ -761,6 +897,7 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
             get("error").hidden = true;
             get("breakdown").hidden = get("math").hidden = get("quiz").hidden = false;
             get("no-result").hidden = true;
+            purchase = {row, entry: result};
         } catch (error) {
             const messages = {
                 venue: "Choisissez une place compatible avec cette formule.",
@@ -784,9 +921,12 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
             put("verdict", "Calcul suspendu");
             put("feedback", "");
         }
+        explore();
     }
 
     function mode(units) {
+        // A custom unit price must never become a total, or vice versa.
+        if (units !== byUnits && move === null) move = -5;
         byUnits = units;
         get("units").hidden = !units;
         get("amount-label").hidden = units;
@@ -805,7 +945,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     function reset() {
         rate.value = planCode(example);
         markets(example.market);
-        get("math").open = get("quiz").open = false;
+        move = -5;
+        get("scenario").open = get("math").open = get("quiz").open = false;
         preset(10);
         mode(true);
     }
@@ -821,6 +962,15 @@ if (typeof module !== "undefined" && module.exports) module.exports = { checkFee
     venue.addEventListener("change", update);
     for (const id of ["quantity", "price", "amount"]) get(id).addEventListener("input", update);
     for (const button of samples) button.addEventListener("click", () => preset(Number(button.dataset.count)));
+    get("scenario").addEventListener("toggle", explore);
+    for (const button of moves) button.addEventListener("click", () => {
+        move = Number(button.dataset.move);
+        explore();
+    });
+    exitField.addEventListener("input", () => {
+        move = null;
+        explore();
+    });
     get("reset").addEventListener("click", reset);
     get("units-mode").addEventListener("click", () => {
         if (!byUnits) {

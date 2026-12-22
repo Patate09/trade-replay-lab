@@ -104,3 +104,9 @@ L’exercice du stop distingue le cours, l’exécution simulée, les 18,79 € 
 Le parcours `lots` distingue les achats à plusieurs prix, le montant réellement payé par action et le seuil qui recouvre aussi la revente. Les opérations portent sur une seule ligne fictive intégralement revendue. Chaque ticket représente un ordre supposé facturé séparément. La comparaison au même brut est indisponible si le prix moyen tombe entre deux centimes ou sort du barème.
 
 Dans le deuxième exercice, le brut de 5 € laisse −1 € après deux reventes, contre +1 € après une seule revente théorique au même brut. Le test indépendant compare les montants à une autre méthode de recherche du premier prix commun. Ses 694 cas couvrent 49 tarifs datés en EUR, dont 168 cas construits autour d’un palier où une hausse supplémentaire réintroduit une perte. Ces fréquences de test ne décrivent aucun marché. Les 55 tests ciblés du parcours, du bilan, des séries et de la distribution passent.
+
+## Explorer la revente dans le navigateur
+
+La section « Et si le cours bouge ? » applique quatre variations ou un prix libre à l’achat de la page. Pour un montant seul, le prix devient une valeur totale. Le calcul à zéro exclut la revente. Un prix invalide ou hors barème efface le résultat du scénario, en gardant visible le calcul de départ lorsqu’il reste valable.
+
+Pour les 49 tarifs, le test croisé a exercé 4 644 variations. Les 4 592 sorties chiffrées concordent avec Python, 52 sont hors barème. Neuf autres prix imposés ont été vérifiés. Les 11 tests ciblés de la page et du moteur passent. Dans Edge, le net apparaît maintenant avant les explications sur écran étroit. À 320 pixels, Bolero Allemagne affiche −9,99 € au prix de 1 000,01 € pour une action fictive à 990 €. La vérification inclut les boutons, le clavier, un débit de sortie, le mode montant seul et la remise à zéro. Aucune erreur de console. L’aperçu local a été arrêté.

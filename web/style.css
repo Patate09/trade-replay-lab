@@ -101,6 +101,21 @@ summary { display: flex; justify-content: space-between; align-items: center; ga
 summary::-webkit-details-marker { display: none }
 summary::after { content: "+"; color: var(--green); font-size: 1.5rem; font-weight: 400; line-height: 1 }
 details[open] summary::after { content: "−" }
+.scenario-grid { display: grid; grid-template-columns: minmax(0, .88fr) minmax(0, 1.18fr); gap: 1.25rem; padding-bottom: 1.35rem; overflow-wrap: anywhere }
+#scenario-base { font-size: .94rem; font-weight: 580 }
+.scenario-moves { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .45rem; margin: .85rem 0 1rem }
+.scenario-moves button { min-height: 2.8rem; padding: .35rem .1rem; color: var(--deep); border-color: #9ab9a8 }
+.scenario-moves button[aria-pressed=true] { color: white; background: var(--deep); border-color: var(--deep) }
+#scenario-result { background: var(--paper); border: 1px solid var(--line); padding: 1.15rem; border-radius: 1rem }
+#scenario-execution { color: var(--muted); font-size: .95rem }
+#scenario dl { margin: .7rem 0 0 }
+#scenario dl div { display: flex; justify-content: space-between; gap: .18rem 1rem; flex-wrap: wrap; padding: .21rem 0 }
+#scenario dd { margin: 0 0 0 auto; text-align: right; font-weight: 620 }
+.scenario-context { grid-column: 1 / -1 }
+.scenario-context .note { margin: 0 }
+.scenario-context .note + .note { margin-top: .3rem }
+#scenario dl div:first-child { padding-bottom: .65rem; margin-bottom: .55rem; border-bottom: 1px solid var(--line); font-weight: 650; font-size: 1.15rem }
+#scenario-net[data-loss=true] { color: var(--rust) }
 .explanation { max-width: 850px; padding: 0 0 1.35rem; overflow-wrap: anywhere }
 .explanation p + p { margin-top: .65rem }
 .table-wrap { overflow: auto; border: 1px solid var(--line); border-radius: .8rem; background: var(--paper); margin-top: 1rem }
@@ -170,7 +185,9 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .offline { padding: .58rem }
     th, td { font-size: .81rem; padding: .58rem .42rem }
     .table-wrap { margin-inline: -.15rem }
-    #defi { grid-template-columns: minmax(0, 1fr) }
+    #defi, .scenario-grid { grid-template-columns: minmax(0, 1fr) }
+    .scenario-grid { gap: .9rem }
+    #scenario-result { padding: .9rem }
     #defi-again { width: 100% }
     .challenge-view #defi { margin: 1.15rem 0 }
     .defi-price { margin: .85rem 0; padding: .8rem; gap: .25rem }
@@ -188,7 +205,7 @@ footer { justify-content: space-between; flex-wrap: wrap; gap: .7rem; padding: 1
     .journey strong { font-size: 1.2rem }
 }
 @media print {
-    .offline, .reset, .presets, .rings, #quiz, #defi, .caption { display: none }
+    .offline, .reset, .presets, .rings, #quiz, #defi, #scenario, .caption { display: none }
     .result-head, .hero-number, .result-head .kicker, #verdict, #verdict strong { background: white; color: black }
     body { font-size: 11pt; background: white }
     .intro { padding: 1rem 0 }

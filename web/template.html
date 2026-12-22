@@ -113,6 +113,41 @@
         </section>
       </div>
       <p class="caption"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Calcul dans votre navigateur. Aucun montant saisi n’est envoyé ni enregistré par l’outil.</p>
+      <details id="scenario">
+        <summary>Et si le cours bouge ?</summary>
+        <div class="scenario-grid">
+          <div>
+            <p id="scenario-base"></p>
+            <div class="scenario-moves" role="group" aria-label="Variation fictive par rapport à l’achat">
+              <button type="button" data-move="-5">−5 %</button>
+              <button type="button" data-move="0">0 %</button>
+              <button type="button" data-move="1">+1 %</button>
+              <button type="button" data-move="5">+5 %</button>
+            </div>
+            <label><span id="scenario-label">Prix de revente fictif par action</span>
+              <span class="with-euro"><input id="scenario-price" type="text" inputmode="decimal" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="scenario-help"><span>€</span></span>
+            </label>
+          </div>
+          <div role="status" aria-atomic="true">
+            <p id="scenario-error" class="warning" hidden></p>
+            <div id="scenario-result" hidden>
+              <p id="scenario-execution"></p>
+              <dl>
+                <div><dt>Résultat net</dt><dd id="scenario-net"></dd></div>
+                <div><dt>Variation brute</dt><dd id="scenario-gross"></dd></div>
+                <div><dt>Courtage à l’achat</dt><dd id="scenario-buy"></dd></div>
+                <div><dt>Courtage à la revente</dt><dd id="scenario-sell"></dd></div>
+              </dl>
+              <p id="scenario-rounding" class="note" hidden></p>
+              <p id="scenario-debit" class="warning" hidden>Le courtage de sortie dépasse le prix de revente total. La vente entraînerait un débit supplémentaire selon ce barème.</p>
+            </div>
+          </div>
+          <div class="scenario-context">
+            <p class="note" id="scenario-help">Choisissez une variation ou saisissez un montant. À 0 %, la revente se fait au prix d’achat. À 0 €, il n’y a ni revente ni récupération.</p>
+            <p class="note">Même tarif en ligne, courtage seul. Taxes et autres frais exclus. Aucune prévision.</p>
+          </div>
+        </div>
+      </details>
       <details id="math">
         <summary>Comment le seuil est-il calculé ?</summary>
         <div class="explanation">
