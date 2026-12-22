@@ -44,6 +44,14 @@ MESSAGES = {
     "scope": ("Calcul sur papier uniquement. Je peux vérifier les frais d’actions au comptant en euros "
               "ou montrer un exemple fictif avec --demo. Aucun ordre ni conseil.",
               "Paper only. I can check cash-equity fees in EUR or show a fictional --demo. No orders or advice."),
+    "service": ("Ce calcul couvre un achat puis une revente en ligne au tarif ordinaire. "
+                "La place spéciale, le canal ou le type d’ordre indiqué exige un autre barème.",
+                "This check covers one online purchase and one online resale at the ordinary rate. "
+                "That special market, channel or order type needs different terms."),
+    "total": ("Ce prix est-il celui d’une action ou de l’achat entier ? "
+              "Indique « 10 actions à 50 € pièce » ou « pour 500 € hors frais ».",
+              "Is this one share’s price or the whole purchase? Specify “10 shares at €50 each” "
+              "or “€500 worth before fees”."),
     "input": ("Utilise un seul montant positif hors frais en euros, au centime, ou un nombre entier "
               "d’actions et un seul prix unitaire. Ne joins aucune donnée personnelle.",
               "Use one positive EUR amount before fees, to cents, or whole shares and one unit price. "
@@ -105,6 +113,9 @@ def choose_schedule(text, explicit):
     named = [s for s in codes if s.upper() in by_id]
     if len(named) > 1 or any(s.startswith(("saxo-", "bolero-", "ibkr-")) and s not in named for s in codes):
         raise QuestionError("conflict")
+    for match in re.finditer(r"\b(?:chez|aupres de|with)\s+(?:le courtier\s+)?([a-z][a-z0-9-]*)", text):
+        if match[1] not in ("saxo", "bolero", "ibkr", "interactive", "lightyear", "xtb", "nordnet", *named):
+            raise QuestionError("conflict")
     if named:
         if explicit and explicit.upper() != named[0].upper():
             raise QuestionError("conflict")
@@ -117,7 +128,12 @@ def choose_schedule(text, explicit):
     families = {name for name, aliases in (("SAXO-BE", {"saxo"}), ("BOLERO", {"bolero"}),
                 ("IBKR", {"ibkr", "interactive"}), ("LIGHTYEAR", {"lightyear"}),
                 ("XTB", {"xtb"}), ("NORDNET-FI", {"nordnet"})) if words & aliases}
-    levels = words & {"bronze", "silver", "gold", "standard"}
+    # A supplied code must not override a contradictory venue or broker in prose.
+    if words.intersection({"degiro", "revolut", "bux", "nasdaq", "nyse", "london", "londres", "swissquote",
+                           "etoro", "boursorama", "tradegate", "sydney", "toronto", "tokyo"}) or re.search(
+            r"\b(?:saxo (?:bank )?(?:france|suisse|uk|nl|fr|pays-bas)|trade republic|bourse direct|new york)\b", text):
+        raise QuestionError("conflict")
+    levels = words & {"bronze", "silver", "gold", "standard", "classic", "vip", "platinum"}
     venues = {r["market"] for r in rows if r["quote"] == "EUR" and r["source"] in ("SAXO-BE", "BOLERO")
               and (r["market"].lower() in words or words.intersection(MARKETS.get(r["market"], ())))}
     if len(families) > 1 or len(levels) > 1 or len(venues) > 1:
@@ -141,18 +157,28 @@ def choose_schedule(text, explicit):
 
 COUNT = re.compile(r"(?<![\w.,+-])([0-9]+)\s*(?:actions?\b|titres?\b|shares?\b|stocks?\b|x(?=\s*[0-9e]))")
 MONEY = re.compile(r"(?<![\w.,+-])([0-9]+(?:[.,][0-9]+)?)\s*(?:euros?|eur)\b"
-                   r"|\b(?:eur|euros?)\s*([0-9]+(?:[.,][0-9]+)?)(?![0-9])")
+                   r"|\b(?:eur|euros?)\s*([0-9]+(?:[.,][0-9]+)?)(?!\w|[.,][0-9])")
 REFUSAL = re.compile(
-    r"\b(?:levier|leverage|margin|marge|short|cfd|options?|futures?|etf|crypto|bitcoin|obligations?|bonds?|"
+    r"\b(?:levier|leverage|margin|marge|short|cfds?|options?|futures?|etfs?|trackers?|cryptos?|bitcoins?|obligations?|bonds?|"
     r"conseil|recommande|recommend|advice|garanti|guaranteed|password|identifiant|iban|token|"
     r"gratuit|gratuite|free)\b"
     r"|^(?:achete|buy|vends|revends|sell)\b|\b(?:achete|acheter|buy|vends|sell)[ -]+(?:moi|maintenant|now|for me)\b"
     r"|(?:sans frais|zero frais|no fees|frais offerts|peux[- ]tu (?:acheter|vendre)|(?:could you|please) (?:buy|sell)|achete pour moi)"
-    r"|(?:passe|execute|place|envoie)\b.{0,30}\b(?:ordre|order)\b"
+    r"|(?:passe|execute|place|envoie)\b.{0,30}\b(?:ordre|order)\b|\ba decouvert\b"
     r"|(?:dois[- ]je|faut[- ]il|devrais[- ]je)\s+(?:acheter|vendre)|should i (?:buy|sell)|signal d'achat|https?://|@"
 )
-FOREIGN = re.compile(r"[$£¥₹₽₩]|\b(?:usd|dollars?|gbp|livres?|chf|cad|yen|jpy|francs?|aud|usdollar|"
-                     r"dkk|sek|nok|pln|hkd|nzd|huf|czk|inr|cny|brl|rub|mxn|sgd|zar|try|btc|usdt)\b")
+FOREIGN = re.compile(r"[$£¥₹₽₩]|\b(?:usd|dollars?|gbp|livres?|chf|cad|yens?|jpy|francs?|aud|usdollar|"
+                     r"dkk|sek|nok|pln|hkd|nzd|huf|czk|inr|cny|brl|rub|mxn|sgd|zar|try|btc|usdt|thb|aed|ils|krw|ron|twd|isk|idr|mad)\b")
+SERVICE = re.compile(
+    r"\b(?:expert market|marche expert|otc|telephone|telephonique|phone|guichet|agence|hors ligne|offline|"
+    r"fractionnes?|fractions?|fractional|ordres|orders|autoinvest|tranches|mensuel|recurring|partiels?|"
+    r"fois|par mois|par semaine|chaque mois|monthly|installments?|en plusieurs|a terme)\b"
+)
+ALL_IN = re.compile(
+    r"\b(?:frais (?:de courtage )?(?:compris|inclus|deduits)|tout compris|toutes? taxes? comprises?|"
+    r"all[ -]in|including (?:brokerage )?fees|fees included|commissions? (?:incluses?|comprises?)|"
+    r"ttc|nets? de frais|apres frais|after fees)\b"
+)
 
 
 def read_question(raw, tariff=None, day=None):
@@ -163,14 +189,17 @@ def read_question(raw, tariff=None, day=None):
         raise QuestionError("scope")
     if FOREIGN.search(text):
         raise QuestionError("currency")
-    if re.search(r"\b(?:frais compris|tout compris|frais inclus|all in|including fees|fees included)\b", text):
+    if SERVICE.search(text):
+        raise QuestionError("service")
+    if ALL_IN.search(text):
         raise QuestionError("amount")
-    if re.search(r"[−+]|-\s*[0-9]|[0-9]\s*%|\b(?:moins|minus)\s+[0-9]", text):
+    if re.search(r"[−+]|-\s*[0-9]|[0-9]\s*%|\b(?:moins|minus)\s+[0-9]|\b(?:millions?|milliers?|thousand)\b", text):
         raise QuestionError("input")
     # Normalize space-grouped thousands only when every group is unambiguous.
     text = re.sub(r"(?<=[0-9]) (?=[0-9]{3}(?:\D|$))", "", text)
     text = re.sub(r"(?<=[0-9])x(?=[0-9])", " x ", text)
-    text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text)
+    if not COUNT.search(text):
+        text = re.sub(r"\b(?:une?|one|a)\s+(?=(?:action|titre|share)\b)", "1 ", text)
     quantities, amounts = list(COUNT.finditer(text)), list(MONEY.finditer(text))
     if len(quantities) > 1 or len(amounts) > 1:
         raise QuestionError("conflict")
@@ -179,20 +208,28 @@ def read_question(raw, tariff=None, day=None):
             raise QuestionError("price")
         raise QuestionError("currency" if re.search("[0-9]", text) else "amount")
     money = amounts[0]
+    trailing = text[money.end():].strip()
+    if re.match(r"(?:[kmb]|mio|millions?|milliards?|thousand|billion|cents?|centimes?)\b", trailing):
+        raise QuestionError("input")
     price = number(money[1] or money[2])
     quantity = None
     if quantities:
+        if (re.search(r"\b(?:au total|en tout|au global|pour (?:le tout|les|l'ensemble)|lots?|in total|"
+                      r"altogether|for all|ensemble)\b", text)
+                or re.match(r"(?:les|total|globalement|pour tous)\b", trailing)):
+            raise QuestionError("total")
         count = quantities[0]
         quantity = number(count[1], quantity=True)
         if count.end() > money.start():
             raise QuestionError("amount")
         join = text[count.end():money.start()].strip()
         if not (count[0].endswith("x") or join in ("a", "de", "au prix de", "a raison de", "at", "priced at")
-                or re.search(r"\b(?:chaque|par action|each|per share)\b|l'unite", text[money.end():])):
+                or re.search(r"\b(?:chaque|piece|par action|each|per share|a share)\b|l'unite", text[money.end():])):
             raise QuestionError("amount")
         text = text[:count.start()] + " " + join + " " + text[money.end():]
     else:
-        if re.search(r"par (?:action|titre)|l'unite|chaque|per share|each|prix unitaire", text):
+        if re.search(r"par (?:action|titre)|l'unite|l'action|le titre|chaque|piece|per share|each|prix unitaire"
+                     r"|/\s*(?:action|titre|share)", text):
             raise QuestionError("quantity")
         # A trailing "pour couvrir les frais" says nothing about a preceding unit price.
         prefix, suffix = text[:money.start()].strip(), text[money.end():].strip()

@@ -82,6 +82,43 @@ class FeeQuestions(Local):
             with self.subTest(text=text):
                 self.assertEqual(ask(text, "--tarif", BRUSSELS)["state"], "INCOMPLETE")
 
+    def test_total_is_never_silently_multiplied_by_quantity(self):
+        for suffix in ("au total", "en tout", "pour les dix", "in total", "pour l’ensemble",
+                       "le lot", "les dix", "total", "for all"):
+            with self.subTest(suffix=suffix):
+                result = ask("10 actions à 500 € " + suffix, "--tarif", BRUSSELS)
+                self.assertEqual(result["reason"], "total")
+                self.assertNotIn("gross_entry", result)
+        for text in ("pour 50 € pièce", "10 actions à €50M", "10 actions à €50k", "10 actions à €50.00M",
+                     "10 actions à 50 € frais de courtage inclus", "10 titres à 50 € après frais",
+                     "10 actions à 50 € avec commission incluse", "pour 500 € l’action", "pour 500 € tout compris",
+                     "10 actions à €50 k", "10 actions à 50 €k", "pour 50 €/action", "pour 50 € le titre",
+                     "10 actions à 50 € TTC", "10 actions à 50 € net de frais", "pour 500 € commissions incluses"):
+            with self.subTest(text=text):
+                self.assertEqual(ask(text, "--tarif", BRUSSELS)["state"], "INCOMPLETE")
+
+    def test_online_only_and_one_order_without_expert_market_or_foreign_plans(self):
+        result = ask("10 actions à 50 € chez Bolero sur Euronext Expert Market à Bruxelles")
+        self.assertEqual(result["reason"], "service")
+        for extra in ("par téléphone", "au guichet", "en deux ordres", "via AutoInvest", "en agence",
+                      "sur le Nasdaq", "chez DEGIRO", "via Trade Republic", "chez Saxo France", "chez Saxo Bank UK",
+                      "sur un compte en THB", "en CFDs", "en ETFs", "en vente à découvert", "avec formule VIP",
+                      "en deux fois", "par mois", "sur compte en yens", "chez eToro", "chez AUTRE"):
+            with self.subTest(extra=extra):
+                result = ask("10 actions à 50 € " + extra, "--tarif", BRUSSELS)
+                self.assertEqual(result["state"], "INCOMPLETE")
+                self.assertNotIn("rise_eur", result)
+
+    def test_beginner_can_ask_about_a_loss_in_plain_language(self):
+        questions = ("Si le prix ne bouge pas, combien est-ce que je perds pour 500 € hors frais ?",
+                     "Je mets 500 euros d’actions. Que me coûte la revente au même prix ?",
+                     "Si j’achète 10 actions à 50 € pièce, combien me coûte l’aller-retour ?",
+                     "If I buy 10 shares at €50 a share, what would I lose at the same price?")
+        for text in questions:
+            with self.subTest(text=text):
+                result = ask(text, "--tarif", BRUSSELS)
+                self.assertEqual((result["gross_entry"], result["unchanged_net"]), (500, -4))
+
     def test_advice_leverage_and_order_requests_never_reach_the_pricer(self):
         with patch("before_buy.resolve", side_effect=AssertionError):
             for text in ("Achète 10 actions à 50 €", "Dois-je acheter 10 actions à 50 € ?",

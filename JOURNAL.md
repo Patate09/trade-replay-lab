@@ -20,3 +20,9 @@ Le journal des scénarios sur papier du [skill](.agents/skills/trade-replay/refe
 La première version affichait seulement la perte à cours constant. Le moteur recherche maintenant le premier prix par tranche et vérifie le net des deux centimes voisins avec une précision d’un millionième d’euro. Un saut de commission qui réintroduit une perte est signalé. Chute à zéro sans revente et revente au prix initial sont deux scénarios distincts.
 
 Les [tests indépendants](tests/test_fee_threshold.py) résolvent directement les inégalités des 49 barèmes EUR datés. Sur 1 161 cas, aucun écart. Au total, 35 tests ciblés réussis. Une seconde vérification ponctuelle en entiers sur 18 873 cas a confirmé 18 541 seuils et 332 refus hors tranches. Exemple fictif du [barème Bruxelles Bronze](.agents/skills/trade-replay/references/FEES.md) pour 10 × 50 € en ligne, hors fiscalité. À 50,39 €, le net est −0,10 €. À 50,40 €, le net atteint 0 €.
+
+## Question · distinguer un prix du total
+
+La relecture a reproduit une erreur d’un facteur dix. « 10 actions à 500 € au total » était interprété comme 5 000 €. Désormais, la réponse demande de choisir entre un prix par action et le montant de la ligne. Les questions qui indiquent un marché spécial, un ordre téléphonique, plusieurs achats, un budget frais inclus ou une autre devise ne reçoivent pas le tarif en ligne ordinaire. Une précision remplace tout calcul ambigu.
+
+Les [tests de saisie](tests/test_fee_question.py) comprennent des formulations françaises et anglaises, des unités abrégées, des contradictions entre la question et le code du tarif, et des réponses au terminal. Les 23 tests de saisie et de seuil ont réussi après la seconde relecture.
