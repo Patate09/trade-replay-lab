@@ -59,7 +59,7 @@ These brokerage examples use the EUR assumptions above. Other schedules have [th
 
 ### Ask a question offline
 
-Version **0.9.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
+Version **0.10.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
 
 ```console
 $ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"

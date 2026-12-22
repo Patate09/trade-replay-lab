@@ -176,3 +176,9 @@ Les 28 tests web et la reconstruction des trois pages passent. L’aperçu local
 Les README français et anglais relient chaque question à son atelier et à la commande hors ligne. Les guides expliquent les écarts entre résultat monétaire, indice et coûts, le besoin d’espèces en cas de revente à très bas prix et les limites de chaque barème. La [fiche de public](docs/public.md) distingue les personnes qui découvrent le courtage, les versements réguliers, la recherche, la formation et la réutilisation technique.
 
 Les 40 tests ciblés sur les exemples, les réponses, les pages et la réutilisation passent. Les quatre commandes en français et en anglais produisent les mêmes données structurées. Ces tests vérifient les chiffres et les liens attendus dans les README. Ils ne mesurent ni la popularité du projet ni le temps de compréhension d’une personne.
+
+## 2026-12-22 · Préparation du code 0.10.0
+
+La version de travail contient 94 fichiers dans le skill, 187 dans le laboratoire et 192 dans la révision Git. Les trois pages autonomes ont été reconstruites. La comparaison hors ligne des 13 catalogues de 0.6.0 à 0.9.0 montre les mêmes 394 barèmes et 37 fiches sources. La page publique de Saxo confirme encore le minimum et le taux Bronze de l’exemple. Une nouvelle ouverture du PDF Saxo daté a échoué. Les tarifs peuvent changer et la fiscalité personnelle reste inconnue.
+
+Le validateur du skill, les 27 tests ciblés de pages, de vérification et de fiche pédagogique ainsi que les quatre exercices sur les deux lanceurs ont réussi. L’empreinte du laboratoire 0.9.0 est ajoutée aux versions historiques pour la répétition de migration. La vérification complète du commit et des archives reste distincte. Cette préparation locale ne publie aucune version.

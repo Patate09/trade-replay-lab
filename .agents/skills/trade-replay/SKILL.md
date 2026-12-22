@@ -3,7 +3,7 @@ name: trade-replay
 description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
-  version: "0.9.0"
+  version: "0.10.0"
 ---
 
 # Trade Replay Lab

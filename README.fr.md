@@ -59,7 +59,7 @@ Ces exercices de courtage reprennent les hypothèses en euros ci-dessus. Les aut
 
 ### Poser sa question hors ligne
 
-La version **0.9.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
+La version **0.10.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"
