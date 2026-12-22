@@ -77,3 +77,20 @@ For “combien de mes gains sont absorbés par les frais ?”, use `python -B sc
 All rows are hypothetical and sequential with no overlap, under one dated schedule, at most 100 closes within 8 KiB. No compounding, trade selection, assumed bank balance or reordering. Zero means no recovery and no resale. For each close calculate gross and subtract both commissions at the actual prices. Count strictly positive amounts before display rounding. Keep zero nets separate. Show gross wins, net wins and how many gross wins became losses or ties. Maximum drawdown is the largest drop from a previous cumulative net peak starting at zero, measured only at closes. It cannot describe losses within a trade.
 
 In this example gross wins go from 3/4 to 1/4 after brokerage. Gross €6 − commissions €16 = −€10. Cumulative nets are −€2, +€4, −€10 and −€10. The decline from the €4 peak is €14. These counts do not estimate future success. This exercise cannot update or stand in for a validated [paper journal](JOURNAL.md).
+
+## Several prices on one position
+
+Use this for one hypothetical position with multiple **separately charged orders**, bought before any sales. Ask how the provider counts charges when the wording suggests multiple fills of one order. Never infer separate commissions from execution count. Do not model a remaining holding, different instruments, a short position, tax lots, personal history or a schedule change with this tool.
+
+For a requested exercise run `lots --demo moyenne` or `tickets --demo average`. For the effect of two sales use `lots --demo sorties` or `tickets --demo exits`. For anonymous inputs use `lots --stdin --json` or `tickets --stdin --json` with the same precautions as the brief.
+
+```json
+{"account":"EUR","quote":"EUR","tariff":"SAXO-BE-BRU-BRONZE",
+ "buys":[{"quantity":10,"unit_price":"50"}],
+ "sales":[{"quantity":5,"unit_price":"51"},{"quantity":5,"unit_price":"50"}]}
+```
+
+- Give 1 to 20 rows per side, each with a whole positive quantity and a positive EUR price to cents. Counts must balance. All purchases share one valuation date and all resales another. Optional `start`, `end` and `savings` follow the same coverage rules as the brief. If dates are missing, the tariff snapshot is conditional and no matched savings comparison is available.
+- Weighted entry = total purchase value / total shares. Paid per share = (purchase value + separate entry commissions) / total shares. Neither includes resale costs. Always use unrounded totals. Actual net = sum of sale proceeds after each commission − total debit. If everything becomes worthless without any recovery or sale, the loss equals the debit.
+- For the **common-price** threshold keep each sale quantity and replace every sale price by the same trial price. Recalculate each fee at each trial, verify the prior tick, then flag any later loss at a fee jump. The supplied exits are priced separately. A common threshold can be unavailable even when those exits are within the fee book. This threshold never determines a price for the final sale alone.
+- `single_sale` is a conditional comparison at the same gross proceeds. Omit the number when the average resale price falls between ticks or the aggregate exceeds the documented schedule. It does not imply the same execution was available. In the example the two sales yield €505 gross. €5 gross gain − €6 in brokerage = −€1. A single hypothetical sale at €50.50 would leave €1 after commissions. Taxes, spreads, slippage and other costs remain excluded. See the [dated sources](FEES.md).

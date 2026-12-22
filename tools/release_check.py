@@ -598,6 +598,14 @@ def check_brief_install(root, launcher, version):
             and cases["comparer"]["split"]["unchanged_net"] == -22
             and cases["comparer"]["alternative"]["unchanged_net"] == -10
             and cases["step"]["exits"]["exit"]["net"] == -9.99, "Chiffres du bilan incohérents")
+    average = json.loads(offline_entry(root, launcher, "lots", "--demo", "moyenne", "--json"))
+    exits = json.loads(offline_entry(root, launcher, "tickets", "--demo", "exits", "--json"))
+    require(average["weighted_entry"] == 49.6 and average["paid_per_share"] == 50
+            and average["break_even_price"] == 50.2 and average["net"] == -2
+            and exits["break_even_price"] == 50.6 and exits["net"] == -1
+            and exits["single_sale"]["net"] == 1
+            and all(d["version"] == version and d["paper_only"] and d["synthetic"] for d in (average, exits)),
+            "Prix moyen ou reventes séparées incohérents")
     series = json.loads(offline_entry(root, launcher, "serie", "--demo", "--json"))
     require(series["count"] == 4 and series["positive_gross"] == 3 and series["positive_net"] == 1
             and series["net"] == -10 and series["max_drawdown"] == 14 and not series["forecast"],
@@ -607,7 +615,7 @@ def check_brief_install(root, launcher, version):
     require("PAPER-E" in company and "PAPER-A" not in company and "15 %" in company
             and "non comparable" in company and "REVIEW" in journal and "29.96" in journal,
             "Résumé incomplet")
-    return cases, series, company, journal
+    return cases, series, company, journal, average, exits
 
 
 def check_fee_install(launchers, version):
@@ -661,7 +669,7 @@ def check_fee_install(launchers, version):
         require(first == (data, lines, statement, local, briefs) and before == installation_tree(root),
                 "Installations ou contenus différents")
     return dict(copies=len(launchers), no_site_packages=True, python_sockets_blocked=True, languages=["en", "fr"],
-                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4,
+                break_even_eur=50.4, unchanged_net_eur=-4, local_csv_checked=True, brief_exercises=4, ticket_exercises=2,
                 series_and_short_reports_checked=True, ui_prompt_from_external_cwd=True)
 
 

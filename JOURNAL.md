@@ -98,3 +98,9 @@ Les tests ont reproduit neuf échecs de lecture et une aide illisible sous une a
 Le contrôle de distribution vérifie l’interface et exécute la phrase affichée par le skill depuis un autre répertoire vide, avec le réseau Python bloqué et sans paquet tiers. Il compare le résultat au calcul de référence et refuse toute écriture dans ce répertoire ou modification de l’installation extraite. Codex local a reconnu le nom et l’invocation dans le dépôt et son sous-dossier de documentation. Le dossier parent ouvert dans l’éditeur ne contenait pas de skill à ce stade.
 
 L’exercice du stop distingue le cours, l’exécution simulée, les 18,79 € de perte supplémentaire et la durée du plan utilisée pour l’épargne. PAPER-E affiche les deux chiffres d’affaires et les périodes incompatibles. Les 33 tests ciblés des résumés, de la réception des frais et de la distribution ont réussi, dont deux extractions hors ligne.
+
+## Prix moyen et ventes facturées séparément
+
+Le parcours `lots` distingue les achats à plusieurs prix, le montant réellement payé par action et le seuil qui recouvre aussi la revente. Les opérations portent sur une seule ligne fictive intégralement revendue. Chaque ticket représente un ordre supposé facturé séparément. La comparaison au même brut est indisponible si le prix moyen tombe entre deux centimes ou sort du barème.
+
+Dans le deuxième exercice, le brut de 5 € laisse −1 € après deux reventes, contre +1 € après une seule revente théorique au même brut. Le test indépendant compare les montants à une autre méthode de recherche du premier prix commun. Ses 694 cas couvrent 49 tarifs datés en EUR, dont 168 cas construits autour d’un palier où une hausse supplémentaire réintroduit une perte. Ces fréquences de test ne décrivent aucun marché. Les 55 tests ciblés du parcours, du bilan, des séries et de la distribution passent.

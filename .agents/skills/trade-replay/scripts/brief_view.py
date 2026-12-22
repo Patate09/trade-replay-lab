@@ -160,26 +160,36 @@ def lines(data, fr):
                    + tr(" · dépassements sur les sorties chiffrées ", " · excess on priced exits ")
                    + (exceeds or tr("aucun", "none")))
         passive = case["passive"]
-        if "start" not in passive:
-            if not name:
-                yield tr("Pour comparer l’épargne, préciser les dates de début et de fin.",
-                         "Savings comparison needs exact start and end dates.")
-            continue
-        yield (tr("Même capital", "Same capital") + f" {eur(passive['capital'])} · {passive['start']} → {passive['end']}"
-               + tr(" · fin exclue, espèces sans intérêt ni frais 0 € net", " · exclusive end, idle fee-free cash €0 net"))
-        savings = passive["savings"]
-        if not savings:
-            yield tr("Épargne non chiffrée. Taux daté, valide et documenté requis.",
-                     "Savings not priced. A valid documented and dated rate is required.")
-        else:
-            yield (tr("Taux déclaré, à vérifier", "Declared rate, verify") + f" · {savings['source']} · "
-                   + f"{savings['published']} · {savings['valid_from']} → {savings['valid_until']}")
-            yield (tr("Dates de valeur", "Value dates") + f" · {savings['value_from']} → {savings['value_until']} · "
-                   + f"{eur(passive['capital'])} × {_pct(savings['annual_pct'], fr)} × {savings['days']}/365"
-                   + f" ≈ {_interest(savings['interest'], fr)}")
-            yield (tr("Taxe déclarée ", "Assumed tax ") + _pct(savings["tax_pct"], fr)
-                   + f" ({_interest(savings['tax_eur'], fr)}) · " + tr("frais ", "fees ")
-                   + eur(savings["fees_eur"]) + f" · net ≈ {_interest(savings['net'], fr)}")
+        if not name or "start" in passive:
+            yield from passive_lines(passive, fr)
+
+
+def passive_lines(passive, fr):
+    def tr(french, english):
+        return french if fr else english
+
+    def eur(value):
+        return money(value, fr)
+
+    if "start" not in passive:
+        yield tr("Pour comparer l’épargne, préciser les dates de début et de fin.",
+                 "Savings comparison needs exact start and end dates.")
+        return
+    yield (tr("Même capital", "Same capital") + f" {eur(passive['capital'])} · {passive['start']} → {passive['end']}"
+           + tr(" · fin exclue, espèces sans intérêt ni frais 0 € net", " · exclusive end, idle fee-free cash €0 net"))
+    savings = passive["savings"]
+    if not savings:
+        yield tr("Épargne non chiffrée. Taux daté, valide et documenté requis.",
+                 "Savings not priced. A valid documented and dated rate is required.")
+    else:
+        yield (tr("Taux déclaré, à vérifier", "Declared rate, verify") + f" · {savings['source']} · "
+               + f"{savings['published']} · {savings['valid_from']} → {savings['valid_until']}")
+        yield (tr("Dates de valeur", "Value dates") + f" · {savings['value_from']} → {savings['value_until']} · "
+               + f"{eur(passive['capital'])} × {_pct(savings['annual_pct'], fr)} × {savings['days']}/365"
+               + f" ≈ {_interest(savings['interest'], fr)}")
+        yield (tr("Taxe déclarée ", "Assumed tax ") + _pct(savings["tax_pct"], fr)
+               + f" ({_interest(savings['tax_eur'], fr)}) · " + tr("frais ", "fees ")
+               + eur(savings["fees_eur"]) + f" · net ≈ {_interest(savings['net'], fr)}")
 
 
 def answer(data, lang):
