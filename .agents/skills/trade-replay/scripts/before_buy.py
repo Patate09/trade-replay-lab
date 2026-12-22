@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from decimal import Decimal
+from decimal import Decimal, ROUND_CEILING
 
 from common import RELEASE, Problem
 from fee_question import EXAMPLE, MESSAGES, QuestionError, read_question, resolve
@@ -100,6 +100,31 @@ def quote_outcome(purchase, costs, entry_charges, price):
                 net=float(gross - charges))
 
 
+def first_covered(start, ends, step, debit, sale_cost, outcome):
+    """First non-losing cent tick from start, with inclusive band ends in ticks.
+
+    Higher prices within a band cannot reduce the charges. Skip only ticks that
+    fail even at the current charges, then reprice at every new band. A rounded
+    tax can reduce net proceeds on the very next tick, so never bisect the net.
+    """
+    def ceiling(value):
+        return int((value / step).to_integral_value(rounding=ROUND_CEILING))
+
+    tick = max(start, ceiling(debit))
+    for end in ends:
+        while tick <= end:
+            price = tick * TICK
+            needed = debit + sale_cost(price)
+            if tick * step >= needed:
+                row = outcome(price)
+                previous = outcome(price - TICK) if tick > 1 else None
+                if row["net"] < 0 or (previous and previous["net"] >= 0):
+                    raise QuestionError("range")
+                return tick, row, previous
+            tick = min(end + 1, ceiling(needed))
+    return None, None, None
+
+
 def threshold(purchase, costs, entry_charges):
     """Recover the entry debit, recomputing each exit. Never double the entry fee."""
     q = purchase.quantity or 1
@@ -121,23 +146,27 @@ def threshold(purchase, costs, entry_charges):
     if at["net"] < 0 or (previous and previous["net"] >= 0):
         raise QuestionError("range")
     # At a higher bracket a previously recovered fee may become a loss again.
-    later_loss = None
-    for upper, _, _ in costs.brackets[:-1]:
-        next_tick = (Decimal(str(upper)) // (q * TICK) + 1) * TICK
-        if next_tick <= price:
+    later_loss = recovery = None
+    step = q * TICK
+    ends = [int(Decimal(str(upper)) // step) for upper, _, _ in costs.brackets]
+    for end in ends[:-1]:
+        tick = end + 1
+        if tick * TICK <= price:
             continue
-        if q * next_tick > Decimal(str(costs.brackets[-1][0])):
+        if tick > ends[-1]:
             break
-        jump = outcome(next_tick)
+        jump = outcome(tick * TICK)
         if jump["net"] < 0:
             later_loss = jump
+            _, recovery, _ = first_covered(tick + 1, ends, step, entry + entry_charges,
+                                           lambda p: commission(costs, q * p, q, False), outcome)
             break
     increase = q * (price - purchase.price)
     return dict(grid="per_share" if purchase.quantity else "position", tick=float(TICK),
                 break_even_price=at["unit_price"], break_even_value=at["value"],
                 rise_per_share=float(price - purchase.price) if purchase.quantity else None,
                 rise_eur=float(increase), rise_pct=float(increase * 100 / entry),
-                at_break_even=at, previous_tick=previous, later_loss=later_loss)
+                at_break_even=at, previous_tick=previous, later_loss=later_loss, recovery=recovery)
 
 
 def calculate(purchase, recorded=None):

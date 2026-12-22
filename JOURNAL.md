@@ -222,3 +222,25 @@ Les 18 tests ciblés passent. Après remplacement d’un solde fictif de 500 €
 Le validateur du skill reconnaît la version de travail avec ses 96 fichiers. Le laboratoire en contient 191 et la révision Git 196. Les 44 tests ciblés de pages, d’exercices, de vérification et de chocs passent, ainsi que les cinq exemples du lanceur hors ligne. Les 457 liens relatifs relevés dans 38 documents pointent vers des chemins présents. Les contrôles ne prouvent pas que les pages externes restent accessibles.
 
 La comparaison aux 14 catalogues locaux de 0.6.0 à 0.10.0 retrouve les 394 mêmes barèmes numériques et les 37 mêmes fiches sources. Cette identité ne rend pas les tarifs actuels. L’empreinte du laboratoire 0.10.0 permet de tester une seizième migration distincte. La vérification complète du commit et la validation sur GitHub sont séparées. Aucun tag ni publication de version ne résulte de cette préparation.
+
+## 2026-12-22 · Vérification de la dernière révision 0.11.0
+
+La branche `verificateur-frais` au commit GitHub `dd862d6` reproduit le même arbre que le commit local `1f2bb7d`. Les 689 tests Python et 42 tests Node sont passés, avec les deux archives reconstruites à l’identique et 16 migrations locales sur journaux fictifs. Les contrôles [de la branche](https://github.com/Patate09/trade-replay-lab/actions/runs/51132661301), [du brouillon](https://github.com/Patate09/trade-replay-lab/actions/runs/51132670615) et [du site](https://github.com/Patate09/trade-replay-lab/actions/runs/51132655710) ont réussi.
+
+## 2026-12-22 · Lecture et correction sur téléphone
+
+Objectif vérifiable, voir le net et l’hypothèse qui peut changer sa conclusion avant les détails. Les pages mettent le premier point mort, la perte à prix inchangé et le saut de frais au même endroit. Une sortie facultative incohérente suspend la partie concernée. Une incompatibilité de barème ou de taxe suspend tout le chiffrage. Les commandes sont utilisables au clavier, les mouvements facultatifs respectent la préférence de réduction des animations et les montants changent sans animation.
+
+Une annulation en mémoire restitue une ligne retirée ou les entrées avant réinitialisation ou changement de devise. Deux réinitialisations successives ou deux changements de devise avant saisie gardent la première copie. Une nouvelle saisie, un changement d’exercice ou la fermeture de la page l’effacent. Aucune valeur saisie ne va dans le lien.
+
+Les fiches distinguent le prix théorique du gap, le pas inférieur et la conversion qui fixe la perte de référence. Les tests incluent un gap à 93,10 € donnant −590 € mais une perte de 600 € au pas de 93 €, et un taux de sortie qui transforme un gain apparent en perte pour le budget. Les rapports expliquent un éventuel écart entre les colonnes arrondies et le net. Le bilan conserve les devises séparées.
+
+## 2026-12-22 · Recalculer après la perte au palier
+
+L’[exercice du centime](docs/validation.md#skill-0111) et les deux commandes donnent −0,01 €, 0 € puis −9,99 € pour une action fictive à 990 €. Le barème S101 de janvier 2026, page 2, a été relu le 22 décembre pour l’Allemagne. Le tarif exact d’une autre date reste à confirmer. Le premier prix qui recouvre de nouveau les frais donne 0 € à 1 010 €, après −0,01 € au centime précédent.
+
+La clé `recovery` accompagne `later_loss`. Le moteur recherche le premier pas ultérieur où le net redevient positif ou nul dans le barème documenté. Pour deux ventes facturées séparément, les tests reproduisent +0,91 € à 5,02 € puis −5,10 € à 5,03 €. Un autre cas atteint le dernier prix chiffrable, puis laisse `recovery` vide. Chaque sortie demandée reste un calcul distinct.
+
+Les 124 tests ciblés des pages, des contrôles de version et de risque sont passés. Le navigateur a contrôlé 16 vues sur 16 largeurs de 320 à 1 440 pixels. Aucun débordement horizontal de page observé. Les trois rapports fictifs ont aussi été contrôlés sur 11 largeurs. Ces essais logiciels ne mesurent ni la compréhension par des tiers ni une adoption.
+
+Le code de travail 0.11.1 prépare 96 fichiers de skill, 197 de laboratoire et 202 dans Git. Le catalogue reste identique aux 15 versions locales de 0.6.0 à 0.11.0. Une dix-septième empreinte de migration est ajoutée. Les vérifications de la révision finale et des actions distantes restent distinctes. Aucun tag ni publication de version.

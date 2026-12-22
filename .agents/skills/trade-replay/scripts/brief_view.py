@@ -1,6 +1,6 @@
 """Bilingual terminal receipts. Agent integrations consume the same figures as JSON."""
 from fee_question import MESSAGES
-from fee_receipt import money, percent, rule, working
+from fee_receipt import money, percent, rule, step_notice, working
 
 
 QUESTIONS = {
@@ -83,8 +83,7 @@ def lines(data, fr):
         yield tr("Édition mensuelle, date d’effet exacte inconnue.",
                  "Monthly edition, exact start date unknown.")
     if base["later_loss"]:
-        yield tr("Une hausse supérieure au seuil peut redevenir déficitaire à un palier.",
-                 "A price above the first threshold can lose money again at a fee step.")
+        yield step_notice(base, fr)
     yield from working(base, fr)
 
     for name, row in marks.items():
@@ -144,7 +143,7 @@ def lines(data, fr):
                    + eur(case["unchanged_net"]) + " · " + tr("seuil", "threshold") + " " + eur(threshold)
                    + " · " + percent(case, fr))
             if case["later_loss"]:
-                yield tr("Palier supérieur en perte.", "A higher fee step loses money.")
+                yield step_notice(case, fr)
             for key, row in case["exits"].items():
                 if key != "flat":
                     yield f"{labels[key]} · {eur(row['gross'])} − {eur(row['costs'])} = {eur(row['net'])}"

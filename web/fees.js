@@ -78,26 +78,33 @@ function checkFees(row, quantity, price, scenario) {
     // In each band the proceeds must cover both the fixed minimum and the
     // proportional commission. Test the first reachable tick in later bands
     // separately, since a fee jump can turn a gain back into a loss.
-    let first = null, later = null, lower = 0n;
+    let first = null, later = null, recovery = null, lower = 0n;
     for (const { upper, floor, rate } of bands) {
         const low = lower / units + 1n;
         if (upper !== null) lower = upper;
         if (upper !== null && low * units > upper) continue;
-        if (first !== null) {
-            if (net(low * units) < 0n) {
-                later = low;
-                break;
-            }
-            continue;
+        if (first !== null && later === null) {
+            if (net(low * units) >= 0n) continue;
+            later = low;
         }
+        // After the first loss, search the rest of this band and each later
+        // band using the original debit. Never extrapolate the last tariff.
         const fixed = ceil(debit + floor, units * scale);
         const proportional = ceil(debit, units * (scale - rate));
-        const tick = max(low, max(fixed, proportional));
-        if (upper === null || tick * units <= upper) first = tick;
+        const from = later === null ? low : max(low, later + 1n);
+        const tick = max(from, max(fixed, proportional));
+        if (upper !== null && tick * units > upper) continue;
+        if (first === null) first = tick;
+        else {
+            recovery = tick;
+            break;
+        }
     }
     if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
         fail("range");
     }
+    if (recovery !== null && (recovery <= later || net(recovery * units) < 0n ||
+        net((recovery - 1n) * units) >= 0n)) fail("range");
 
     function outcome(tick) {
         if (!tick) return null;
@@ -141,7 +148,7 @@ function checkFees(row, quantity, price, scenario) {
         break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
         rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
         rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
-        previous_tick: outcome(first - 1n), later_loss: outcome(later)
+        previous_tick: outcome(first - 1n), later_loss: outcome(later), recovery: outcome(recovery)
     };
 }
 

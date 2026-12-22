@@ -3,7 +3,7 @@ name: trade-replay
 description: "Check costs and risk on paper in French or English. Use for frais avant achat, point mort, TOB belge, achats réguliers, stop and gap risk, deposits versus gains, portfolio stress tests, chocs de portefeuille, drawdowns, paper trade robustness, company evidence and offline replay. No live orders, stock picks or income promises. Skip unrelated budgets, translation and copywriting."
 license: MIT
 metadata:
-  version: "0.11.0"
+  version: "0.11.1"
 ---
 
 # Trade Replay Lab
@@ -44,6 +44,10 @@ Use an existing Python 3.10+ interpreter with `-B`. Resolve `scripts/run.py` fro
 
 ## Answer with the decision-relevant numbers
 
-1. Lead with the main constraint. For fees give the first rise in percent and euros **across the entire purchase**, the threshold, flat loss and zero-value loss without resale. State any later loss at a fee step. For a plan distinguish positive target net from a breached limit. Give a short gross, costs and net table. Include entry debit, prior tick, first non-negative tick, actual exit costs and the most influential assumption.
+Make the first sentence useful on its own. State the cost or loss, the unit and the condition that changes the answer. Keep any fee cliff, missing tax assumption or breached limit beside that figure. Label the actual stop and gap prices. Use plain headings and short rows. Avoid decorative badges, repeated totals, unexplained status codes and performance claims. If rounded columns differ from the final net, explain the rounding in one line.
+
+When an optional exit is inconsistent, identify the affected field. Only if the confirmed purchase can be checked separately with the **same** tariff, currency and tax scope, show that independent result and name the suspended checks. Never infer that a budget passes. If the purchase or tax scope itself is invalid, withhold the result. For a corrected input recompute from the confirmed facts.
+
+1. Lead with the main constraint. For fees give the first rise in percent and euros **across the entire purchase**, the threshold, flat loss and zero-value loss without resale. If `later_loss` exists, give its net and the next tested break-even `recovery`. If absent after a loss, no new threshold was found within scope. Reprice each exit. For a plan distinguish positive target net from a breached limit. Give a short gross, costs and net table. Include entry debit, prior tick, first non-negative tick, actual exit costs and the most influential assumption.
 2. Show the formula, date and source of each rate. Separate effective, consultation and review dates. Flag overdue or uncertain terms. Explain exclusions and unknown tax jurisdiction. For stops include the assumed fill, gap loss and the two-outcome break-even rate only where defined. A gap does not bound loss.
 3. Compare passive cash or documented savings on identical capital, horizon and currency. Flag missing inputs. Only then discuss any requested simulations as research. Distinguish observed counts from forecasts. Close with what was done and any action awaiting permission.

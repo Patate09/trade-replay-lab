@@ -115,9 +115,24 @@ class PaperBrief(Local):
         self.assertEqual(d["base"]["at_break_even"]["net"], 0)
         self.assertEqual(d["exits"]["exit"], d["base"]["later_loss"])
         self.assertEqual(d["exits"]["exit"]["net"], -9.99)
+        self.assertEqual((d["base"]["recovery"]["unit_price"], d["base"]["recovery"]["net"]), (1010, 0))
+        self.assertNotIn("recovery", d)
+        self.assertNotIn("recovery", d["exits"]["exit"])
+        self.assertIn("1010,00 € → 20,00 € − 20,00 € = 0,00 €", answer(d, "fr"))
         d = calculate_brief(dict(DEMO, quantity=1, unit_price="2496.01", exit="2500.01", loss_limit=0))
         self.assertEqual(d["limits"]["loss"]["exceeded_by"]["exit"], .000008)
         self.assertIn("−0,000008 €", answer(d, "fr"))
+
+    def test_split_and_alternative_use_their_own_recovery_and_leave_exits_unchanged(self):
+        split = calculate_brief(dict(DEMO, tariff="BOLERO-DE", quantity=2, unit_price="492.50", parts=2))
+        self.assertEqual(split["base"]["recovery"]["unit_price"], 502.50)
+        self.assertEqual(split["split"]["recovery"]["unit_price"], 505)
+        self.assertIn("Frais de nouveau couverts à 505,00 €", answer(split, "fr"))
+        alternative = calculate_brief(dict(DEMO, quantity=2, unit_price=495, compare_tariff="BOLERO-BRU"))
+        self.assertIsNone(alternative["base"]["recovery"])
+        self.assertEqual(alternative["alternative"]["recovery"]["unit_price"], 501.25)
+        self.assertIn("Costs covered again at €501.25", answer(alternative, "en"))
+        self.assertEqual(set(alternative["alternative"]["exits"]), {"flat"})
 
     def test_notional_only_remains_a_total_never_one_share(self):
         d = dict(gross_entry="500.00", quote="EUR", account="EUR", tariff=DEMO["tariff"], move_pct=1)

@@ -206,50 +206,53 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
             return result;
         }
         function threshold() {
-            let first = null, later = null, lower = 0n;
+            let first = null, later = null, recovery = null, lower = 0n;
             const step = units * scale;
-            for (const {upper} of bands) {
-                const low = lower / units + 1n;
-                if (upper !== null) lower = upper;
-                if (upper !== null && low * units > upper) continue;
-                if (first !== null) {
-                    if (net(low) < 0n) {
-                        later = low;
-                        break;
-                    }
-                    continue;
-                }
+            function coveredWithinBand(low, upper) {
                 // Charges within a band never decrease. Skip only ticks unable
                 // to cover today's debit even at the current sale charges.
                 let tick = max(low, ceil(debit, step));
                 while (upper === null || tick * units <= upper) {
                     const value = tick * units;
                     const required = debit + fee(value) + tax(value);
-                    if (tick * step >= required) {
-                        first = tick;
-                        break;
-                    }
+                    if (tick * step >= required) return tick;
                     tick = ceil(required, step);
                 }
-                // One cent of tax rounding can undo a sub-cent gain on the
-                // next tick. Over €0.02 the ≤8 bp Brussels commission plus
-                // 35 bp tax and 1 cent rounding drift cannot erase the rise.
-                if (belgian && first !== null && (upper === null || (first + 1n) * units <= upper) &&
-                    net(first + 1n) < 0n) {
-                    later = first + 1n;
-                    break;
+                return null;
+            }
+            for (const {upper} of bands) {
+                const low = lower / units + 1n;
+                if (upper !== null) lower = upper;
+                if (upper !== null && low * units > upper) continue;
+                if (first === null) {
+                    first = coveredWithinBand(low, upper);
+                    if (first === null) continue;
+                    // One cent of tax rounding can undo a sub-cent gain on the
+                    // next tick. Over €0.02 the ≤8 bp Brussels commission plus
+                    // 35 bp tax and 1 cent rounding drift cannot erase the rise.
+                    if (belgian && (upper === null || (first + 1n) * units <= upper) &&
+                        net(first + 1n) < 0n) later = first + 1n;
+                } else if (later === null && net(low) < 0n) {
+                    later = low;
+                }
+                if (later !== null) {
+                    recovery = coveredWithinBand(max(low, later + 1n), upper);
+                    if (recovery !== null) break;
                 }
             }
             if (first === null) {
                 if (belgian) fail("range");
                 return { break_even_price: null, at_break_even: null, previous_tick: null,
-                    later_loss: null, rise_eur: null, rise_pct: null };
+                    later_loss: null, recovery: null, rise_eur: null, rise_pct: null };
             }
             if (net(first) < 0n || net(first - 1n) >= 0n) fail("range");
+            if (recovery !== null && (recovery <= later || net(recovery) < 0n ||
+                net(recovery - 1n) >= 0n)) fail("range");
             const rise = (first - start) * units;
             const result = {
                 break_even_price: euros(first * scale), at_break_even: outcome(first),
                 previous_tick: outcome(first - 1n), later_loss: later === null ? null : outcome(later),
+                recovery: recovery === null ? null : outcome(recovery),
                 rise_eur: euros(rise * scale), rise_pct: Number(rise * 100n) / Number(entry)
             };
             if (belgian) {

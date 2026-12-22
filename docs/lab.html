@@ -26,7 +26,7 @@ SOFTWARE.
 <html lang="fr">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-sY+dwCkzZ3bdh3SA+ILCI9+Lvm3lNFh1qMBh3a6uIV8='; style-src 'sha256-qMM2lD4B16SV6rgA8f9tedf8QH5BZQDmVw+PPaWUzbU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-4H0yv1Rs65Uf4ftKpKoEp4PKCBXppEZBrJ4RYX59cjw='; style-src 'sha256-qMM2lD4B16SV6rgA8f9tedf8QH5BZQDmVw+PPaWUzbU='; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#103f38">
@@ -444,7 +444,7 @@ footer p { margin-right: auto }
     <article id="cent-exercise" hidden aria-labelledby="cent-title">
       <div class="intro">
         <h1 id="cent-title" tabindex="-1">Le prix monte d’un centime. Et le net ?</h1>
-        <p>Une action fictive à 990 €, courtage Bolero Standard en Allemagne. <span class="disclaimer">Simulation expérimentale. Sans conseil financier.</span></p>
+        <p>Une action fictive à 990 €, courtage Bolero Standard en Allemagne, <span id="cent-date">édition inconnue</span>. <span class="disclaimer">Simulation expérimentale. Sans conseil financier.</span></p>
       </div>
       <p id="cent-error" role="alert" hidden>Le barème ne permet plus de reproduire cet exemple. Vérifiez la source.</p>
       <div id="cent-example" hidden>
@@ -663,7 +663,7 @@ footer p { margin-right: auto }
   </main>
   <footer>
     <div class="wrap">
-      <p>Calcul local · Aucun ordre réel · Sans collecte des montants<br>Trade Replay Lab · 0.11.0</p>
+      <p>Calcul local · Aucun ordre réel · Sans collecte des montants<br>Trade Replay Lab · 0.11.1</p>
       <a href="#worksheet">Fiche à imprimer</a>
       <a href="https://github.com/Patate09/trade-replay-lab/tree/verificateur-frais" rel="noopener noreferrer" target="_blank">Code et tests ↗</a>
     </div>
@@ -749,26 +749,33 @@ function checkFees(row, quantity, price, scenario) {
     // In each band the proceeds must cover both the fixed minimum and the
     // proportional commission. Test the first reachable tick in later bands
     // separately, since a fee jump can turn a gain back into a loss.
-    let first = null, later = null, lower = 0n;
+    let first = null, later = null, recovery = null, lower = 0n;
     for (const { upper, floor, rate } of bands) {
         const low = lower / units + 1n;
         if (upper !== null) lower = upper;
         if (upper !== null && low * units > upper) continue;
-        if (first !== null) {
-            if (net(low * units) < 0n) {
-                later = low;
-                break;
-            }
-            continue;
+        if (first !== null && later === null) {
+            if (net(low * units) >= 0n) continue;
+            later = low;
         }
+        // After the first loss, search the rest of this band and each later
+        // band using the original debit. Never extrapolate the last tariff.
         const fixed = ceil(debit + floor, units * scale);
         const proportional = ceil(debit, units * (scale - rate));
-        const tick = max(low, max(fixed, proportional));
-        if (upper === null || tick * units <= upper) first = tick;
+        const from = later === null ? low : max(low, later + 1n);
+        const tick = max(from, max(fixed, proportional));
+        if (upper !== null && tick * units > upper) continue;
+        if (first === null) first = tick;
+        else {
+            recovery = tick;
+            break;
+        }
     }
     if (first === null || net(first * units) < 0n || (first > 1n && net((first - 1n) * units) >= 0n)) {
         fail("range");
     }
+    if (recovery !== null && (recovery <= later || net(recovery * units) < 0n ||
+        net((recovery - 1n) * units) >= 0n)) fail("range");
 
     function outcome(tick) {
         if (!tick) return null;
@@ -812,7 +819,7 @@ function checkFees(row, quantity, price, scenario) {
         break_even_price: unitPrice(first), break_even_value: euros(first * units * scale),
         rise_pct: Number(rise * 100n) / Number(entry), rise_eur: euros(rise * scale),
         rise_per_share: unitPrice(first - start), at_break_even: outcome(first),
-        previous_tick: outcome(first - 1n), later_loss: outcome(later)
+        previous_tick: outcome(first - 1n), later_loss: outcome(later), recovery: outcome(recovery)
     };
 }
 
@@ -1026,50 +1033,53 @@ function calculateWorkshopCharges(row, input, belgian, flatOnly) {
             return result;
         }
         function threshold() {
-            let first = null, later = null, lower = 0n;
+            let first = null, later = null, recovery = null, lower = 0n;
             const step = units * scale;
-            for (const {upper} of bands) {
-                const low = lower / units + 1n;
-                if (upper !== null) lower = upper;
-                if (upper !== null && low * units > upper) continue;
-                if (first !== null) {
-                    if (net(low) < 0n) {
-                        later = low;
-                        break;
-                    }
-                    continue;
-                }
+            function coveredWithinBand(low, upper) {
                 // Charges within a band never decrease. Skip only ticks unable
                 // to cover today's debit even at the current sale charges.
                 let tick = max(low, ceil(debit, step));
                 while (upper === null || tick * units <= upper) {
                     const value = tick * units;
                     const required = debit + fee(value) + tax(value);
-                    if (tick * step >= required) {
-                        first = tick;
-                        break;
-                    }
+                    if (tick * step >= required) return tick;
                     tick = ceil(required, step);
                 }
-                // One cent of tax rounding can undo a sub-cent gain on the
-                // next tick. Over €0.02 the ≤8 bp Brussels commission plus
-                // 35 bp tax and 1 cent rounding drift cannot erase the rise.
-                if (belgian && first !== null && (upper === null || (first + 1n) * units <= upper) &&
-                    net(first + 1n) < 0n) {
-                    later = first + 1n;
-                    break;
+                return null;
+            }
+            for (const {upper} of bands) {
+                const low = lower / units + 1n;
+                if (upper !== null) lower = upper;
+                if (upper !== null && low * units > upper) continue;
+                if (first === null) {
+                    first = coveredWithinBand(low, upper);
+                    if (first === null) continue;
+                    // One cent of tax rounding can undo a sub-cent gain on the
+                    // next tick. Over €0.02 the ≤8 bp Brussels commission plus
+                    // 35 bp tax and 1 cent rounding drift cannot erase the rise.
+                    if (belgian && (upper === null || (first + 1n) * units <= upper) &&
+                        net(first + 1n) < 0n) later = first + 1n;
+                } else if (later === null && net(low) < 0n) {
+                    later = low;
+                }
+                if (later !== null) {
+                    recovery = coveredWithinBand(max(low, later + 1n), upper);
+                    if (recovery !== null) break;
                 }
             }
             if (first === null) {
                 if (belgian) fail("range");
                 return { break_even_price: null, at_break_even: null, previous_tick: null,
-                    later_loss: null, rise_eur: null, rise_pct: null };
+                    later_loss: null, recovery: null, rise_eur: null, rise_pct: null };
             }
             if (net(first) < 0n || net(first - 1n) >= 0n) fail("range");
+            if (recovery !== null && (recovery <= later || net(recovery) < 0n ||
+                net(recovery - 1n) >= 0n)) fail("range");
             const rise = (first - start) * units;
             const result = {
                 break_even_price: euros(first * scale), at_break_even: outcome(first),
                 previous_tick: outcome(first - 1n), later_loss: later === null ? null : outcome(later),
+                recovery: recovery === null ? null : outcome(recovery),
                 rise_eur: euros(rise * scale), rise_pct: Number(rise * 100n) / Number(entry)
             };
             if (belgian) {
@@ -1419,7 +1429,7 @@ function paperRecovery(get, ids) {
 /* Local-only controller. Navigation and share links contain known lesson names only. */
 (function () {
     "use strict";
-    const book = {"audit":[["2.0","4.0"],["10.0","4.0"],["-10.0","4.0"],["4.0","4.0"]],"currencies":["AUD","BRL","CAD","CHF","DKK","EUR","GBP","HKD","INR","MXN","NOK","NZD","PLN","SEK","SGD","USD","ZAR"],"example":"SAXO-BE-BRU-BRONZE","holdings":[["30","100.00","80.00"],["10","50.00","40.00"]],"rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.11.0"};
+    const book = {"audit":[["2.0","4.0"],["10.0","4.0"],["-10.0","4.0"],["4.0","4.0"]],"currencies":["AUD","BRL","CAD","CHF","DKK","EUR","GBP","HKD","INR","MXN","NOK","NZD","PLN","SEK","SGD","USD","ZAR"],"example":"SAXO-BE-BRU-BRONZE","holdings":[["30","100.00","80.00"],["10","50.00","40.00"]],"rows":[{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-BRU-BRONZE","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-BRU-SILVER","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-BRU-GOLD","market":"Brussels","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-AMS-BRONZE","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-AMS-SILVER","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-AMS-GOLD","market":"Amsterdam","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-PAR-BRONZE","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-PAR-SILVER","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-PAR-GOLD","market":"Paris","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LIS-BRONZE","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LIS-SILVER","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LIS-GOLD","market":"Lisbon","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":2},"id":"SAXO-BE-LUX-BRONZE","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":2},"id":"SAXO-BE-LUX-SILVER","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":2},"id":"SAXO-BE-LUX-GOLD","market":"Luxembourg","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-XETRA-BRONZE","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-XETRA-SILVER","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-XETRA-GOLD","market":"Xetra","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-MIL-BRONZE","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-MIL-SILVER","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-MIL-GOLD","market":"Milan","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":3},"id":"SAXO-BE-HEL-BRONZE","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":3},"id":"SAXO-BE-HEL-SILVER","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":3},"id":"SAXO-BE-HEL-GOLD","market":"Helsinki","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-FRA-BRONZE","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-FRA-SILVER","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":3,"minimum_quote":5},"id":"SAXO-BE-FRA-GOLD","market":"Frankfurt","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-BME-BRONZE","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-BME-SILVER","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-BME-GOLD","market":"BME Spain","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-DUB-BRONZE","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-DUB-SILVER","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-DUB-GOLD","market":"Dublin","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":12,"minimum_quote":5},"id":"SAXO-BE-VIE-BRONZE","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":8,"minimum_quote":5},"id":"SAXO-BE-VIE-SILVER","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":5,"minimum_quote":5},"id":"SAXO-BE-VIE-GOLD","market":"Vienna","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"commission_bps":30,"minimum_quote":10},"id":"SAXO-BE-ATH-BRONZE","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Bronze"},{"fee":{"commission_bps":25,"minimum_quote":10},"id":"SAXO-BE-ATH-SILVER","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Silver"},{"fee":{"commission_bps":20,"minimum_quote":10},"id":"SAXO-BE-ATH-GOLD","market":"Athens","quote":"EUR","source":"SAXO-BE","tier":"Gold"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-PAR","market":"Paris","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-BRU","market":"Brussels","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AMS","market":"Amsterdam","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-LIS","market":"Lisbon","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DUB","market":"Dublin","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,7.5,0],[10000,15,0],[20000,30,0],[30000,45,0],[70000,50,0],[80000,65,0],[90000,80,0],[100000,95,0],[110000,110,0],[120000,125,0],[130000,140,0],[140000,155,0],[150000,170,0],[160000,185,0],[170000,200,0],[180000,215,0],[190000,230,0],[200000,245,0],[210000,260,0],[220000,275,0],[230000,290,0],[240000,305,0],[250000,320,0]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-MIL","market":"Milan","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[10000,30,0],[70000,60,0],[250000,0,15]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-DE","market":"Germany","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-ES","market":"Spain","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-FI","market":"Finland","quote":"EUR","source":"BOLERO","tier":"Standard"},{"fee":{"brackets":[[250,2.5,0],[1000,5,0],[2500,15,0],[250000,30,50]],"commission_bps":0,"minimum_quote":0},"id":"BOLERO-AT","market":"Austria","quote":"EUR","source":"BOLERO","tier":"Standard"}],"sources":{"BOLERO":{"consulted_on":"2026-12-21","dated":"2026-01","edition":"S101-2026-01","effective_from":null,"effective_until":null,"provider":"Bolero Belgium","review_due":"2027-03-21","url":"https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf"},"SAXO-BE":{"consulted_on":"2026-12-21","dated":"2025-10-01","edition":"2025-10-01","effective_from":"2025-10-01","effective_until":null,"provider":"Saxo Belgium","review_due":"2027-03-21","url":"https://www.home.saxo/-/media/documents/regional/fr-be/liste-des-tarifs-negocier.pdf?revision=0e03e61d-fc44-405b-b811-b7d62c5b9205"}},"version":"trade-replay/0.11.1"};
     const fr = document.documentElement.lang === "fr";
     const t = (a, b) => fr ? a : b;
     const get = id => document.getElementById(id);
@@ -1649,6 +1659,12 @@ function paperRecovery(get, ids) {
         }
     }
 
+    function afterLoss(plan) {
+        if (!plan.later_loss) return "";
+        return plan.recovery ? t(" Frais à nouveau couverts à ", " Costs covered again at ") +
+            cash(plan.recovery.unit_price) + t(" par action.", " per share.")
+            : t(" Aucun nouveau seuil trouvé dans le barème.", " No further break-even found in this schedule.");
+    }
     function trade() {
         const row = rowFor(value("schedule"));
         const quantity = value("quantity"), price = value("price"), taxed = get("tob").checked;
@@ -1745,11 +1761,13 @@ function paperRecovery(get, ids) {
         if (base.later_loss) {
             const later = base.later_loss;
             set("threshold-warning", t("Le net repasse sous zéro à ", "Net falls below zero again at ") +
-                cash(later.unit_price) + " (" + euro(later.net) + ").");
+                cash(later.unit_price) + " (" + euro(later.net) + ")." + afterLoss(base));
             get("threshold-warning").hidden = false;
         }
         const rows = [[t("Inchangé", "Flat"), flat], [t("Centime précédent", "Prior cent"), base.previous_tick],
                       [t("Point mort", "Break-even"), base.at_break_even]];
+        if (base.later_loss) rows.push([t("Retour en perte", "Loss again"), base.later_loss]);
+        if (base.recovery) rows.push([t("Nouveau seuil", "Costs covered again"), base.recovery]);
         if (risk) rows.push([t("Objectif", "Target"), up], ["Stop", down], ["Gap", miss]);
         const g = section(t("Sorties possibles en euros", "Possible exits in euros"),
             [t("Sortie", "Exit"), t("Cours", "Price"), t("Brut", "Gross"), t("Courtage", "Brokerage"),
@@ -1816,7 +1834,8 @@ function paperRecovery(get, ids) {
                 text += " " + cash(plan.previous_tick.unit_price) + " → " + euro(plan.previous_tick.net) + " net. "
                     + price(plan) + " → " + euro(plan.at_break_even.net) + " net (" + euro(plan.rise_eur) + ", " + pct(plan.rise_pct, true) + ").";
             }
-            if (plan.later_loss) text += t(" Nouvelle perte à ", " Loss again at ") + cash(plan.later_loss.unit_price) + ".";
+            if (plan.later_loss) text += t(" Nouvelle perte à ", " Loss again at ") + cash(plan.later_loss.unit_price) +
+                " (" + euro(plan.later_loss.net) + ")." + afterLoss(plan);
             note(g, text);
         }
         const history = el("details");
@@ -2191,14 +2210,18 @@ function paperRecovery(get, ids) {
     function illustrateCent(index) {
         const row = rowFor("BOLERO-DE");
         const origin = get("cent-source");
-        if (!origin.children.length && row && book.sources[row.source]) source(origin, row);
+        if (!origin.children.length && row && book.sources[row.source]) {
+            source(origin, row);
+            set("cent-date", t("édition ", "edition ") + book.sources[row.source].dated);
+        }
         get("cent-error").hidden = true;
         let base, above;
         try {
             base = checkFees(row, "1", "990");
             above = checkFees(row, "1", "990", {exit: "1000.01"});
             // Refuse to show the lesson if a future catalogue no longer supports it.
-            if (!origin.children.length || row.market !== "Germany" || row.tier !== "Standard" ||
+            if (!origin.children.length || !book.sources[row.source].dated || row.market !== "Germany" ||
+                row.tier !== "Standard" || !base.recovery || base.previous_tick?.net !== -0.01 ||
                 base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
                 base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
         } catch {
@@ -2225,9 +2248,10 @@ function paperRecovery(get, ids) {
         set("cent-buy", cash(base.entry_commission));
         set("cent-sell", cash(sale.exit_commission));
         set("cent-math", cash(sale.gross) + " − " + cash(sale.costs) + " = " + euro(sale.net));
+        const rise = decimals.format(Number(base.rise_pct.toFixed(4)));
         set("cent-first", t("Premier point mort à ", "First break-even at ") + cash(base.break_even_price) +
-            " (" + euro(base.rise_eur) + ", " + pct(base.rise_pct, true) + "). " +
-            t("Un centime plus haut, le net redevient négatif.", "One cent higher, the net turns negative again."));
+            " (" + euro(base.rise_eur) + ", ≈ +" + rise + t(" %).", "%).") +
+            t(" Un centime de plus suffit à repasser en perte.", " Another cent turns that into a loss.") + afterLoss(base));
         set("cent-risk", t("Débit initial ", "Entry debit ") + cash(base.unit_price) + " + " +
             cash(base.entry_commission) + " = " + cash(base.debit) +
             t(". À prix inchangé, ", ". At an unchanged price, ") + euro(base.unchanged_net) +

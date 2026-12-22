@@ -231,6 +231,12 @@
         }
     }
 
+    function afterLoss(plan) {
+        if (!plan.later_loss) return "";
+        return plan.recovery ? t(" Frais à nouveau couverts à ", " Costs covered again at ") +
+            cash(plan.recovery.unit_price) + t(" par action.", " per share.")
+            : t(" Aucun nouveau seuil trouvé dans le barème.", " No further break-even found in this schedule.");
+    }
     function trade() {
         const row = rowFor(value("schedule"));
         const quantity = value("quantity"), price = value("price"), taxed = get("tob").checked;
@@ -327,11 +333,13 @@
         if (base.later_loss) {
             const later = base.later_loss;
             set("threshold-warning", t("Le net repasse sous zéro à ", "Net falls below zero again at ") +
-                cash(later.unit_price) + " (" + euro(later.net) + ").");
+                cash(later.unit_price) + " (" + euro(later.net) + ")." + afterLoss(base));
             get("threshold-warning").hidden = false;
         }
         const rows = [[t("Inchangé", "Flat"), flat], [t("Centime précédent", "Prior cent"), base.previous_tick],
                       [t("Point mort", "Break-even"), base.at_break_even]];
+        if (base.later_loss) rows.push([t("Retour en perte", "Loss again"), base.later_loss]);
+        if (base.recovery) rows.push([t("Nouveau seuil", "Costs covered again"), base.recovery]);
         if (risk) rows.push([t("Objectif", "Target"), up], ["Stop", down], ["Gap", miss]);
         const g = section(t("Sorties possibles en euros", "Possible exits in euros"),
             [t("Sortie", "Exit"), t("Cours", "Price"), t("Brut", "Gross"), t("Courtage", "Brokerage"),
@@ -398,7 +406,8 @@
                 text += " " + cash(plan.previous_tick.unit_price) + " → " + euro(plan.previous_tick.net) + " net. "
                     + price(plan) + " → " + euro(plan.at_break_even.net) + " net (" + euro(plan.rise_eur) + ", " + pct(plan.rise_pct, true) + ").";
             }
-            if (plan.later_loss) text += t(" Nouvelle perte à ", " Loss again at ") + cash(plan.later_loss.unit_price) + ".";
+            if (plan.later_loss) text += t(" Nouvelle perte à ", " Loss again at ") + cash(plan.later_loss.unit_price) +
+                " (" + euro(plan.later_loss.net) + ")." + afterLoss(plan);
             note(g, text);
         }
         const history = el("details");
@@ -773,14 +782,18 @@
     function illustrateCent(index) {
         const row = rowFor("BOLERO-DE");
         const origin = get("cent-source");
-        if (!origin.children.length && row && book.sources[row.source]) source(origin, row);
+        if (!origin.children.length && row && book.sources[row.source]) {
+            source(origin, row);
+            set("cent-date", t("édition ", "edition ") + book.sources[row.source].dated);
+        }
         get("cent-error").hidden = true;
         let base, above;
         try {
             base = checkFees(row, "1", "990");
             above = checkFees(row, "1", "990", {exit: "1000.01"});
             // Refuse to show the lesson if a future catalogue no longer supports it.
-            if (!origin.children.length || row.market !== "Germany" || row.tier !== "Standard" ||
+            if (!origin.children.length || !book.sources[row.source].dated || row.market !== "Germany" ||
+                row.tier !== "Standard" || !base.recovery || base.previous_tick?.net !== -0.01 ||
                 base.break_even_price !== 1000 || base.at_break_even.net !== 0 ||
                 base.later_loss?.unit_price !== above.unit_price || above.net >= 0) throw new Error("step");
         } catch {
@@ -807,9 +820,10 @@
         set("cent-buy", cash(base.entry_commission));
         set("cent-sell", cash(sale.exit_commission));
         set("cent-math", cash(sale.gross) + " − " + cash(sale.costs) + " = " + euro(sale.net));
+        const rise = decimals.format(Number(base.rise_pct.toFixed(4)));
         set("cent-first", t("Premier point mort à ", "First break-even at ") + cash(base.break_even_price) +
-            " (" + euro(base.rise_eur) + ", " + pct(base.rise_pct, true) + "). " +
-            t("Un centime plus haut, le net redevient négatif.", "One cent higher, the net turns negative again."));
+            " (" + euro(base.rise_eur) + ", ≈ +" + rise + t(" %).", "%).") +
+            t(" Un centime de plus suffit à repasser en perte.", " Another cent turns that into a loss.") + afterLoss(base));
         set("cent-risk", t("Débit initial ", "Entry debit ") + cash(base.unit_price) + " + " +
             cash(base.entry_commission) + " = " + cash(base.debit) +
             t(". À prix inchangé, ", ". At an unchanged price, ") + euro(base.unchanged_net) +

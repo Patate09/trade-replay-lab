@@ -30,7 +30,7 @@ process.stdin.on('end', () => {
 """
 FIELDS = """quantity unit_price gross_entry entry_commission exit_commission_unchanged
 debit unchanged_credit unchanged_net zero_value_net break_even_price break_even_value
-rise_pct rise_eur rise_per_share at_break_even previous_tick later_loss""".split()
+rise_pct rise_eur rise_per_share at_break_even previous_tick later_loss recovery""".split()
 
 
 def invalid_cases(rows):
@@ -82,6 +82,19 @@ class WebFeeParity(unittest.TestCase):
         ]
         cls.invalid = list(invalid_cases(cls.rows))
         inputs = cls.grid + cls.french + [args for args, _ in cls.invalid]
+        de = cls.rows["BOLERO-DE"]
+        cls.reentry = [(de, qty, amount) for qty, amount in (
+            ("1", "990"), (None, "990"), ("3", "329.99"), ("1", "69880"), ("1", "990.01"))]
+        cls.reentry_start = len(inputs)
+        inputs.extend(cls.reentry)
+        # Test-only shortened fee books. A jump need not be reversible within
+        # a published band, and the first recovery may precede a second loss.
+        prefix = de["fee"]["brackets"][:2]
+        cls.bounds = [
+            (dict(de, fee=dict(de["fee"], brackets=prefix + bands)), "1", "990")
+            for bands in ([[1009.99, 15, 0]], [[1010, 15, 0]],
+                          [[1002, 15, 0], [1006, 16, 0], [1015, 20, 0], [1020, 30, 0]])]
+        inputs.extend(cls.bounds)
         cls.moves = [(*entry, {"move_pct": pct}) for entry in cls.grid for pct in (-5, 0, 1, 5)]
         cls.custom = [
             (cls.rows[BRUSSELS], "2", "50", {"exit": "50,50"}),
@@ -122,6 +135,46 @@ class WebFeeParity(unittest.TestCase):
 
     def test_french_decimal_comma_and_grouping(self):
         self.compare(self.french, len(self.grid))
+
+    def test_exact_recovery_including_total_only_and_percentage_band(self):
+        self.compare(self.reentry, self.reentry_start)
+        for i, (row, qty, amount) in enumerate(self.reentry, self.reentry_start):
+            with self.subTest(quantity=qty, price=amount):
+                result = self.results[i]
+                later, recovery = result["later_loss"], result["recovery"]
+                if amount == "990.01":
+                    self.assertIsNone(later)
+                    self.assertIsNone(recovery)
+                    continue
+                self.assertLess(later["net"], 0)
+                self.assertGreater(recovery["value"], later["value"])
+                self.assertGreaterEqual(recovery["net"], 0)
+                self.assertEqual(recovery["unit_price"] is None, qty is None)
+                if amount == "990":
+                    self.assertEqual((later["value"], later["net"]), (1000.01, -9.99))
+                    self.assertEqual((recovery["value"], recovery["net"]), (1010, 0))
+                elif amount == "69880":
+                    self.assertEqual((recovery["unit_price"], recovery["net"]), (70045.07, 0.002395))
+                else:
+                    self.assertEqual((recovery["unit_price"], recovery["net"]), (336.66, 0.01))
+                purchase = Purchase(int(qty) if qty else None, Decimal(amount), row["id"], None)
+                costs, _ = resolve(purchase)
+                buy = commission(costs, purchase.amount, purchase.quantity or 1, True)
+                tick = Decimal(str(recovery["unit_price"] if qty else recovery["value"]))
+                self.assertEqual(recovery, quote_outcome(purchase, costs, buy, tick))
+                self.assertLess(quote_outcome(purchase, costs, buy, tick - Decimal("0.01"))["net"], 0)
+
+    def test_no_extrapolation_or_skipping_a_short_recovery_band(self):
+        start = self.reentry_start + len(self.reentry)
+        for i, expected in enumerate((None, 1010, 1015), start):
+            with self.subTest(expected=expected):
+                result = self.results[i]
+                self.assertEqual(result["later_loss"]["unit_price"], 1000.01)
+                if expected is None:
+                    self.assertIsNone(result["recovery"])
+                else:
+                    self.assertEqual(result["recovery"]["unit_price"], expected)
+                    self.assertEqual(result["recovery"]["net"], 0)
 
     def test_invalid_inputs_return_no_amounts(self):
         offset = len(self.grid) + len(self.french)

@@ -210,6 +210,7 @@ get("price").value = "990";
 update();
 assert.equal(get("later").hidden, false);
 assert.match(get("later").textContent, /−9,99/);
+assert.match(get("later").textContent, /1\s010,00\s€ par action/);
 assert.match(get("verdict").textContent, /1\s000,00/);
 get("price").value = "";
 update();
@@ -227,4 +228,5 @@ get("amount").value = "990";
 update();
 assert.match(get("verdict").textContent, /total/);
 assert.match(get("later").textContent, /−9,99/);
+assert.match(get("later").textContent, /1\s010,00\s€ au total/);
 """)

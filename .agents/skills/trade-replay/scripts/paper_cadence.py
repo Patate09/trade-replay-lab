@@ -6,7 +6,7 @@ from decimal import Decimal
 
 from common import RELEASE, Problem
 from fee_question import MESSAGES, QuestionError
-from fee_receipt import money, percent, rule
+from fee_receipt import money, percent, rule, step_notice
 from paper_tickets import TERMS, calculate_tickets
 from trade_brief import LIMIT, decimal, numeric, read_input
 
@@ -72,7 +72,7 @@ def _plan(terms, months, block, count, price):
     plan = {key: tickets[key] for key in (
         "gross_entry", "entry_commission", "debit", "exit_commission", "credit", "gross", "costs",
         "net", "zero_value_net", "break_even_price", "previous_tick", "at_break_even", "later_loss",
-        "rise_eur", "rise_pct",
+        "recovery", "rise_eur", "rise_pct",
     )}
     plan.update(orders=len(tickets["buys"]), shares_per_order=buy["quantity"], interval=block,
                 commission_per_order=tickets["buys"][0]["commission"], schedule=[], share_months=0)
@@ -206,9 +206,7 @@ def answer(result, lang):
         else:
             lines.append(tr("Seuil hors des limites documentées.", "Threshold outside documented limits."))
         if p["later_loss"]:
-            jump = p["later_loss"]
-            lines.append(tr("Retour en perte au palier ", "Loss returns at fee step ")
-                         + eur(jump["unit_price"]) + f" → {eur(jump['net'])} net")
+            lines.append(step_notice(p, fr))
     stamp = tr("effet", "effective") if source["effective_from"] else tr(
         "édition, début exact inconnu", "edition, exact start unknown")
     lines += [

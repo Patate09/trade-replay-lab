@@ -66,6 +66,8 @@ class BelgianTOB(unittest.TestCase):
                          (-7.50, 496.25, -503.75))
         self.assertEqual((base["break_even_price"], base["rise_eur"], base["rise_pct"]), (50.76, 7.60, 1.52))
         self.assertEqual((base["previous_tick"]["net"], base["at_break_even"]["net"]), (-.03, .07))
+        self.assertIsNone(base["recovery"])
+        self.assertNotIn("recovery", result)
         for key, gross, tax, charges, net in (("flat", 0, 1.75, 7.5, -7.5), ("target", 10, 1.79, 7.54, 2.46),
                                               ("stop", -20, 1.68, 7.43, -27.43), ("gap", -50, 1.58, 7.33, -57.33)):
             row = result["exits"][key]
@@ -79,20 +81,24 @@ class BelgianTOB(unittest.TestCase):
         self.assertEqual(untaxed["exits"]["target"]["net"], 6)
 
     def test_rounded_tax_and_brokerage_jumps_can_each_reintroduce_a_loss(self):
-        for tariff, entry, first, target, net in (
-                ("SAXO-BE-BRU-BRONZE", "3018.22", 3044.28, "3044.29", -.000008),
-                ("SAXO-BE-BRU-GOLD", "20970.01", 21129.99, "21130", -.000003),
-                ("BOLERO-BRU", "243.27", 249.99, "250.01", -2.49)):
+        for tariff, entry, first, target, net, again, recovered in (
+                ("SAXO-BE-BRU-BRONZE", "3018.22", 3044.28, "3044.29", -.000008, "3044.30", .009984),
+                ("SAXO-BE-BRU-GOLD", "20970.01", 21129.99, "21130", -.000003, "21130.01", .009994),
+                ("BOLERO-BRU", "243.27", 249.99, "250.01", -2.49, "252.50", 0)):
             with self.subTest(tariff=tariff):
                 result = calculate_tob(dict(PURCHASE, tariff=tariff, quantity=1, unit_price=entry,
-                                            target=target, stop="100", gap="90"))
+                                            target=target, stop="100", gap="90", exit=again))
                 self.assertEqual(result["base"]["break_even_price"], first)
                 self.assertEqual(result["base"]["later_loss"], result["exits"]["target"])
                 self.assertEqual(result["exits"]["target"]["net"], net)
+                self.assertEqual(result["base"]["recovery"], result["exits"]["exit"])
+                self.assertEqual(result["base"]["recovery"]["net"], recovered)
                 self.assertEqual(result["two_outcomes"]["status"], "impossible")
                 self.assertIsNone(result["two_outcomes"]["rate"])
                 self.assertIn("Retour en perte", answer(result, "fr"))
                 self.assertIn("Later loss", answer(result, "en"))
+                self.assertIn("Frais de nouveau couverts", answer(result, "fr"))
+                self.assertIn("Costs covered again", answer(result, "en"))
         flat = calculate_tob(dict(PURCHASE, quantity=1, unit_price="243.27", tariff="BOLERO-BRU",
                                   target="249.99", stop=230))
         self.assertEqual(flat["two_outcomes"]["status"], "flat_target")

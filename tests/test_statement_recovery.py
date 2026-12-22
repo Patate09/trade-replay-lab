@@ -51,9 +51,12 @@ class StatementRecovery(unittest.TestCase):
         shifted = imported("BOLERO-DE", 1, 992, (125, 55, 121))
         self.assertEqual((exact["debit"], exact["break_even_price"]), (995, 1000))
         self.assertEqual((exact["later_loss"]["unit_price"], exact["later_loss"]["net"]), (1000.01, -9.99))
+        self.assertEqual(exact["recovery"], dict(unit_price=1010, value=1010, exit_commission=15, gross=18,
+                                                 costs=18, net=0))
         self.assertEqual((shifted["debit"], shifted["break_even_price"]), (995.01, 1010.01))
         self.assertEqual(shifted["at_break_even"]["exit_commission"], 15)
         self.assertIsNone(shifted["later_loss"])
+        self.assertIsNone(shifted["recovery"])
 
     def test_observed_entry_and_fractional_exit_fee_keep_the_sign_before_rounding(self):
         result = imported(BRUSSELS, 1, Decimal("2495.01"), (100, 100, 100))

@@ -1,5 +1,30 @@
 # Reproducing the checks
 
+## Skill 0.11.1
+
+**One cent can change the fee by €10.** Open the [English](https://patate09.github.io/trade-replay-lab/lab-en.html#cent) or [French](https://patate09.github.io/trade-replay-lab/lab.html#cent) exercise. Switch between the three prices. The initial result should be €0. The left button should give −€0.01 and the right button −€9.99. The link carries no amounts. A missing tariff row suspends this exercise.
+
+To reproduce with your own inputs in [the French calculator](https://patate09.github.io/trade-replay-lab/) or [the English risk exercise](https://patate09.github.io/trade-replay-lab/lab-en.html#trade), choose Bolero, Germany, one share at €990. In the risk exercise, switch off the optional stop to isolate the price check. Leave the tax box clear. Quotes and account are EUR at 1. Whole shares online, ordinary schedule, no tax, spread or slippage. [Bolero S101, January 2026, page 2](https://www.bolero.be/uploads/media/667ecf16b9522/101-tarifs-fr.pdf) was checked on 22 December 2026. The day of effect and end date are unknown.
+
+| Fictional sale | Gross | Total commissions | Net |
+|---|---:|---:|---:|
+| €999.99 | +€9.99 | €5 + €5 | −€0.01 |
+| €1,000.00 | +€10.00 | €5 + €5 | €0.00 |
+| €1,000.01 | +€10.01 | €5 + €15 | −€9.99 |
+| €1,009.99 | +€19.99 | €5 + €15 | −€0.01 |
+| €1,010.00 | +€20.00 | €5 + €15 | €0.00 |
+
+At €1,000.01 the fee step wipes out the extra cent. Entry cash = €990 + €5 = €995. Gross = price − €990. Net = gross − both commissions. The warning belongs beside the first threshold. The final two rows verify the first new break-even by checking its previous cent. Each subsequent price still needs its own fee calculation. No horizon, stop, gap or savings rate was supplied for this check.
+
+Run `python -B replay.py bilan --demo palier` or `python -B replay.py brief --demo step` to read both thresholds. In JSON, `later_loss` and `recovery` describe the first return to a loss and the first subsequent price covering costs. If only the latter is null, the documented range ends before a new threshold is found.
+
+1. Open the menu on a small screen. Use Tab and Escape. Focus returns to the menu. Choosing an exercise updates the page title and language link. No amount belongs in the address. With reduced motion enabled neither the indicator nor the panel should move.
+2. Reset to the Brussels example and edit the entry to €60. The €51 target conflicts with this input. The first threshold remains €60.40. Risk and budget checks must pause. Correct the target to €61 and check the new net amounts. Select the Belgian tax option and switch to Germany. All results must disappear until the conflict is resolved.
+3. Remove a row in the portfolio or series, then restore it. Check the original values and the recalculated total. A currency change clears the series. Undo restores both the currency and its figures, even after two successive switches without typing. A double reset also preserves the original inputs. A subsequent edit or navigation discards the recovery action. There is no persistent history.
+4. In the fictional replay, compare the €36.13 gap loss to the €35 budget. The table explains the difference between subtracting rounded columns and rounding the final net. If a lower quoted price or a different exchange rate determines the budget, both assumptions appear next to the scenario table. A fee jump can also make a timed exit lose money above the first break-even. Check the [annual and pre-trade reports](../tests/test_report_readability.py) without any private journal.
+
+The offline checks exercise the [page controls](../tests/test_web_readability.py) and [actual workshop calculations in both languages](../tests/test_lab_trade_states.py). Browser layout and human comprehension require their own checks.
+
 ## Skill 0.11.0
 
 **One shock, two loss bases.** Open [Portefeuille](https://patate09.github.io/trade-replay-lab/lab.html#shock) or [Portfolio stress](https://patate09.github.io/trade-replay-lab/lab-en.html#shock). Reproduce the [declared assumptions](../.agents/skills/trade-replay/references/SHOCK.md) with `python -B replay.py choc --demo` or `python -B replay.py shock --demo`. In the standalone skill use `scripts/run.py` instead of `replay.py`.

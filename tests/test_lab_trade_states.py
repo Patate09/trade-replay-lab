@@ -4,6 +4,7 @@ import os
 import re
 import subprocess
 import unittest
+from unittest.mock import patch
 
 from base import ROOT
 import build_lab
@@ -159,6 +160,7 @@ valid("249.99", "6.70"); marked("target");
 assert.equal(field("threshold-warning").hidden, false);
 assert.ok(text("threshold-warning").includes(money("250.01")));
 assert.ok(text("threshold-warning").includes("−" + money("2.49")));
+assert.ok(text("threshold-warning").includes(money("252.50")));
 entered("target", "250000.01");
 valid("249.99", "6.70"); marked("target"); paused();
 entered("target", "251");
@@ -179,6 +181,8 @@ marked(); valid("50.40", "4.00"); scenario(true);
 entered("schedule", "BOLERO-DE"); entered("quantity", "1"); entered("price", "990");
 valid(fr ? "1 000.00" : "1,000.00", "10.00");
 assert.ok(text("threshold-warning").includes("−" + money("9.99")));
+assert.ok(text("threshold-warning").includes(money(fr ? "1 010.00" : "1,010.00")));
+assert.ok(text("detail").includes(fr ? "Nouveau seuil" : "Costs covered again"));
 entered("price", "990.01");
 assert.equal(text("threshold-warning"), "");
 assert.ok(field("threshold-warning").hidden);
@@ -271,6 +275,8 @@ assert.equal(field("skip-question").href, "#cent-title");
 assert.equal(field("cent-even").getAttribute("aria-pressed"), "true");
 assert.equal(text("cent-net"), money("0.00"));
 assert.ok(text("cent-first").includes(money("10.00")));
+assert.ok(text("cent-first").includes(money(fr ? "1 010.00" : "1,010.00")));
+assert.ok(text("cent-date").includes("2026-01"));
 assert.ok(text("cent-risk").includes("−" + money("995.00")));
 assert.ok(text("cent-source").includes("2026-01") && text("cent-source").includes("2026-12-21"));
 for (const [id, gross, out, fees, due] of [
@@ -302,6 +308,21 @@ changePage("cent?price=100"); assert.ok(available("workshop") && !available("cen
 
 class TradeStates(unittest.TestCase):
     def test_controller_transitions_in_both_languages(self):
+        self.exercise(STATES)
+
+    def test_cent_exercise_fails_closed_if_the_required_row_disappears(self):
+        catalogue = build_lab.config()
+        catalogue["rows"] = [row for row in catalogue["rows"] if row["id"] != "BOLERO-DE"]
+        with patch.object(build_lab, "config", return_value=catalogue):
+            self.exercise(r"""
+location.hash = "#cent"; window.listeners.hashchange();
+assert.ok(field("cent-example").hidden && !field("cent-error").hidden);
+assert.equal(field("cent-net").textContent, "");
+location.hash = "#trade"; window.listeners.hashchange();
+assert.ok(!field("workshop").hidden && field("number").textContent);
+""")
+
+    def exercise(self, states):
         env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "NODE_PATH")}
         for lang in ("fr", "en"):
             with self.subTest(lang=lang):
@@ -318,7 +339,7 @@ class TradeStates(unittest.TestCase):
                             trade=re.findall(r'<input[^>]* id="([^"]+)"', trade),
                             cases=[a["href"] for a in parser.links if a["href"].startswith("#")
                                    and "fields-" + a["href"][1:] in parser.identifiers])
-                source = "const page = " + json.dumps(page) + ";\n" + DOM + script + STATES
+                source = "const page = " + json.dumps(page) + ";\n" + DOM + script + states
                 proc = subprocess.run(["node", "--input-type=commonjs", "-"], cwd=ROOT, env=env,
                                       input=source, encoding="utf-8", capture_output=True, timeout=30)
                 self.assertEqual(proc.returncode, 0, proc.stderr[:1500])

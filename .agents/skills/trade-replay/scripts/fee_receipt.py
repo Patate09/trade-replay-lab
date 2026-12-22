@@ -21,6 +21,26 @@ def percent(result, fr):
     return ("≈ " if rounded != exact else "") + "+" + raw + (" %" if fr else "%")
 
 
+def recovery_label(row, fr):
+    if row is None:
+        return "aucun rattrapage dans la plage documentée" if fr else "no recovery within the documented range"
+    return "Frais de nouveau couverts" if fr else "Costs covered again"
+
+
+def step_notice(result, fr, *, short=False):
+    """Keep notional-only positions and common per-share resale prices distinct."""
+    def amount(row):
+        level = row["unit_price"] if row["unit_price"] is not None else row["value"]
+        return f"{money(level, fr)} → {money(row['net'], fr)} net"
+
+    jump, recovery = result["later_loss"], result["recovery"]
+    label = "Retour en perte au palier" if fr else "Loss returns at fee step"
+    if short:
+        label = "perte possible au palier" if fr else "possible loss at fee step"
+    line = f"{label} {amount(jump)} · {recovery_label(recovery, fr)}"
+    return line + ((" à " if fr else " at ") + amount(recovery) if recovery else "")
+
+
 def verdict(result, fr):
     tariff = result["tariff"]
     unit = result["quantity"] is not None
@@ -50,7 +70,7 @@ def verdict(result, fr):
     if not tariff["effective_from"]:
         line += ", date d’effet exacte inconnue" if fr else ", exact start date unknown"
     if result["later_loss"]:
-        line += " · perte possible à un palier supérieur" if fr else " · possible loss at a higher fee band"
+        line += " · " + step_notice(result, fr, short=True)
     if set(tariff["issues"]) & {"review_due", "review_missing", "retrospective", "expired"}:
         line += " · TARIF À REVÉRIFIER" if fr else " · RECHECK TARIFF"
     return line
@@ -119,7 +139,8 @@ def working(r, fr):
                 "Assumed €0.01 step · gross − round-trip costs = net")
     for title, row in ((words("Pas précédent", "Prior step"), r["previous_tick"]),
                        (words("Premier prix sans perte", "First non-losing price"), at),
-                       (words("Palier à perte", "Later loss"), r["later_loss"])):
+                       (words("Palier à perte", "Later loss"), r["later_loss"]),
+                       (recovery_label(r["recovery"], fr), r["recovery"])):
         if row:
             level = row["unit_price"] if row["unit_price"] is not None else row["value"]
             yield f"{title} · {eur(level)} → {eur(row['gross'])} − {eur(row['costs'])} = {eur(row['net'])}"

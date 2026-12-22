@@ -14,6 +14,10 @@ Trade Replay Lab is an open-source Codex skill and a set of offline calculators.
 | [Do three gross wins out of four cover costs?](https://patate09.github.io/trade-replay-lab/lab-en.html#audit) | €6 gross − €16 costs = **−€10 net**. Removing one best close leaves −€16. | `python -B replay.py robustness --demo` |
 | [What if several holdings fall together?](https://patate09.github.io/trade-replay-lab/lab-en.html#shock) | A 20% shock leaves €3,296 after fees. Loss of **€699.60** from current net or **€704** from the displayed gross balance. | `python -B replay.py shock --demo` |
 
+**[One cent higher, €9.99 less](https://patate09.github.io/trade-replay-lab/lab-en.html#cent)**. Try **+1 cent** on a fictional €990 share. At €1,000 the €10 rise covers €10 of brokerage. At €1,000.01 the sale fee jumps from €5 to €15 and the net drops to **−€9.99**. It reaches zero again at €1,010. [Check the arithmetic and Bolero Standard Germany schedule from January 2026](docs/validation.md#skill-0111). EUR account and quote, excluding taxes, spread and slippage.
+
+On mobile, tap **Change exercise**. Undo a removed row, a reset or a series currency switch before editing again or leaving the exercise. The page keeps no saved history.
+
 **Teaching a group?** [Print three exercises on one page](https://patate09.github.io/trade-replay-lab/lab-en.html#worksheet) · [Check the separate answer key](docs/classroom.md#english). The handout only contains fixed fictional figures. Each workshop also has a question for the skill and the initial result to check.
 
 In Codex, try **“$trade-replay Walk me through the deposit example. Why are the cash loss and the drawdown different?”** The skill can also review a fictional trading journal, compare dated company statements and replay a local price history. [Examples and limitations](docs/validation.md#skill-0110).
@@ -62,7 +66,7 @@ These brokerage examples use the EUR assumptions above. Other schedules have [th
 
 ### Ask a question offline
 
-Version **0.11.0** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
+Version **0.11.1** uses Python 3.10+ without extra packages. From the lab folder, run `python -B replay.py fee-check` to answer prompts or type a single question.
 
 ```console
 $ python -B replay.py fee-check "If I buy 10 shares at €50 with Saxo Belgium Bronze in Brussels, what rise covers the fees?"

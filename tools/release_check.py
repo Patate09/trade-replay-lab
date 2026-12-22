@@ -41,6 +41,7 @@ LEGACY = {
     "0.8.0": "b40a03c1ed13475fbceea9280a6d55ae0f5969eebb9e09564f67d55be50dd6b2",
     "0.9.0": "f988b33e1cbe79e24a1473379e622961892e120739fde5a7d2b7b3255d545f22",
     "0.10.0": "056f2199cdf2d44ffc96328d58e191047941aa14c529583cad38efe971efa193",
+    "0.11.0": "8ca9ac2a72b0b522cb6c8bc2fa4e4db400985bdf09054cd14a370140eed7b9da",
 }
 GROUPS = ("closed", "open", "cancelled", "rejected", "revised")
 LAB, SINGLE = "trade-replay-lab", "trade-replay"
@@ -815,7 +816,7 @@ def rehearse(archives, legacy_dir=None, revision=None):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--archives", type=Path, required=True)
-    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.10.0 archive folders, no live journals")
+    p.add_argument("--legacy-dir", type=Path, help="Local 0.4.0 to 0.11.0 archive folders, no live journals")
     p.add_argument("--revision", help="Local repository only. Compare HEAD or a commit ID to the full manifest")
     arguments = p.parse_args()
     print(json.dumps(rehearse(arguments.archives, arguments.legacy_dir, arguments.revision), ensure_ascii=False, indent=2))

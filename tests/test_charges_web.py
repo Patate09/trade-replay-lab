@@ -155,6 +155,59 @@ class WorkshopCharges(unittest.TestCase):
             cases.append(("tob", self.rows[tariff], dict(TAX, quantity="1", unit_price=entry, target=target)))
         self.compare(cases)
 
+    def test_tob_recovery_matches_an_independent_exit_and_its_previous_cent(self):
+        examples = [(BRU, "3018.22", 304430, -0.000008, 0.009984),
+                    ("SAXO-BE-BRU-GOLD", "20970.01", 2113001, -0.000003, 0.009994),
+                    ("BOLERO-BRU", "243.27", 25250, -2.49, 0)]
+        for code, entry, tick, loss, net in examples:
+            with self.subTest(schedule=code, entry=entry):
+                row = self.rows[code]
+                buy = dict(quantity="1", unit_price=entry, scope=True)
+                cases = [("flat", row, buy)] + [
+                    ("tob", row, dict(TAX, **buy, target=price(target))) for target in (tick - 1, tick)]
+                flat, previous, at = batch(cases)
+                self.assertEqual([flat, previous, at], [expected(*args) for args in cases])
+                self.assertEqual(flat["base"], previous["base"])
+                self.assertEqual(flat["base"], at["base"])
+                later, recovery = (flat["base"][key] for key in ("later_loss", "recovery"))
+                self.assertEqual(later["net"], loss)
+                self.assertGreater(recovery["unit_price"], later["unit_price"])
+                self.assertEqual(recovery, at["exits"]["target"])
+                self.assertEqual(recovery["net"], net)
+                self.assertLess(previous["exits"]["target"]["net"], 0)
+
+    def test_separate_entry_commissions_and_the_last_documented_recovery_tick(self):
+        de, bru = self.rows["BOLERO-DE"], self.rows["BOLERO-BRU"]
+        args = pair("492.50", "510")
+        buy = dict(quantity="1", unit_price="243.27", scope=True)
+
+        # Truncate a test copy exactly at a recovery or one cent before it.
+        def through(row, end, band):
+            brackets = row["fee"]["brackets"]
+            return dict(row, fee=dict(row["fee"], brackets=brackets[:band] + [[end, *brackets[band][1:]]]))
+
+        cases = [("cadence", de, args), ("cadence", de, pair("125000", "126000")),
+                 ("cadence", through(de, 1009.99, 2), args), ("cadence", through(de, 1010, 2), args),
+                 ("flat", through(bru, 252.49, 1), buy), ("flat", through(bru, 252.50, 1), buy)]
+        full, outside, short, exact, tax_short, tax_exact = batch(cases)
+        self.assertEqual(full, expected(*cases[0]))
+        self.assertEqual(outside, expected(*cases[1]))
+        for name, resumed in (("monthly", 505), ("grouped", 502.5)):
+            plan = full[name]
+            self.assertEqual(plan["later_loss"]["unit_price"], 500.01)
+            self.assertEqual(plan["recovery"]["unit_price"], resumed)
+            self.assertEqual(plan["recovery"]["net"], 0)
+            self.assertEqual(plan["recovery"]["exit_commission"], 15)
+            self.assertEqual(plan["recovery"]["costs"], 15 + plan["entry_commission"])
+            self.assertEqual(exact[name]["recovery"], plan["recovery"])
+            for key in ("at_break_even", "later_loss", "recovery"):
+                self.assertIsNone(outside[name][key])
+        self.assertIsNone(short["monthly"]["recovery"])
+        self.assertEqual(short["grouped"]["recovery"], full["grouped"]["recovery"])
+        self.assertEqual(tax_short["base"]["later_loss"], tax_exact["base"]["later_loss"])
+        self.assertIsNone(tax_short["base"]["recovery"])
+        self.assertEqual(tax_exact["base"]["recovery"]["unit_price"], 252.50)
+
     def test_monthly_and_grouped_all_49_schedules_including_boundaries(self):
         self.assertEqual(len(self.rows), 49)
         cases = []

@@ -84,7 +84,7 @@
         const at = r.at_break_even;
         const same = {unit_price: r.unit_price, value: r.gross_entry, gross: 0,
             costs: -r.unchanged_net, net: r.unchanged_net};
-        const rows = [same, r.previous_tick, at, r.later_loss].filter((item, index) =>
+        const rows = [same, r.previous_tick, at, r.later_loss, r.recovery].filter((item, index) =>
             item && (index !== 1 || item.value !== same.value));
         put("formula", "Hausse sur le montant avant frais : " + display(r.rise_eur) + " ÷ "
             + display(r.gross_entry) + " × 100 → " + percentage(r.rise_pct)
@@ -287,9 +287,13 @@
         put("later", "");
         if (r.later_loss) {
             const jump = r.later_loss;
+            const recoveryPrice = r.recovery?.unit_price ?? r.recovery?.value;
+            const followup = recoveryPrice === undefined
+                ? " Aucun nouveau seuil trouvé dans le barème."
+                : " Frais à nouveau couverts à " + display(recoveryPrice) + (byUnits ? " par action." : " au total.");
             put("later", "Attention au palier. À " + display(jump.unit_price ?? jump.value)
                 + (byUnits ? " par action" : " au total") + ", la commission change et le net retombe à "
-                + display(jump.net) + ".");
+                + display(jump.net) + "." + followup);
         }
         put("zero", "Si la valeur tombe à zéro sans revente ni récupération, la perte serait de "
             + display(-r.zero_value_net) + ". Les frais exclus pourraient s’y ajouter.");

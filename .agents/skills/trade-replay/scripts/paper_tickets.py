@@ -6,10 +6,10 @@ from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 
-from before_buy import TICK, SingleValue, commission
+from before_buy import TICK, SingleValue, commission, first_covered
 from common import RELEASE, Problem
 from fee_question import MESSAGES, QuestionError, resolve
-from fee_receipt import money, percent, rule
+from fee_receipt import money, percent, rule, step_notice
 from passive_days import compare as compare_days
 from trade_brief import LIMIT, decimal, numeric, parse_purchase, read_input
 
@@ -76,53 +76,45 @@ def _common_threshold(costs, sales, gross_entry, buy):
     """First common exit price. A fee step on even ONE sale ends a monotone interval."""
     sizes = Counter(q for q, _ in sales)
     quantity = sum(q * count for q, count in sizes.items())
-    last = int(LIMIT // (quantity * TICK))
-    starts = {1}
+    step = quantity * TICK
+    last = int(LIMIT // step)
+    boundaries = set()
     if costs.brackets:
         cap = decimal(costs.brackets[-1][0])
         last = min(last, int(cap // (max(sizes) * TICK)))
         for through, _, _ in costs.brackets[:-1]:
             for q in sizes:
-                after = int(decimal(through) // (q * TICK)) + 1
-                if after <= last:
-                    starts.add(after)
+                end = int(decimal(through) // (q * TICK))
+                if 0 < end < last:
+                    boundaries.add(end)
 
-    def outcome(tick):
-        price = tick * TICK
-        fees = sum(n * commission(costs, q * price, q, False) for q, n in sizes.items())
+    def sale_cost(price):
+        return sum(n * commission(costs, q * price, q, False) for q, n in sizes.items())
+
+    def outcome(price):
+        fees = sale_cost(price)
         gross = quantity * price - gross_entry
         return dict(unit_price=float(price), gross=float(gross), exit_commission=float(fees),
                     costs=float(buy + fees), net=float(gross - buy - fees))
 
-    bounds = sorted(starts) + [last + 1]
-    first = later = None
-    for low, end in zip(bounds, bounds[1:]):
-        if first is not None:
-            row = outcome(low)
-            if row["net"] < 0:
-                later = row
-                break
-            continue
-        high = end - 1
-        if outcome(high)["net"] < 0:
-            continue
-        while low < high:
-            mid = (low + high) // 2
-            if outcome(mid)["net"] >= 0:
-                high = mid
-            else:
-                low = mid + 1
-        first = low
+    ends = sorted(boundaries) + [last]
+    debit = gross_entry + buy
+    first, at, previous = first_covered(1, ends, step, debit, sale_cost, outcome)
     if first is None:
-        return dict(break_even_price=None, at_break_even=None, previous_tick=None, later_loss=None,
+        return dict(break_even_price=None, at_break_even=None, previous_tick=None, later_loss=None, recovery=None,
                     rise_eur=None, rise_pct=None)
-    at = outcome(first)
-    previous = outcome(first - 1) if first > 1 else None
-    if at["net"] < 0 or (previous and previous["net"] >= 0):
-        raise QuestionError("range")
+    later = recovery = None
+    for end in ends[:-1]:
+        if end < first:
+            continue
+        row = outcome((end + 1) * TICK)
+        if row["net"] < 0:
+            later = row
+            _, recovery, _ = first_covered(end + 2, ends, step, debit, sale_cost, outcome)
+            break
     increase = quantity * first * TICK - gross_entry
     return dict(break_even_price=at["unit_price"], at_break_even=at, previous_tick=previous, later_loss=later,
-                rise_eur=float(increase), rise_pct=float(increase * 100 / gross_entry))
+                recovery=recovery, rise_eur=float(increase), rise_pct=float(increase * 100 / gross_entry))
 
 
 def calculate_tickets(data):
@@ -235,9 +227,10 @@ def lines(data, fr):
         yield tr("Aucun seuil commun dans les tranches documentées et les limites de calcul.",
                  "No common threshold within documented bands and calculation limits.")
     if data["later_loss"]:
-        jump = data["later_loss"]
-        yield (tr("Retour en perte au palier ", "Loss returns at fee step ")
-               + f"{eur(jump['unit_price'])} → {eur(jump['net'])} net")
+        yield step_notice(data, fr)
+        if data["recovery"] and len(data["sales"]) > 1:
+            yield tr("Ce premier rattrapage vaut à ce prix. Un autre palier peut réintroduire une perte.",
+                     "This first recovery applies at that price. A later fee step can cause another loss.")
     if len(data["sales"]) > 1:
         single = data["single_sale"]
         if single:

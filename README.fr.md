@@ -14,6 +14,10 @@ Trade Replay Lab est un skill libre pour Codex et une série de calculateurs hor
 | [Trois hausses sur quatre couvrent-elles les frais ?](https://patate09.github.io/trade-replay-lab/lab.html#audit) | 6 € bruts − 16 € de frais = **−10 € nets**. Sans la meilleure clôture, il reste −16 €. | `python -B replay.py robustesse --demo` |
 | [Et si plusieurs lignes baissent ensemble ?](https://patate09.github.io/trade-replay-lab/lab.html#shock) | Si deux lignes baissent de 20 %, il reste 3 296 € après courtage. Perte de **699,60 €** depuis le net courant ou **704 €** depuis le solde brut affiché. | `python -B replay.py choc --demo` |
 
+**[Un centime de plus, 9,99 € de moins](https://patate09.github.io/trade-replay-lab/lab.html#cent)**. Pour une action fictive à 990 €, clique sur **+1 centime**. À 1 000 €, la hausse couvre les 10 € de courtage. À 1 000,01 €, les frais de vente passent de 5 à 15 €. Le net tombe à **−9,99 €**. Il revient à zéro à 1 010 €. [Voir les calculs et le tarif Bolero Standard Allemagne de janvier 2026](docs/validation.md#skill-0111). Compte et cours en euros, hors taxes, écart de cotation et glissement.
+
+Sur téléphone, touche **Changer d’exercice**. Tu peux annuler la suppression d’une ligne, la remise à zéro ou le changement de devise d’une série jusqu’à la prochaine modification ou au changement de page. Rien à enregistrer.
+
 **En groupe** · [Imprimer les trois exercices sur une page](https://patate09.github.io/trade-replay-lab/lab.html#worksheet) · [Ouvrir le corrigé séparé](docs/classroom.md#français). La fiche reprend uniquement des chiffres fictifs. Chaque atelier propose aussi une question à poser à Codex et le résultat à vérifier.
 
 Dans Codex, essaie **« $trade-replay Explique-moi l’exemple du versement. Pourquoi la perte en euros et le recul de l’indice diffèrent-ils ? »** Le skill peut aussi relire un journal fictif, comparer des comptes d’entreprise datés et rejouer un historique local. [Exemples et limites](docs/validation.md#skill-0110).
@@ -62,7 +66,7 @@ Ces exercices de courtage reprennent les hypothèses en euros ci-dessus. Les aut
 
 ### Poser sa question hors ligne
 
-La version **0.11.0** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
+La version **0.11.1** utilise Python 3.10 ou plus récent, sans paquet supplémentaire. Depuis le dossier du laboratoire, lance `python -B replay.py frais` et réponds aux questions, ou écris une seule phrase.
 
 ```console
 $ python -B replay.py frais "Si j’achète 10 actions à 50 € chez Saxo Belgique Bronze à Bruxelles, quelle hausse couvre les frais ?"

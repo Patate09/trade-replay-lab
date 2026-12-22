@@ -19,9 +19,9 @@ The separate [Belgian TOB exercise](TOB.md) adds a transaction tax **only after 
 
 Both catalogue consultation dates are 2026-12-21 (inherited). No end date is known. These are conditional estimates. Confirm eligibility, current fees, rounding, duties and exchange charges separately. Never apply the snapshot to an earlier date. Taxes, spreads, FX, execution losses and other costs fall outside the brokerage calculation.
 
-### Dates and source limits in 0.11.0
+### Dates and source limits in 0.11.1
 
-The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8, 0.7.9, 0.8.0, 0.9.0 and 0.10.0 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
+The bundled [fee book](../assets/fee-book.json) contains 209 equity schedules and 185 spot tiers grouped into 37 source families. The 21 December 2026 consultation date is inherited from the earlier catalogue. It is not a new source check. The offline comparison against 0.6.0, 0.7.0, 0.7.1, 0.7.2, 0.7.3, 0.7.4, 0.7.5, 0.7.6, 0.7.7, 0.7.8, 0.7.9, 0.8.0, 0.9.0, 0.10.0 and 0.11.0 on 22 December 2026 confirmed all 394 numeric schedules and all 37 source records are unchanged. Any rate can be out of date. The EUR 25 step above EUR 100 used to test time exits is a fictional CUSTOM input. It does not describe any listed provider. Rereading a saved report does not extend its review window.
 
 Local snapshot `2026-12-21.1` has the following `active_digest` in the private review.
 
@@ -69,7 +69,8 @@ Use `--fx-bps 0` only if no FX markup is appropriate for the scenario, e.g. pre-
 
 - Saxo Belgium Bronze, Silver and Gold include instrument-specific minima and the OTC/TSX Venture per-share rates with caps. The source lists a 25 bp conversion markup. The approximation applies it to the notional, with a fixed exchange rate. The actual broker may convert fees separately.
 - Interactive Brokers includes Fixed, SmartRouting or direct schedules according to the market. US and Canadian dollar caps take priority over minimums. `IBKR-T1` covers only the initial monthly band on a few markets. Select a different tariff for subsequent volume. No aggregation of marginal tiers or automatic account routing.
-- Bolero uses banded online brokerage and assumes a started additional block is charged in full. An exit at the next commission step can become unprofitable again. Check the actual target separately from the first break-even tick. Charges beyond the documented top band are refused.
+- Bolero uses banded online brokerage and assumes a started additional block is charged in full. An exit at the next commission step can become unprofitable again. Check the actual target separately from the first break-even tick.
+- On 22 December 2026 the Germany row of Bolero S101 (January 2026, p. 2) confirmed €5 for €250.01 through €1,000 and €15 for €1,000.01 through €2,500. These are online brokerage fees per side for the ordinary share example. The ETF playlist has a separate rate. The exact effective day and the end date remain unknown. Charges beyond the documented top band are refused.
 - Lightyear EU, Nordnet FI and SE, XTB International, Swissquote CH, Zerodha and eligible online US retail schedules each have a restricted scope. Verify market data surcharges, minimum order, balance and monthly allowances. Check if a quoted price uses subunits. Convert UK pence into pounds and adjust the tick before applying a GBP schedule.
 - `--write-plan` creates a new file with the chosen terms and retains the original market profile. It does not change exchange or currency automatically. A catalogue plan receives a review flag during replay. If an assigned price has changed, create a custom profile and document the reason.
 

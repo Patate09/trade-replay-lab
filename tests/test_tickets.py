@@ -50,11 +50,13 @@ class Tickets(Local):
     def test_range_edges_and_later_loss_do_not_discard_observable_scenarios(self):
         data = calculate_tickets(dict(TERMS, tariff="BOLERO-DE", buys=[row(1, 990)], sales=[row(1, "1000.01")]))
         self.assertEqual((data["break_even_price"], data["later_loss"]["net"], data["net"]), (1000, -9.99, -9.99))
+        self.assertEqual((data["recovery"]["unit_price"], data["recovery"]["net"]), (1010, 0))
         self.assertIn("Retour en perte", answer(data, "fr"))
         top = dict(TERMS, tariff="BOLERO-BRU", buys=[row(2, 125000)])
         edge = calculate_tickets(dict(top, sales=[row(2, 125000)]))
         self.assertEqual(edge["net"], -640)
         self.assertIsNone(edge["break_even_price"])
+        self.assertIsNone(edge["recovery"])
         self.assertIn("seuil commun indisponible", answer(edge, "fr"))
         above = calculate_tickets(dict(top, sales=[row(1, 150000)] * 2))
         self.assertIsNone(above["single_sale"])
@@ -62,6 +64,47 @@ class Tickets(Local):
         self.assertIsNotNone(above["break_even_price"])
         self.assertIn("outside documented", answer(above, "en"))
         self.assertEqual(request(dict(top, sales=[row(2, 125001)]), "lots")["reason"], "range")
+
+    def test_loss_at_last_common_tick_preserves_the_sale_and_does_not_extrapolate(self):
+        for tariff in ("BOLERO-BRU", "BOLERO-PAR"):
+            with self.subTest(tariff=tariff):
+                data = calculate_tickets(dict(TERMS, tariff=tariff,
+                    buys=[row(843, 296), row(606, 296), row(1, "6.50")],
+                    sales=[row(843, "296.55"), row(607, "296.55")]))
+                self.assertEqual((data["debit"], data["net"]), (429448, -.50))
+                for key, price, net in (("previous_tick", 296.53, -14.50), ("at_break_even", 296.54, 0),
+                                        ("later_loss", 296.55, -.50)):
+                    self.assertEqual((data[key]["unit_price"], data[key]["net"]), (price, net))
+                self.assertIsNone(data["recovery"])  # 843 × 296.56 = 250000.08, beyond the last fee band.
+                self.assertIn("aucun rattrapage dans la plage documentée", answer(data, "fr"))
+                self.assertIn("no recovery within the documented range", answer(data, "en"))
+
+    def test_first_recovery_is_local_and_the_next_fee_jump_can_erase_it(self):
+        def case(price):
+            return calculate_tickets(dict(TERMS, tariff="BOLERO-DE", buys=[row(399, "4.93")],
+                                          sales=[row(200, price), row(199, price)]))
+
+        data = case("5.03")
+        for key, price, net in (("at_break_even", 5, 2.93), ("later_loss", 5.01, -3.08), ("recovery", 5.02, .91)):
+            self.assertEqual((data[key]["unit_price"], data[key]["net"]), (price, net))
+        self.assertEqual((data["net"], case("5.05")["net"]), (-5.10, 2.88))
+        fr, en = answer(data, "fr"), answer(data, "en")
+        self.assertIn("−5,10 € net", fr.splitlines()[0])
+        self.assertIn("5,02 € → 0,91 € net", fr)
+        self.assertIn("Un autre palier", fr)
+        self.assertIn("−€5.10 net", en.splitlines()[0])
+        self.assertIn("A later fee step", en)
+
+    def test_second_sale_changes_band_during_recovery_search(self):
+        # A separate purchase adds €2.50. Recovery now requires both resale fee jumps.
+        data = calculate_tickets(dict(TERMS, tariff="BOLERO-DE",
+                                      buys=[row(1, "4.93"), row(398, "4.93")],
+                                      sales=[row(200, "5.04"), row(199, "5.04")]))
+        self.assertEqual((data["break_even_price"], data["at_break_even"]["net"]), (5, .43))
+        self.assertEqual((data["later_loss"]["unit_price"], data["later_loss"]["net"]), (5.01, -5.58))
+        self.assertEqual(data["net"], -3.61)
+        self.assertEqual(data["recovery"], dict(unit_price=5.05, gross=47.88, exit_commission=30,
+                                                 costs=47.50, net=.38))
 
     def test_compare_exact_debit_and_horizon_only_for_matching_dates(self):
         # Fictional public URL and rate for a finite arithmetic check.

@@ -107,7 +107,17 @@ class TicketOracle(unittest.TestCase):
         self.assertEqual(result["break_even_price"], float(first))
         self.assertLess(net(first - CENT), 0)
         self.assertGreaterEqual(net(first), 0)
-        for key, price in (("previous_tick", first - CENT), ("at_break_even", first), ("later_loss", later)):
+        # Walk every tradable cent after the loss, independently of any search shortcuts.
+        again = None
+        if later is not None:
+            candidate = later + CENT
+            while candidate * max(sizes) <= bands[-1][0]:
+                if net(candidate) >= 0:
+                    again = candidate
+                    break
+                candidate += CENT
+        for key, price in (("previous_tick", first - CENT), ("at_break_even", first),
+                           ("later_loss", later), ("recovery", again)):
             if price is None:
                 self.assertIsNone(result[key])
             else:

@@ -3,13 +3,13 @@ from __future__ import annotations
 
 import sys
 from dataclasses import replace
-from decimal import Decimal, ROUND_CEILING, ROUND_HALF_UP
+from decimal import Decimal, ROUND_HALF_UP
 
-from before_buy import TICK, commission
+from before_buy import TICK, commission, first_covered
 from brief_view import message, passive_lines
 from common import RELEASE, Problem
 from fee_question import QuestionError, resolve
-from fee_receipt import money, percent, rule
+from fee_receipt import money, percent, recovery_label, rule
 from passive_days import compare as compare_days
 from trade_brief import decimal, limits, parse_purchase, read_input, scenario_prices, two_outcomes
 
@@ -58,46 +58,34 @@ def _tob(value):
 def _threshold(entry, costs, debit, outcome):
     """Skip only impossible ticks. A rounded tax step can make net proceeds fall."""
     step = entry.quantity * TICK
-    bounds = [decimal(row[0]) for row in costs.brackets] or [Decimal("Infinity")]
-    lower = Decimal(0)
-    for upper in bounds:
-        ticks = max(lower // step + 1, (debit / step).to_integral_value(rounding=ROUND_CEILING))
-        while ticks * step <= upper:
-            value = ticks * step
-            # Within this band both charges are nondecreasing. All higher ticks
-            # below 'needed' would still lose even at the current charges.
-            needed = debit + commission(costs, value, entry.quantity, False) + _tob(value)
-            if value >= needed:
-                break
-            ticks = (needed / step).to_integral_value(rounding=ROUND_CEILING)
-        else:
-            lower = upper
-            continue
-        break
-    else:
-        raise QuestionError("range")
+    ends = [int(decimal(row[0]) // step) for row in costs.brackets] or [Decimal("Infinity")]
 
-    price = ticks * TICK
-    first, previous = outcome(price), outcome(price - TICK)
-    if first["net"] < 0 or previous["net"] >= 0:
+    def sale_cost(price):
+        value = entry.quantity * price
+        return commission(costs, value, entry.quantity, False) + _tob(value)
+
+    ticks, first, previous = first_covered(1, ends, step, debit, sale_cost, outcome)
+    if first is None:
         raise QuestionError("range")
+    price = ticks * TICK
 
     # Brussels Saxo fees rise by at most 8 bp. Over >= €0.02 in proceeds
     # the 35 bp tax plus <= €0.01 rounding difference cannot wipe out that
     # increase. Check the very next tick, and each jump in Bolero's flat bands.
-    checks = {ticks + 1, *(bound // step + 1 for bound in bounds[:-1])}
-    later = None
+    checks = {ticks + 1, *(end + 1 for end in ends[:-1])}
+    later = recovery = None
     for index in sorted(checks):
-        if ticks < index and index * step <= bounds[-1]:
+        if ticks < index <= ends[-1]:
             row = outcome(index * TICK)
             if row["net"] < 0:
                 later = row
+                _, recovery, _ = first_covered(index + 1, ends, step, debit, sale_cost, outcome)
                 break
     rise = entry.quantity * (price - entry.price)
     return dict(grid="per_share", tick=float(TICK), break_even_price=float(price),
                 break_even_value=first["value"], rise_per_share=float(price - entry.price),
                 rise_eur=float(rise), rise_pct=float(rise * 100 / entry.amount),
-                at_break_even=first, previous_tick=previous, later_loss=later)
+                at_break_even=first, previous_tick=previous, later_loss=later, recovery=recovery)
 
 
 def _passive(data, debit, exits):
@@ -221,9 +209,13 @@ def answer(result, lang):
              (tr("Point mort", "Break-even"), b["at_break_even"])]
     if b["later_loss"]:
         rows.append((tr("Retour en perte", "Later loss"), b["later_loss"]))
+        if b["recovery"]:
+            rows.append((recovery_label(b["recovery"], fr), b["recovery"]))
     for label, row in rows:
         lines.append(label + " · " + " · ".join(eur(row[k]) for k in
                      ("unit_price", "gross", "commissions", "tob", "costs", "net")))
+    if b["later_loss"] and not b["recovery"]:
+        lines.append(recovery_label(None, fr))
     lines.append(tr("À zéro sans revente ", "Zero value without resale ") + eur(b["zero_value_net"]))
     if "move" in model:
         move = model["move"]

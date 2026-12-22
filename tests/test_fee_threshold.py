@@ -25,7 +25,7 @@ def fee_at(bands, value):
     raise AssertionError("Reference price outside the last documented band")
 
 
-def first_recovery(bands, step, debit):
+def first_recovery(bands, step, debit, *, after=Decimal(0)):
     """Solve both inequalities in each band, without iteration over prices or bisection.
 
     For sale value V, V - max(floor, rate * V) >= debit iff
@@ -34,7 +34,7 @@ def first_recovery(bands, step, debit):
     lower = Decimal(0)
     for upper, floor, rate in bands:
         needed = max(debit + floor, debit / (1 - rate))
-        ticks = max(lower // step + 1, (needed / step).to_integral_value(rounding=ROUND_CEILING))
+        ticks = max(max(lower, after) // step + 1, (needed / step).to_integral_value(rounding=ROUND_CEILING))
         if ticks * step <= upper:
             return ticks * step
         lower = upper
@@ -101,9 +101,14 @@ class FeeThresholds(Local):
         self.assertEqual(result["break_even_price"], 1000)
         self.assertEqual(result["at_break_even"]["net"], 0)
         self.assertEqual((result["later_loss"]["unit_price"], result["later_loss"]["net"]), (1000.01, -9.99))
+        self.assertEqual(result["recovery"], dict(unit_price=1010, value=1010, gross=20, exit_commission=15,
+                                                  costs=20, net=0))
+        total = ask("Pour 990 €", "--tarif", "BOLERO-DE")
+        self.assertEqual(total["recovery"], dict(result["recovery"], unit_price=None))
         shifted = ask("1 action à 990,01 €", "--tarif", "BOLERO-DE")
         self.assertEqual(shifted["break_even_price"], 1010.01)
         self.assertIsNone(shifted["later_loss"])
+        self.assertIsNone(shifted["recovery"])
 
     def test_final_documented_price_is_inclusive_but_never_extrapolated(self):
         last = ask("Pour 249360 €", "--tarif", "BOLERO-BRU")
@@ -112,7 +117,7 @@ class FeeThresholds(Local):
             with self.subTest(amount=amount):
                 result = ask(f"Pour {amount} €", "--tarif", "BOLERO-BRU")
                 self.assertEqual(result["state"], "INCOMPLETE")
-                for field in ("break_even_value", "rise_pct", "rise_eur", "debit", "unchanged_net"):
+                for field in ("break_even_value", "rise_pct", "rise_eur", "debit", "unchanged_net", "recovery"):
                     self.assertNotIn(field, result)
 
     def test_all_dated_eur_schedules_match_the_exact_reference(self):
@@ -160,7 +165,11 @@ class FeeThresholds(Local):
             if first < value <= bands[-1][0] and value - fee_at(bands, value) < debit:
                 jump = value
                 break
-        for key, value in (("at_break_even", first), ("previous_tick", first - step), ("later_loss", jump)):
+        again = first_recovery(bands, step, debit, after=jump) if jump else None
+        if again is not None:
+            self.assertLess(again - step - fee_at(bands, again - step), debit)
+        for key, value in (("at_break_even", first), ("previous_tick", first - step),
+                           ("later_loss", jump), ("recovery", again)):
             case = result[key]
             if value is None:
                 self.assertIsNone(case)
